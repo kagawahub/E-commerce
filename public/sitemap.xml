@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://desistas.example/</loc><priority>1.0</priority></url>
+  <url><loc>https://desistas.example/shop</loc><priority>0.9</priority></url>
+  <url><loc>https://desistas.example/category/food</loc><priority>0.9</priority></url>
+  <url><loc>https://desistas.example/category/wine</loc><priority>0.9</priority></url>
+  <url><loc>https://desistas.example/category/laundry</loc><priority>0.9</priority></url>
+  <url><loc>https://desistas.example/category/body-essentials</loc><priority>0.9</priority></url>
+  <url><loc>https://desistas.example/legal/imprint</loc><priority>0.3</priority></url>
+  <url><loc>https://desistas.example/legal/privacy</loc><priority>0.3</priority></url>
+  <url><loc>https://desistas.example/legal/terms</loc><priority>0.3</priority></url>
+  <url><loc>https://desistas.example/legal/shipping-returns</loc><priority>0.4</priority></url>
+</urlset>

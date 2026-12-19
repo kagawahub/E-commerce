@@ -1,0 +1,120 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { calculateShippingPesewas } from '@/config/shop';
+import { DEMO_PRODUCTS } from '@/data/demoCatalog';
+import { formatMoney, formatUnitPrice } from '@/lib/utils';
+import { checkoutFormSchema } from '@/lib/validators';
+import { HomePage } from '@/pages/Home';
+import { selectCartCount, selectCartHasWine, selectCartSubtotal, useCartStore } from '@/store/cartStore';
+
+describe('De Sista’s currency & Ghana shipping config', () => {
+  it('formats integer pesewas into GHS (₵) cleanly', () => {
+    expect(formatMoney(19500)).toBe('₵195.00');
+    expect(formatMoney(7800)).toBe('₵78.00');
+    expect(formatUnitPrice(39000, 'per kg')).toBe('₵390.00 per kg');
+  });
+
+  it('applies free Greater Accra delivery at or above ₵600.00', () => {
+    expect(calculateShippingPesewas('greater-accra', 55000)).toBe(3500);
+    expect(calculateShippingPesewas('greater-accra', 60000)).toBe(0);
+    expect(calculateShippingPesewas('accra-pickup', 10000)).toBe(0);
+  });
+});
+
+describe('Ghana Checkout Zod Validator (MoMo, Cash & 18+ Wine Rules)', () => {
+  const validBase = {
+    guestName: 'Ama Mensah',
+    guestEmail: 'ama@example.com',
+    guestPhone: '0244123456',
+    shippingZoneId: 'greater-accra',
+    streetLine: '14 Boundary Road, East Legon',
+    landmark: 'Near A&C Mall',
+    city: 'Accra',
+    region: 'Greater Accra',
+    ghanaPostGps: 'GD-042-8190',
+    paymentMethod: 'momo_mtn' as const,
+    momoNumber: '0244123456',
+    ageVerified18Plus: true,
+    notes: '',
+    containsAlcohol: true,
+  };
+
+  it('accepts valid MTN MoMo checkout with 18+ confirmation', () => {
+    const res = checkoutFormSchema.safeParse(validBase);
+    expect(res.success).toBe(true);
+  });
+
+  it('blocks wine orders without 18+ age verification', () => {
+    const res = checkoutFormSchema.safeParse({
+      ...validBase,
+      containsAlcohol: true,
+      ageVerified18Plus: false,
+    });
+    expect(res.success).toBe(false);
+  });
+
+  it('blocks Cash on Delivery outside Greater Accra / Pickup', () => {
+    const res = checkoutFormSchema.safeParse({
+      ...validBase,
+      shippingZoneId: 'ashanti-kumasi',
+      paymentMethod: 'cash_on_delivery',
+      momoNumber: '',
+    });
+    expect(res.success).toBe(false);
+  });
+
+  it('requires a valid Ghana MoMo phone number for Mobile Money payments', () => {
+    const res = checkoutFormSchema.safeParse({
+      ...validBase,
+      momoNumber: '12345',
+    });
+    expect(res.success).toBe(false);
+  });
+});
+
+describe('Cart store', () => {
+  beforeEach(() => {
+    useCartStore.getState().clearCart();
+  });
+
+  it('adds items, tracks subtotal in pesewas, and detects wine in basket', () => {
+    const foodItem = DEMO_PRODUCTS.find((p) => p.category_slug === 'food')!;
+    const wineItem = DEMO_PRODUCTS.find((p) => p.category_slug === 'wine')!;
+
+    useCartStore.getState().addItem(foodItem, 2);
+    expect(selectCartCount(useCartStore.getState().items)).toBe(2);
+    expect(selectCartHasWine(useCartStore.getState().items)).toBe(false);
+
+    useCartStore.getState().addItem(wineItem, 1);
+    const items = useCartStore.getState().items;
+    expect(selectCartCount(items)).toBe(3);
+    expect(selectCartHasWine(items)).toBe(true);
+    expect(selectCartSubtotal(items)).toBe(foodItem.price_pesewas * 2 + wineItem.price_pesewas);
+  });
+});
+
+describe('HomePage render', () => {
+  it('renders the hero headline and curated German departments', async () => {
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={qc}>
+        <MemoryRouter>
+          <HomePage />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    expect(
+      screen.getByRole('heading', {
+        name: /Everyday German craftsmanship, thoughtfully curated for home/i,
+      }),
+    ).toBeInTheDocument();
+
+    expect(await screen.findByRole('heading', { name: 'Food & Pantry' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'German Wine' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Laundry & Home' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Body Essentials' })).toBeInTheDocument();
+  });
+});

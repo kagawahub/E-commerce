@@ -1,0 +1,175 @@
+export type CategorySlug = 'food' | 'wine' | 'laundry' | 'body-essentials';
+
+export type CategoryAccentToken = 'food' | 'wine' | 'laundry' | 'body';
+
+export interface Category {
+  id: string;
+  slug: CategorySlug;
+  name: string;
+  subtitle: string;
+  description: string;
+  accent_token: CategoryAccentToken;
+  image_url: string;
+  parent_id: string | null;
+  sort_order: number;
+}
+
+export interface FoodAttributes {
+  kind: 'food';
+  origin: string;
+  ingredients: string;
+  allergens: string[];
+  dietary: Array<'vegan' | 'vegetarian' | 'gluten-free'>;
+  nutritionPer100g: {
+    energy: string;
+    fat: string;
+    carbs: string;
+    fibre: string;
+    protein: string;
+    salt: string;
+  };
+}
+
+export interface WineAttributes {
+  kind: 'wine';
+  vintage: number;
+  grape: string;
+  region: string;
+  abv: string;
+  volumeMl: number;
+  sweetness: 'trocken' | 'halbtrocken' | 'lieblich';
+  tastingNotes: string[];
+  pairings: string[];
+  allergens: string[];
+}
+
+export interface LaundryAttributes {
+  kind: 'laundry';
+  washes: number;
+  scent: string;
+  ecoFriendly: boolean;
+  sensitiveSkin: boolean;
+  usageNotes: string;
+  keyIngredients: string;
+}
+
+export interface BodyAttributes {
+  kind: 'body';
+  skinType: string;
+  scent: string;
+  dermatologicallyTested: boolean;
+  vegan: boolean;
+  keyIngredients: string;
+}
+
+export type ProductAttributes =
+  | FoodAttributes
+  | WineAttributes
+  | LaundryAttributes
+  | BodyAttributes;
+
+export interface Product {
+  id: string;
+  slug: string;
+  name: string;
+  short_description: string;
+  description: string;
+  category_id: string;
+  category_slug: CategorySlug;
+  brand: string;
+  /** Price in integer pesewas (100 pesewas = ₵1.00 GHS) */
+  price_pesewas: number;
+  currency: 'GHS';
+  unit_label: string;
+  unit_price_pesewas: number | null;
+  unit_price_basis: string | null;
+  stock: number;
+  images: string[];
+  tags: string[];
+  attributes: ProductAttributes;
+  is_active: boolean;
+  is_featured: boolean;
+  created_at: string;
+}
+
+export type PaymentMethodId =
+  | 'momo_mtn'
+  | 'momo_telecel'
+  | 'momo_airteltigo'
+  | 'cash_on_delivery';
+
+export type OrderStatus =
+  | 'pending'
+  | 'confirmed'
+  | 'packed'
+  | 'out_for_delivery'
+  | 'delivered'
+  | 'cancelled';
+
+export type PaymentStatus =
+  | 'pending'
+  | 'awaiting_momo'
+  | 'paid'
+  | 'cod_due'
+  | 'failed'
+  | 'refunded';
+
+export interface ShippingAddress {
+  streetLine: string;
+  landmark: string;
+  city: string;
+  region: string;
+  ghanaPostGps: string;
+}
+
+export interface SavedAddress extends ShippingAddress {
+  id: string;
+  label: string;
+  recipientName: string;
+  phone: string;
+  isDefault: boolean;
+}
+
+export interface OrderItem {
+  id: string;
+  product_id: string | null;
+  product_name: string;
+  product_slug: string;
+  unit_label: string;
+  quantity: number;
+  unit_price_pesewas: number;
+  line_total_pesewas: number;
+}
+
+export interface Order {
+  id: string;
+  order_number: string;
+  customer_id: string | null;
+  guest_email: string;
+  guest_name: string;
+  guest_phone: string;
+  shipping_zone_id: string;
+  shipping_address: ShippingAddress;
+  payment_method: PaymentMethodId;
+  payment_status: PaymentStatus;
+  order_status: OrderStatus;
+  contains_alcohol: boolean;
+  age_verified_18_plus: boolean;
+  subtotal_pesewas: number;
+  shipping_pesewas: number;
+  total_pesewas: number;
+  currency: 'GHS';
+  notes: string;
+  momo_phone_masked?: string | null;
+  items: OrderItem[];
+  created_at: string;
+}
+
+export interface UserProfile {
+  id: string;
+  email: string;
+  fullName: string;
+  phone: string;
+  isAdmin: boolean;
+  isDemo?: boolean;
+}

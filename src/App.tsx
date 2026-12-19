@@ -1,0 +1,87 @@
+import { useEffect } from 'react';
+import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { CartDrawer } from '@/components/shop/CartDrawer';
+import { CookieConsent } from '@/components/shop/CookieConsent';
+import { ErrorBoundary } from '@/components/shop/ErrorBoundary';
+import { Footer } from '@/components/shop/Footer';
+import { Header } from '@/components/shop/Header';
+import { AccountPage } from '@/pages/account/Account';
+import { AdminPage } from '@/pages/admin/Admin';
+import { CartPage } from '@/pages/Cart';
+import { CategoryPage } from '@/pages/Category';
+import { CheckoutPage } from '@/pages/Checkout';
+import { HomePage } from '@/pages/Home';
+import { LegalPage } from '@/pages/Legal';
+import { NotFoundPage } from '@/pages/NotFound';
+import { ProductPage } from '@/pages/Product';
+import { useAuthStore } from '@/store/authStore';
+
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      retry: 1,
+      refetchOnWindowFocus: false,
+    },
+  },
+});
+
+function ScrollToTop() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }, [pathname]);
+  return null;
+}
+
+function AppShell() {
+  const initAuth = useAuthStore((s) => s.initAuth);
+
+  useEffect(() => {
+    void initAuth();
+  }, [initAuth]);
+
+  return (
+    <div className="flex min-h-screen flex-col bg-[var(--color-bg)] text-[var(--color-ink)]">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-[var(--color-primary)] focus:px-4 focus:py-2 focus:text-sm focus:text-white"
+      >
+        Skip to content
+      </a>
+      <ScrollToTop />
+      <Header />
+      <main id="main-content" className="flex-1">
+        <ErrorBoundary>
+          <Routes>
+            <Route path="/" element={<HomePage />} />
+            <Route path="/shop" element={<CategoryPage />} />
+            <Route path="/category/:slug" element={<CategoryPage />} />
+            <Route path="/product/:slug" element={<ProductPage />} />
+            <Route path="/cart" element={<CartPage />} />
+            <Route path="/checkout" element={<CheckoutPage />} />
+            <Route path="/account" element={<AccountPage />} />
+            <Route path="/admin" element={<AdminPage />} />
+            <Route path="/legal/:page" element={<LegalPage />} />
+            <Route path="*" element={<NotFoundPage />} />
+          </Routes>
+        </ErrorBoundary>
+      </main>
+      <Footer />
+      <CartDrawer />
+      <CookieConsent />
+    </div>
+  );
+}
+
+export function App() {
+  return (
+    <QueryClientProvider client={queryClient}>
+      <BrowserRouter>
+        <AppShell />
+      </BrowserRouter>
+    </QueryClientProvider>
+  );
+}
+
+export default App;
