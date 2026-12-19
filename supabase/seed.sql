@@ -169,7 +169,7 @@ values
   -- LAUNDRY
   (
     'persil-universal-megaperls',
-    'Persil Universal Megaperls Laundry Detergent',
+    'Universal Megaperls Laundry Detergent',
     'Concentrated German deep-clean detergent effective even in cold 20 °C washes.',
     'Placeholder catalog item: High-efficiency German Megaperls formula engineered to lift stubborn stains while keeping white cottons luminous and preventing fibre greying. Delivers 20 concentrated washes.',
     (select id from cat where slug = 'laundry'),
@@ -183,7 +183,7 @@ values
   ),
   (
     'frosch-aloe-vera-sensitiv-waschmittel',
-    'Frosch Aloe Vera Sensitive Liquid Wash',
+    'Aloe Vera Sensitive Liquid Wash',
     'Plant-based dermatologically tested detergent gentle on sensitive skin and fabrics.',
     'Placeholder catalog item: Formulated in Mainz with natural Aloe Vera extracts and biodegradable plant surfactants. Free from added dyes and harsh preservatives—ideal for baby clothes and delicate linens.',
     (select id from cat where slug = 'laundry'),
@@ -197,7 +197,7 @@ values
   ),
   (
     'lenor-aprilfrisch-weichspueler',
-    'Lenor Aprilfrisch Fabric Softener',
+    'Aprilfrisch Fabric Softener',
     'Long-lasting spring freshness and cloud-soft cotton fibres in humid climates.',
     'Placeholder catalog item: Beloved German fabric conditioner that leaves sheets, towels, and daily garments softly cushioned, easier to iron, and delicately scented with spring blossom and white patchouli.',
     (select id from cat where slug = 'laundry'),
@@ -211,7 +211,7 @@ values
   ),
   (
     'dr-beckmann-fleckenteufel-universal',
-    'Dr. Beckmann Precision Stain Remover Gel',
+    'Precision Stain Remover Gel',
     'Targeted German stain treatment with soft applicator brush for collars and spills.',
     'Placeholder catalog item: Fast-acting pre-wash stain gel formulated to break down oil, sauce, coffee, and sweat marks without fading colourfast textiles.',
     (select id from cat where slug = 'laundry'),
@@ -227,7 +227,7 @@ values
   -- BODY ESSENTIALS
   (
     'weleda-sanddorn-pflegedusche',
-    'Weleda Sea Buckthorn Creamy Body Wash',
+    'Sea Buckthorn Creamy Body Wash',
     'Uplifting natural shower cream with organic sea buckthorn, sesame oil, and sunlit citrus.',
     'Placeholder catalog item: Certified natural German body wash blending cold-pressed organic sea buckthorn and sesame oil with gentle sugar surfactants to cleanse while preserving skin hydration.',
     (select id from cat where slug = 'body-essentials'),
@@ -241,7 +241,7 @@ values
   ),
   (
     'nivea-creme-klassik-dose',
-    'Nivea Creme Original German Tin',
+    'Original German Creme Tin',
     'The iconic Hamburg-made intensive moisturiser in the classic metal tin.',
     'Placeholder catalog item: Rich, protective all-purpose moisturising cream enriched with Eucerit to nourish hands, elbows, face, and body—imported directly from Germany.',
     (select id from cat where slug = 'body-essentials'),
@@ -255,7 +255,7 @@ values
   ),
   (
     'sebamed-seifenfreies-waschstueck',
-    'Sebamed Soap-Free Cleansing Bar (pH 5.5)',
+    'Soap-Free Cleansing Bar (pH 5.5)',
     'Dermatologist-formulated mild cleansing bar that supports the skin''s natural barrier.',
     'Placeholder catalog item: 100% soap- and alkali-free cleansing bar formulated in Boppard at pH 5.5 with vitamin E and amino acids for gentle daily face and body care.',
     (select id from cat where slug = 'body-essentials'),
@@ -269,7 +269,7 @@ values
   ),
   (
     'elmex-kariesschutz-zahnpasta',
-    'Elmex Caries Protection Toothpaste',
+    'Caries Protection Toothpaste',
     'German pharmacy-favourite amine fluoride toothpaste for strong, remineralised enamel.',
     'Placeholder catalog item: Clinically trusted daily toothpaste featuring Olaflur amine fluoride to shield enamel against mineral loss and leave a clean, understated mint finish.',
     (select id from cat where slug = 'body-essentials'),
