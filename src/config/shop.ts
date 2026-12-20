@@ -39,8 +39,8 @@ export const SHOP_CONFIG = {
     phone: '+233 (0) 55 737 2750',
     /** International digits only (no +, no spaces), e.g. '233557372750' */
     whatsappDigits: '233557372750',
-    location: 'East Legon, Accra, Ghana (Placeholder Address)',
-    hours: 'Mon – Sat · 8:30 AM – 7:00 PM GMT',
+    location: 'Agblezaa, Spintex, Accra, Ghana',
+    hours: 'Mon – Sat · 8:00 AM – 9:00 PM GMT',
   },
   compliance: {
     minimumAlcoholAge: 18,
@@ -97,14 +97,14 @@ export const SHOP_CONFIG = {
     },
     {
       id: 'accra-pickup',
-      name: 'Accra Showroom Pickup',
-      regionLabel: "De Sista's Pickup Point · East Legon, Accra",
-      eta: 'Ready within 2 hours',
+      name: 'Spintex Showroom Pickup',
+      regionLabel: "De Sista's Pickup Point · Agblezaa, Spintex, Accra",
+      eta: 'Ready within 2 hours (Mon – Sat, 8 AM – 9 PM)',
       feePesewas: 0,
       freeOverPesewas: 0,
       allowsAlcohol: true,
       allowsCod: true,
-      description: 'Collect in person at no cost. Cash or Mobile Money accepted on pickup.',
+      description: 'Collect in person at Agblezaa, Spintex at no cost. Cash or Mobile Money accepted on pickup.',
     },
   ] satisfies ShippingZoneConfig[],
   paymentMethods: [

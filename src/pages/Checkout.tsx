@@ -78,7 +78,7 @@ export function CheckoutPage() {
     if (zoneId === 'accra-pickup') {
       setCity('Accra');
       setRegion('Greater Accra');
-      if (!streetLine) setStreetLine('Accra Showroom Pickup — East Legon');
+      if (!streetLine) setStreetLine("Showroom Pickup — De Sista's, Agblezaa, Spintex");
     } else if (zoneId === 'ashanti-kumasi') {
       setCity('Kumasi');
       setRegion('Ashanti Region');

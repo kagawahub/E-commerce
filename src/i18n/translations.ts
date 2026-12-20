@@ -89,7 +89,7 @@ export const TRANSLATIONS = {
         {
           eyebrow: '02 · Ghana Delivery',
           title: 'Accra Express & Regional Care',
-          body: 'Same-day or next-day courier delivery across Greater Accra, insulated regional dispatch to Kumasi and Takoradi, or free East Legon pickup.',
+          body: 'Same-day or next-day courier delivery across Greater Accra, insulated regional dispatch to Kumasi and Takoradi, or free pickup at Agblezaa, Spintex.',
         },
         {
           eyebrow: '03 · Local Payments',
@@ -363,7 +363,7 @@ export const TRANSLATIONS = {
         {
           eyebrow: '02 · Lieferung in Ghana',
           title: 'Accra Express & Regionalversand',
-          body: 'Lieferung am selben oder nächsten Werktag in Greater Accra, geschützter Versand nach Kumasi und Takoradi oder kostenlose Abholung in East Legon.',
+          body: 'Lieferung am selben oder nächsten Werktag in Greater Accra, geschützter Versand nach Kumasi und Takoradi oder kostenlose Abholung in Agblezaa, Spintex.',
         },
         {
           eyebrow: '03 · Lokale Zahlung',
