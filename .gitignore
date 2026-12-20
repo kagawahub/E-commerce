@@ -7,6 +7,8 @@ node_modules
 dist
 dist-ssr
 *.local
+*.tsbuildinfo
+.vercel
 
 # Env files (never commit secrets)
 .env
