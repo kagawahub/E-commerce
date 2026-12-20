@@ -124,31 +124,23 @@ describe('Admin product creation validator & slugify', () => {
     expect(slugify('Dr. Loosen Spätburgunder 2023')).toBe('dr-loosen-spatburgunder-2023');
   });
 
-  it('requires ingredients on Food items for labeling compliance', () => {
-    const missingIngredients = createProductSchema.safeParse({
-      name: 'Whole Hazelnut Chocolate',
-      brand: 'Ritter Sport',
-      categorySlug: 'food',
-      short_description: 'Crunchy German milk chocolate bar with roasted hazelnuts.',
-      description: 'Imported from Waldenbuch, Germany with whole roasted Turkish hazelnuts.',
-      priceGhs: 65,
-      unit_label: '100 g',
-      stock: 25,
-      foodIngredients: '',
+  it('allows quick product creation with only name, price, and department', () => {
+    const missingPrice = createProductSchema.safeParse({
+      name: 'Boss Iron',
+      categorySlug: 'laundry',
+      priceGhs: '',
     });
-    expect(missingIngredients.success).toBe(false);
+    expect(missingPrice.success).toBe(false);
 
-    const validFood = createProductSchema.safeParse({
-      name: 'Whole Hazelnut Chocolate',
-      brand: 'Ritter Sport',
-      categorySlug: 'food',
-      short_description: 'Crunchy German milk chocolate bar with roasted hazelnuts.',
-      description: 'Imported from Waldenbuch, Germany with whole roasted Turkish hazelnuts.',
-      priceGhs: 65,
-      unit_label: '100 g',
-      stock: 25,
-      foodIngredients: 'Sugar, hazelnuts (25%), cocoa butter, cocoa mass, whole milk powder.',
+    const quickAdd = createProductSchema.safeParse({
+      name: 'Boss Iron',
+      categorySlug: 'laundry',
+      priceGhs: 145,
     });
-    expect(validFood.success).toBe(true);
+    expect(quickAdd.success).toBe(true);
+    if (quickAdd.success) {
+      expect(quickAdd.data.stock).toBe(10);
+      expect(quickAdd.data.brand).toBe('');
+    }
   });
 });

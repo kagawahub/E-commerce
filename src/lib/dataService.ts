@@ -307,10 +307,10 @@ function buildAttributesFromForm(values: CreateProductFormValues): ProductAttrib
       return {
         kind: 'food',
         origin: values.foodOrigin || 'Germany',
-        ingredients: values.foodIngredients,
+        ingredients: values.foodIngredients || 'See packaging label for full ingredients.',
         allergens: values.foodAllergens
           ? values.foodAllergens.split(',').map((s) => s.trim()).filter(Boolean)
-          : ['None declared'],
+          : ['See packaging label'],
         dietary: values.foodDietary,
         nutritionPer100g: {
           energy: 'See pack label',
@@ -325,12 +325,12 @@ function buildAttributesFromForm(values: CreateProductFormValues): ProductAttrib
       return {
         kind: 'wine',
         vintage: values.wineVintage,
-        grape: values.wineGrape,
-        region: values.wineRegion,
-        abv: values.wineAbv,
+        grape: values.wineGrape || 'German Varietal',
+        region: values.wineRegion || 'Germany',
+        abv: values.wineAbv || 'See bottle label',
         volumeMl: 750,
         sweetness: values.wineSweetness,
-        tastingNotes: [`${values.wineRegion} ${values.wineGrape}`, values.wineSweetness],
+        tastingNotes: [values.wineRegion || 'Germany', values.wineSweetness],
         pairings: ['Grilled seafood', 'Poultry', 'Aged cheeses'],
         allergens: ['Contains sulfites'],
       };
@@ -338,7 +338,7 @@ function buildAttributesFromForm(values: CreateProductFormValues): ProductAttrib
       return {
         kind: 'laundry',
         washes: values.laundryWashes,
-        scent: values.laundryScent || 'Fresh Linen',
+        scent: values.laundryScent || 'Classic Clean',
         ecoFriendly: values.laundryEco,
         sensitiveSkin: values.laundrySensitive,
         usageNotes: values.laundryUsage || 'Follow dosage guide on pack.',
@@ -367,7 +367,12 @@ export async function createProductAdmin(
   values: CreateProductFormValues,
   imageUrls: string[],
 ): Promise<Product> {
-  const slugBase = slugify(`${values.brand}-${values.name}`) || `item-${Date.now()}`;
+  const brand = values.brand.trim() || "De Sista's";
+  const unitLabel = values.unit_label.trim();
+  const shortDesc = values.short_description.trim();
+  const fullDesc =
+    values.description.trim() || shortDesc || `Authentic German import curated by De Sista's.`;
+  const slugBase = slugify(`${brand}-${values.name}`) || `item-${Date.now()}`;
   const slug = `${slugBase}-${Math.random().toString(36).slice(2, 6)}`;
   const pricePesewas = Math.round(values.priceGhs * 100);
   const unitPricePesewas =
@@ -403,13 +408,13 @@ export async function createProductAdmin(
       .insert({
         slug,
         name: values.name,
-        short_description: values.short_description,
-        description: values.description,
+        short_description: shortDesc,
+        description: fullDesc,
         category_id: catRow.id,
-        brand: values.brand,
+        brand,
         price_pesewas: pricePesewas,
         currency: 'GHS',
-        unit_label: values.unit_label,
+        unit_label: unitLabel,
         unit_price_pesewas: unitPricePesewas,
         unit_price_basis: values.unitPriceBasis || null,
         stock: values.stock,
@@ -435,14 +440,14 @@ export async function createProductAdmin(
     id: `prod-${Date.now()}`,
     slug,
     name: values.name,
-    short_description: values.short_description,
-    description: values.description,
+    short_description: shortDesc,
+    description: fullDesc,
     category_id: `cat-${values.categorySlug}`,
     category_slug: values.categorySlug,
-    brand: values.brand,
+    brand,
     price_pesewas: pricePesewas,
     currency: 'GHS',
-    unit_label: values.unit_label,
+    unit_label: unitLabel,
     unit_price_pesewas: unitPricePesewas,
     unit_price_basis: values.unitPriceBasis || null,
     stock: values.stock,

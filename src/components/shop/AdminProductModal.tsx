@@ -300,22 +300,8 @@ export function AdminProductModal({ open, onOpenChange, onCreated }: AdminProduc
               )}
             </div>
 
-            {/* Core fields */}
+            {/* Core fields — only Name & Price are required */}
             <div className="grid gap-4 sm:grid-cols-2">
-              <div>
-                <label htmlFor="prod-brand" className="text-xs font-medium">
-                  German Brand *
-                </label>
-                <Input
-                  id="prod-brand"
-                  value={brand}
-                  onChange={(e) => setBrand(e.target.value)}
-                  placeholder="e.g. Ritter Sport, Dr. Loosen, Persil"
-                  className="mt-1"
-                />
-                {errors.brand && <p className="mt-1 text-xs text-[var(--color-danger)]">{errors.brand}</p>}
-              </div>
-
               <div>
                 <label htmlFor="prod-name" className="text-xs font-medium">
                   Product Name *
@@ -341,7 +327,7 @@ export function AdminProductModal({ open, onOpenChange, onCreated }: AdminProduc
                   id="prod-price"
                   type="number"
                   step="0.50"
-                  min="1"
+                  min="0.50"
                   value={priceGhs}
                   onChange={(e) => setPriceGhs(e.target.value)}
                   placeholder="145.00"
@@ -353,8 +339,21 @@ export function AdminProductModal({ open, onOpenChange, onCreated }: AdminProduc
               </div>
 
               <div>
+                <label htmlFor="prod-brand" className="text-xs font-medium">
+                  Brand (optional)
+                </label>
+                <Input
+                  id="prod-brand"
+                  value={brand}
+                  onChange={(e) => setBrand(e.target.value)}
+                  placeholder="e.g. Ritter Sport, Dr. Loosen, Persil"
+                  className="mt-1"
+                />
+              </div>
+
+              <div>
                 <label htmlFor="prod-unit" className="text-xs font-medium">
-                  Size / Weight *
+                  Size / Weight (optional)
                 </label>
                 <Input
                   id="prod-unit"
@@ -363,14 +362,11 @@ export function AdminProductModal({ open, onOpenChange, onCreated }: AdminProduc
                   placeholder="e.g. 500 g, 750 ml, 1.5 L · 22 washes"
                   className="mt-1"
                 />
-                {errors.unit_label && (
-                  <p className="mt-1 text-xs text-[var(--color-danger)]">{errors.unit_label}</p>
-                )}
               </div>
 
               <div>
                 <label htmlFor="prod-stock" className="text-xs font-medium">
-                  Initial Stock *
+                  Stock (optional)
                 </label>
                 <Input
                   id="prod-stock"
@@ -384,7 +380,7 @@ export function AdminProductModal({ open, onOpenChange, onCreated }: AdminProduc
 
               <div>
                 <label htmlFor="prod-tags" className="text-xs font-medium">
-                  Badges / Tags (comma-separated)
+                  Badges / Tags (optional)
                 </label>
                 <Input
                   id="prod-tags"
@@ -425,7 +421,7 @@ export function AdminProductModal({ open, onOpenChange, onCreated }: AdminProduc
 
               <div className="sm:col-span-2">
                 <label htmlFor="prod-short" className="text-xs font-medium">
-                  Short Summary *
+                  Short Summary (optional)
                 </label>
                 <Input
                   id="prod-short"
@@ -434,16 +430,11 @@ export function AdminProductModal({ open, onOpenChange, onCreated }: AdminProduc
                   placeholder="One crisp line shown on product cards"
                   className="mt-1"
                 />
-                {errors.short_description && (
-                  <p className="mt-1 text-xs text-[var(--color-danger)]">
-                    {errors.short_description}
-                  </p>
-                )}
               </div>
 
               <div className="sm:col-span-2">
                 <label htmlFor="prod-desc" className="text-xs font-medium">
-                  Full Description *
+                  Full Description (optional)
                 </label>
                 <textarea
                   id="prod-desc"
@@ -453,23 +444,21 @@ export function AdminProductModal({ open, onOpenChange, onCreated }: AdminProduc
                   placeholder="Story, provenance, serving or usage notes…"
                   className="mt-1 w-full rounded-[var(--radius-sm)] border border-[var(--color-border-strong)] bg-[var(--color-surface)] p-3 text-sm text-[var(--color-ink)] focus:border-[var(--color-primary)] focus:outline-none"
                 />
-                {errors.description && (
-                  <p className="mt-1 text-xs text-[var(--color-danger)]">{errors.description}</p>
-                )}
               </div>
             </div>
 
-            {/* Category-Specific Compliance & Attributes */}
-            <div className="rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] p-4 space-y-3">
-              <p className="text-xs font-semibold uppercase tracking-wider text-[var(--color-primary)]">
-                Department Details &amp; Compliance
-              </p>
+            {/* Category-Specific Compliance & Attributes (all optional) */}
+            <details className="rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] p-4">
+              <summary className="cursor-pointer select-none text-xs font-semibold uppercase tracking-wider text-[var(--color-primary)]">
+                Additional Department Details (optional)
+              </summary>
 
+              <div className="mt-4 space-y-3">
               {categorySlug === 'food' && (
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div className="sm:col-span-2">
                     <label htmlFor="food-ing" className="text-xs font-medium">
-                      Ingredients (required for Food labeling) *
+                      Ingredients (optional)
                     </label>
                     <Input
                       id="food-ing"
@@ -478,11 +467,6 @@ export function AdminProductModal({ open, onOpenChange, onCreated }: AdminProduc
                       placeholder="List full ingredients from German label…"
                       className="mt-1"
                     />
-                    {errors.foodIngredients && (
-                      <p className="mt-1 text-xs text-[var(--color-danger)]">
-                        {errors.foodIngredients}
-                      </p>
-                    )}
                   </div>
                   <div>
                     <label htmlFor="food-allergens" className="text-xs font-medium">
@@ -528,7 +512,7 @@ export function AdminProductModal({ open, onOpenChange, onCreated }: AdminProduc
                 <div className="grid gap-3 sm:grid-cols-3">
                   <div>
                     <label htmlFor="wine-grape" className="text-xs font-medium">
-                      Grape *
+                      Grape (optional)
                     </label>
                     <Input
                       id="wine-grape"
@@ -698,7 +682,8 @@ export function AdminProductModal({ open, onOpenChange, onCreated }: AdminProduc
                   </label>
                 </div>
               )}
-            </div>
+              </div>
+            </details>
 
             {/* Visibility checkboxes */}
             <div className="flex flex-wrap gap-5 text-xs font-medium text-[var(--color-ink)]">
