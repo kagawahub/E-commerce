@@ -97,3 +97,65 @@ export const adminProductSchema = z.object({
   unit_label: z.string().trim().min(1).max(60),
   is_active: z.boolean(),
 });
+
+export const createProductSchema = z
+  .object({
+    name: z.string().trim().min(3, 'Product name must be at least 3 characters').max(160),
+    brand: z.string().trim().min(2, 'Brand name is required').max(80),
+    categorySlug: z.enum(['food', 'wine', 'laundry', 'body-essentials']),
+    short_description: z
+      .string()
+      .trim()
+      .min(8, 'Add a brief one-line summary (min 8 characters)')
+      .max(220),
+    description: z.string().trim().min(15, 'Add a fuller product description').max(2000),
+    priceGhs: z.coerce.number().min(1, 'Price must be at least ₵1.00').max(100000),
+    unit_label: z.string().trim().min(1, 'Size/weight is required (e.g. 500 g, 750 ml)').max(60),
+    unitPriceGhs: z.union([z.literal(''), z.coerce.number().min(0).max(100000)]).optional(),
+    unitPriceBasis: z.string().trim().max(30).optional().default(''),
+    stock: z.coerce.number().int().min(0).max(9999),
+    tags: z.string().trim().max(200).optional().default(''),
+    is_featured: z.boolean().default(false),
+    is_active: z.boolean().default(true),
+    // Food
+    foodOrigin: z.string().trim().max(100).optional().default('Germany'),
+    foodIngredients: z.string().trim().max(800).optional().default(''),
+    foodAllergens: z.string().trim().max(300).optional().default(''),
+    foodDietary: z.array(z.enum(['vegan', 'vegetarian', 'gluten-free'])).optional().default([]),
+    // Wine
+    wineVintage: z.coerce.number().int().min(1980).max(2035).optional().default(2023),
+    wineGrape: z.string().trim().max(80).optional().default('Riesling'),
+    wineRegion: z.string().trim().max(80).optional().default('Mosel'),
+    wineAbv: z.string().trim().max(24).optional().default('11.5% vol.'),
+    wineSweetness: z.enum(['trocken', 'halbtrocken', 'lieblich']).optional().default('trocken'),
+    // Laundry
+    laundryWashes: z.coerce.number().int().min(1).max(500).optional().default(20),
+    laundryScent: z.string().trim().max(80).optional().default('Fresh Linen'),
+    laundryEco: z.boolean().optional().default(false),
+    laundrySensitive: z.boolean().optional().default(false),
+    laundryUsage: z.string().trim().max(400).optional().default(''),
+    // Body
+    bodySkinType: z.string().trim().max(100).optional().default('All skin types'),
+    bodyScent: z.string().trim().max(80).optional().default('Natural Botanical'),
+    bodyVegan: z.boolean().optional().default(false),
+    bodyIngredients: z.string().trim().max(800).optional().default(''),
+  })
+  .superRefine((data, ctx) => {
+    if (data.categorySlug === 'food' && data.foodIngredients.trim().length < 3) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['foodIngredients'],
+        message: 'Food products must list ingredients for labeling compliance',
+      });
+    }
+    if (data.categorySlug === 'wine' && data.wineGrape.trim().length < 2) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['wineGrape'],
+        message: 'Grape variety is required for German wines',
+      });
+    }
+  });
+
+export type CreateProductFormInput = z.input<typeof createProductSchema>;
+export type CreateProductFormValues = z.output<typeof createProductSchema>;

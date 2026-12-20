@@ -1,14 +1,15 @@
 import { DEMO_CATEGORIES, DEMO_PRODUCTS } from '@/data/demoCatalog';
 import { calculateShippingPesewas } from '@/config/shop';
 import { isSupabaseConfigured, supabase } from '@/lib/supabase';
-import { maskPhoneNumber } from '@/lib/utils';
-import type { CheckoutPayload } from '@/lib/validators';
+import { maskPhoneNumber, slugify } from '@/lib/utils';
+import type { CheckoutPayload, CreateProductFormValues } from '@/lib/validators';
 import type {
   Category,
   CategorySlug,
   Order,
   OrderStatus,
   Product,
+  ProductAttributes,
   SavedAddress,
 } from '@/types/database';
 
@@ -254,9 +255,214 @@ export async function fetchOrders(options?: {
   return orders;
 }
 
+const ALLOWED_IMAGE_TYPES = new Set([
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+  'image/avif',
+]);
+const MAX_IMAGE_BYTES = 5 * 1024 * 1024; // 5 MB
+
+export async function uploadProductImage(file: File, slugHint: string): Promise<string> {
+  if (!ALLOWED_IMAGE_TYPES.has(file.type)) {
+    throw new Error('Please upload a JPG, PNG, WebP, or AVIF image.');
+  }
+  if (file.size > MAX_IMAGE_BYTES) {
+    throw new Error('Image must be 5 MB or smaller.');
+  }
+
+  const ext = file.name.split('.').pop()?.toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
+  const safeSlug = slugify(slugHint) || 'product';
+  const objectPath = `products/${safeSlug}-${Date.now()}.${ext}`;
+
+  if (isSupabaseConfigured && supabase) {
+    const { error } = await supabase.storage
+      .from('product-images')
+      .upload(objectPath, file, {
+        cacheControl: '31536000',
+        upsert: true,
+        contentType: file.type,
+      });
+
+    if (error) {
+      throw new Error(`Image upload failed: ${error.message}`);
+    }
+
+    const { data } = supabase.storage.from('product-images').getPublicUrl(objectPath);
+    return data.publicUrl;
+  }
+
+  // Offline / Demo fallback: convert to data URL
+  return new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(new Error('Could not read selected image'));
+    reader.readAsDataURL(file);
+  });
+}
+
+function buildAttributesFromForm(values: CreateProductFormValues): ProductAttributes {
+  switch (values.categorySlug) {
+    case 'food':
+      return {
+        kind: 'food',
+        origin: values.foodOrigin || 'Germany',
+        ingredients: values.foodIngredients,
+        allergens: values.foodAllergens
+          ? values.foodAllergens.split(',').map((s) => s.trim()).filter(Boolean)
+          : ['None declared'],
+        dietary: values.foodDietary,
+        nutritionPer100g: {
+          energy: 'See pack label',
+          fat: '—',
+          carbs: '—',
+          fibre: '—',
+          protein: '—',
+          salt: '—',
+        },
+      };
+    case 'wine':
+      return {
+        kind: 'wine',
+        vintage: values.wineVintage,
+        grape: values.wineGrape,
+        region: values.wineRegion,
+        abv: values.wineAbv,
+        volumeMl: 750,
+        sweetness: values.wineSweetness,
+        tastingNotes: [`${values.wineRegion} ${values.wineGrape}`, values.wineSweetness],
+        pairings: ['Grilled seafood', 'Poultry', 'Aged cheeses'],
+        allergens: ['Contains sulfites'],
+      };
+    case 'laundry':
+      return {
+        kind: 'laundry',
+        washes: values.laundryWashes,
+        scent: values.laundryScent || 'Fresh Linen',
+        ecoFriendly: values.laundryEco,
+        sensitiveSkin: values.laundrySensitive,
+        usageNotes: values.laundryUsage || 'Follow dosage guide on pack.',
+        keyIngredients: 'See German pack label for full surfactant declaration.',
+      };
+    case 'body-essentials':
+      return {
+        kind: 'body',
+        skinType: values.bodySkinType || 'All skin types',
+        scent: values.bodyScent || 'Natural Botanical',
+        dermatologicallyTested: true,
+        vegan: values.bodyVegan,
+        keyIngredients: values.bodyIngredients || 'See German pack label for full INCI list.',
+      };
+  }
+}
+
+const DEFAULT_CATEGORY_IMAGES: Record<CategorySlug, string> = {
+  food: '/images/cat-food.jpg',
+  wine: '/images/cat-wine.jpg',
+  laundry: '/images/cat-laundry.jpg',
+  'body-essentials': '/images/cat-body.jpg',
+};
+
+export async function createProductAdmin(
+  values: CreateProductFormValues,
+  imageUrls: string[],
+): Promise<Product> {
+  const slugBase = slugify(`${values.brand}-${values.name}`) || `item-${Date.now()}`;
+  const slug = `${slugBase}-${Math.random().toString(36).slice(2, 6)}`;
+  const pricePesewas = Math.round(values.priceGhs * 100);
+  const unitPricePesewas =
+    typeof values.unitPriceGhs === 'number' && values.unitPriceGhs > 0
+      ? Math.round(values.unitPriceGhs * 100)
+      : null;
+
+  const parsedTags = values.tags
+    .split(',')
+    .map((t) => t.trim())
+    .filter(Boolean);
+  if (values.categorySlug === 'wine' && !parsedTags.includes('18+')) {
+    parsedTags.push('18+');
+  }
+
+  const images =
+    imageUrls.length > 0 ? imageUrls : [DEFAULT_CATEGORY_IMAGES[values.categorySlug]];
+  const attributes = buildAttributesFromForm(values);
+
+  if (isSupabaseConfigured && supabase) {
+    const { data: catRow, error: catErr } = await supabase
+      .from('categories')
+      .select('id')
+      .eq('slug', values.categorySlug)
+      .single();
+
+    if (catErr || !catRow) {
+      throw new Error('Could not resolve target department in Supabase');
+    }
+
+    const { data, error } = await supabase
+      .from('products')
+      .insert({
+        slug,
+        name: values.name,
+        short_description: values.short_description,
+        description: values.description,
+        category_id: catRow.id,
+        brand: values.brand,
+        price_pesewas: pricePesewas,
+        currency: 'GHS',
+        unit_label: values.unit_label,
+        unit_price_pesewas: unitPricePesewas,
+        unit_price_basis: values.unitPriceBasis || null,
+        stock: values.stock,
+        images,
+        tags: parsedTags,
+        attributes,
+        is_active: values.is_active,
+        is_featured: values.is_featured,
+      })
+      .select('*, categories!inner(slug)')
+      .single();
+
+    if (error || !data) {
+      throw new Error(error?.message ?? 'Failed to create product');
+    }
+
+    const catRel = data.categories as { slug: CategorySlug } | Array<{ slug: CategorySlug }>;
+    const categorySlug = Array.isArray(catRel) ? catRel[0]!.slug : catRel.slug;
+    return { ...data, category_slug: categorySlug } as Product;
+  }
+
+  const created: Product = {
+    id: `prod-${Date.now()}`,
+    slug,
+    name: values.name,
+    short_description: values.short_description,
+    description: values.description,
+    category_id: `cat-${values.categorySlug}`,
+    category_slug: values.categorySlug,
+    brand: values.brand,
+    price_pesewas: pricePesewas,
+    currency: 'GHS',
+    unit_label: values.unit_label,
+    unit_price_pesewas: unitPricePesewas,
+    unit_price_basis: values.unitPriceBasis || null,
+    stock: values.stock,
+    images,
+    tags: parsedTags,
+    attributes,
+    is_active: values.is_active,
+    is_featured: values.is_featured,
+    created_at: new Date().toISOString(),
+  };
+
+  writeDemoProducts([created, ...readDemoProducts()]);
+  return created;
+}
+
 export async function updateProductAdmin(
   productId: string,
-  patch: Partial<Pick<Product, 'name' | 'brand' | 'price_pesewas' | 'stock' | 'unit_label' | 'is_active'>>,
+  patch: Partial<
+    Pick<Product, 'name' | 'brand' | 'price_pesewas' | 'stock' | 'unit_label' | 'is_active' | 'images'>
+  >,
 ): Promise<Product> {
   if (isSupabaseConfigured && supabase) {
     const { data, error } = await supabase

@@ -1,11 +1,25 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { Check, Package, ShieldAlert, ShieldCheck, Store } from 'lucide-react';
+import {
+  Camera,
+  Check,
+  Loader2,
+  Package,
+  Plus,
+  ShieldAlert,
+  ShieldCheck,
+  Store,
+} from 'lucide-react';
+import { AdminProductModal } from '@/components/shop/AdminProductModal';
 import { Badge, Button, Input } from '@/components/ui/Primitives';
 import { getPaymentMethod } from '@/config/shop';
 import { useOrders, useProducts } from '@/hooks/useCatalog';
 import { useDocumentMeta } from '@/hooks/useDocumentMeta';
-import { updateOrderStatusAdmin, updateProductAdmin } from '@/lib/dataService';
+import {
+  updateOrderStatusAdmin,
+  updateProductAdmin,
+  uploadProductImage,
+} from '@/lib/dataService';
 import { isSupabaseConfigured } from '@/lib/supabase';
 import { formatMoney, formatShortDate } from '@/lib/utils';
 import { useAuthStore } from '@/store/authStore';
@@ -28,7 +42,11 @@ export function AdminPage() {
   const queryClient = useQueryClient();
 
   const [tab, setTab] = useState<'products' | 'orders'>('products');
+  const [createModalOpen, setCreateModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [uploadingPhotoForId, setUploadingPhotoForId] = useState<string | null>(null);
+  const photoInputRef = useRef<HTMLInputElement | null>(null);
+  const pendingPhotoProductRef = useRef<Product | null>(null);
   const [draftPriceGhs, setDraftPriceGhs] = useState('');
   const [draftStock, setDraftStock] = useState('');
   const [toast, setToast] = useState<string | null>(null);
@@ -72,6 +90,30 @@ export function AdminPage() {
     showToast('Order status updated');
   }
 
+  function triggerPhotoUpload(product: Product) {
+    pendingPhotoProductRef.current = product;
+    photoInputRef.current?.click();
+  }
+
+  async function handleRowPhotoChange(file: File | undefined) {
+    const target = pendingPhotoProductRef.current;
+    if (!file || !target) return;
+    setUploadingPhotoForId(target.id);
+    try {
+      const publicUrl = await uploadProductImage(file, target.slug);
+      const nextImages = [publicUrl, ...target.images.filter((img) => img !== publicUrl)];
+      await updateProductAdmin(target.id, { images: nextImages });
+      await queryClient.invalidateQueries({ queryKey: ['products'] });
+      showToast(`Updated photo for ${target.name}`);
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Photo upload failed');
+    } finally {
+      setUploadingPhotoForId(null);
+      pendingPhotoProductRef.current = null;
+      if (photoInputRef.current) photoInputRef.current.value = '';
+    }
+  }
+
   if (!user?.isAdmin) {
     return (
       <div className="mx-auto max-w-lg px-4 py-16 text-center">
@@ -111,7 +153,11 @@ export function AdminPage() {
           </p>
         </div>
 
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          <Button size="sm" variant="accent" onClick={() => setCreateModalOpen(true)}>
+            <Plus className="h-4 w-4" />
+            Add Product
+          </Button>
           <Button
             variant={tab === 'products' ? 'primary' : 'outline'}
             size="sm"
@@ -130,6 +176,23 @@ export function AdminPage() {
           </Button>
         </div>
       </div>
+
+      <input
+        ref={photoInputRef}
+        type="file"
+        accept="image/jpeg,image/png,image/webp,image/avif"
+        className="hidden"
+        onChange={(e) => void handleRowPhotoChange(e.target.files?.[0])}
+      />
+
+      <AdminProductModal
+        open={createModalOpen}
+        onOpenChange={setCreateModalOpen}
+        onCreated={(created) => {
+          void queryClient.invalidateQueries({ queryKey: ['products'] });
+          showToast(`Published "${created.name}" to your live catalog`);
+        }}
+      />
 
       {toast && (
         <div
@@ -161,11 +224,26 @@ export function AdminPage() {
                   <tr key={p.id} className="hover:bg-[var(--color-bg)]/60">
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-3">
-                        <img
-                          src={p.images[0]}
-                          alt=""
-                          className="h-11 w-9 shrink-0 rounded-md object-cover"
-                        />
+                        <button
+                          type="button"
+                          onClick={() => triggerPhotoUpload(p)}
+                          title="Upload new product photo to Supabase Storage"
+                          aria-label={`Upload new photo for ${p.name}`}
+                          className="group relative h-11 w-9 shrink-0 cursor-pointer overflow-hidden rounded-md bg-[var(--color-surface-subtle)]"
+                        >
+                          <img
+                            src={p.images[0]}
+                            alt=""
+                            className="h-full w-full object-cover transition-opacity group-hover:opacity-60"
+                          />
+                          <span className="absolute inset-0 flex items-center justify-center bg-[var(--color-ink)]/45 text-white opacity-0 transition-opacity group-hover:opacity-100">
+                            {uploadingPhotoForId === p.id ? (
+                              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                            ) : (
+                              <Camera className="h-3.5 w-3.5" />
+                            )}
+                          </span>
+                        </button>
                         <div>
                           <p className="font-medium text-[var(--color-ink)]">{p.name}</p>
                           <p className="text-xs text-[var(--color-muted)]">

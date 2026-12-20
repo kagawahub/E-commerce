@@ -4,8 +4,8 @@ import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { calculateShippingPesewas } from '@/config/shop';
 import { DEMO_PRODUCTS } from '@/data/demoCatalog';
-import { formatMoney, formatUnitPrice } from '@/lib/utils';
-import { checkoutFormSchema } from '@/lib/validators';
+import { formatMoney, formatUnitPrice, slugify } from '@/lib/utils';
+import { checkoutFormSchema, createProductSchema } from '@/lib/validators';
 import { HomePage } from '@/pages/Home';
 import { selectCartCount, selectCartHasWine, selectCartSubtotal, useCartStore } from '@/store/cartStore';
 
@@ -116,5 +116,39 @@ describe('HomePage render', () => {
     expect(await screen.findByRole('heading', { name: 'German Wine' })).toBeInTheDocument();
     expect(await screen.findByRole('heading', { name: 'Laundry & Home' })).toBeInTheDocument();
     expect(await screen.findByRole('heading', { name: 'Body Essentials' })).toBeInTheDocument();
+  });
+});
+
+describe('Admin product creation validator & slugify', () => {
+  it('generates clean ASCII URL slugs', () => {
+    expect(slugify('Dr. Loosen Spätburgunder 2023')).toBe('dr-loosen-spatburgunder-2023');
+  });
+
+  it('requires ingredients on Food items for labeling compliance', () => {
+    const missingIngredients = createProductSchema.safeParse({
+      name: 'Whole Hazelnut Chocolate',
+      brand: 'Ritter Sport',
+      categorySlug: 'food',
+      short_description: 'Crunchy German milk chocolate bar with roasted hazelnuts.',
+      description: 'Imported from Waldenbuch, Germany with whole roasted Turkish hazelnuts.',
+      priceGhs: 65,
+      unit_label: '100 g',
+      stock: 25,
+      foodIngredients: '',
+    });
+    expect(missingIngredients.success).toBe(false);
+
+    const validFood = createProductSchema.safeParse({
+      name: 'Whole Hazelnut Chocolate',
+      brand: 'Ritter Sport',
+      categorySlug: 'food',
+      short_description: 'Crunchy German milk chocolate bar with roasted hazelnuts.',
+      description: 'Imported from Waldenbuch, Germany with whole roasted Turkish hazelnuts.',
+      priceGhs: 65,
+      unit_label: '100 g',
+      stock: 25,
+      foodIngredients: 'Sugar, hazelnuts (25%), cocoa butter, cocoa mass, whole milk powder.',
+    });
+    expect(validFood.success).toBe(true);
   });
 });
