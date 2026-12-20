@@ -313,6 +313,98 @@ export async function updateOrderStatusAdmin(
   writeDemoOrders(next);
 }
 
+export async function fetchAddresses(customerId?: string): Promise<SavedAddress[]> {
+  if (isSupabaseConfigured && supabase && customerId) {
+    const { data, error } = await supabase
+      .from('addresses')
+      .select(
+        'id, label, recipient_name, phone, street_line, landmark, city, region, ghana_post_gps, is_default',
+      )
+      .eq('customer_id', customerId)
+      .order('is_default', { ascending: false })
+      .order('created_at', { ascending: false });
+
+    if (!error && data) {
+      return data.map((row) => ({
+        id: row.id as string,
+        label: row.label as string,
+        recipientName: row.recipient_name as string,
+        phone: row.phone as string,
+        streetLine: row.street_line as string,
+        landmark: row.landmark as string,
+        city: row.city as string,
+        region: row.region as string,
+        ghanaPostGps: row.ghana_post_gps as string,
+        isDefault: Boolean(row.is_default),
+      }));
+    }
+    return [];
+  }
+  return getDemoAddresses();
+}
+
+export async function addAddress(
+  customer: { id: string; email: string; fullName: string; phone: string },
+  address: Omit<SavedAddress, 'id'>,
+): Promise<SavedAddress[]> {
+  if (isSupabaseConfigured && supabase) {
+    // Ensure parent customer row exists for FK integrity
+    await supabase.from('customers').upsert(
+      {
+        id: customer.id,
+        email: customer.email,
+        full_name: customer.fullName || address.recipientName,
+        phone: customer.phone || address.phone,
+      },
+      { onConflict: 'id' },
+    );
+
+    if (address.isDefault) {
+      await supabase
+        .from('addresses')
+        .update({ is_default: false })
+        .eq('customer_id', customer.id);
+    }
+
+    const { error } = await supabase.from('addresses').insert({
+      customer_id: customer.id,
+      label: address.label,
+      recipient_name: address.recipientName,
+      phone: address.phone,
+      street_line: address.streetLine,
+      landmark: address.landmark,
+      city: address.city,
+      region: address.region,
+      ghana_post_gps: address.ghanaPostGps,
+      is_default: address.isDefault,
+    });
+
+    if (error) throw new Error(error.message);
+    return fetchAddresses(customer.id);
+  }
+
+  return saveDemoAddress(address);
+}
+
+export async function deleteAddress(customerId: string, addressId: string): Promise<void> {
+  if (isSupabaseConfigured && supabase) {
+    const { error } = await supabase
+      .from('addresses')
+      .delete()
+      .eq('id', addressId)
+      .eq('customer_id', customerId);
+    if (error) throw new Error(error.message);
+    return;
+  }
+
+  const next = getDemoAddresses().filter((a) => a.id !== addressId);
+  try {
+    localStorage.setItem(DEMO_ADDRESSES_KEY, JSON.stringify(next));
+  } catch {
+    // Ignore
+  }
+}
+
 export function getDemoAddresses(): SavedAddress[] {
   try {
     const raw = localStorage.getItem(DEMO_ADDRESSES_KEY);

@@ -1,11 +1,11 @@
 // Supabase Edge Function: create-order
 // Validates checkout payload with Zod, checks live product prices & stock,
 // enforces 18+ verification for wine, computes GHS totals server-side,
-// and creates pending orders + Mobile Money / COD payment records.
+// and creates orders + order_items + Mobile Money / COD payment records.
 // Uses SUPABASE_SERVICE_ROLE_KEY strictly server-side (never exposed to browser).
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.95.3';
-import { z } from 'https://esm.sh/zod@4.1.12';
+import { z } from 'https://esm.sh/zod@3.24.2';
 
 const SHIPPING_ZONES: Record<
   string,
@@ -31,7 +31,7 @@ const checkoutSchema = z.object({
     ghanaPostGps: z.string().trim().max(30).optional().default(''),
   }),
   paymentMethod: z.enum(['momo_mtn', 'momo_telecel', 'momo_airteltigo', 'cash_on_delivery']),
-  momoNumber: z.string().trim().optional(),
+  momoNumber: z.string().trim().optional().default(''),
   ageVerified18Plus: z.boolean(),
   notes: z.string().trim().max(400).optional().default(''),
   items: z
@@ -47,68 +47,92 @@ const checkoutSchema = z.object({
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
 };
+
+function jsonResponse(body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+  });
+}
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders });
   }
 
+  if (req.method !== 'POST') {
+    return jsonResponse({ error: 'Method Not Allowed' }, 405);
+  }
+
   try {
     const body = await req.json();
     const parsed = checkoutSchema.safeParse(body);
     if (!parsed.success) {
-      return new Response(
-        JSON.stringify({ error: 'Invalid checkout data', details: parsed.error.flatten() }),
-        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
-      );
+      return jsonResponse({ error: 'Invalid checkout data', details: parsed.error.flatten() }, 400);
     }
 
     const input = parsed.data;
     const zone = SHIPPING_ZONES[input.shippingZoneId];
     if (!zone) {
-      return new Response(JSON.stringify({ error: 'Unsupported shipping zone' }), {
-        status: 400,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      });
+      return jsonResponse({ error: 'Unsupported shipping zone' }, 400);
     }
 
     if (input.paymentMethod === 'cash_on_delivery' && !zone.allowsCod) {
-      return new Response(
-        JSON.stringify({ error: 'Cash on Delivery is only available in Greater Accra or Store Pickup' }),
-        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
+      return jsonResponse(
+        { error: 'Cash on Delivery is only available in Greater Accra or Accra Showroom Pickup' },
+        400,
       );
+    }
+
+    if (input.paymentMethod !== 'cash_on_delivery') {
+      const cleanMomo = input.momoNumber.replace(/[\s-()]/g, '');
+      if (!/^(\+233|0)[235]\d{8}$/.test(cleanMomo)) {
+        return jsonResponse({ error: 'Enter a valid Ghana Mobile Money number' }, 400);
+      }
     }
 
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
     const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
     const adminClient = createClient(supabaseUrl, serviceRoleKey);
 
-    // Optional authenticated user attribution
+    // Optional authenticated user attribution (works seamlessly for guest checkout too)
     let customerId: string | null = null;
     const authHeader = req.headers.get('Authorization');
     if (authHeader?.startsWith('Bearer ')) {
       const token = authHeader.replace('Bearer ', '');
       const { data: userData } = await adminClient.auth.getUser(token);
-      customerId = userData.user?.id ?? null;
+      if (userData.user) {
+        customerId = userData.user.id;
+        // Ensure public.customers row exists before referencing it from orders.customer_id
+        await adminClient.from('customers').upsert(
+          {
+            id: customerId,
+            email: userData.user.email ?? input.guestEmail,
+            full_name: input.guestName,
+            phone: input.guestPhone,
+          },
+          { onConflict: 'id' },
+        );
+      }
     }
 
-    // Load authoritative product prices & categories from Postgres
-    const productIds = input.items.map((i) => i.productId);
+    // Load authoritative product prices, stock, and category slugs from Postgres
+    const productIds = Array.from(new Set(input.items.map((i) => i.productId)));
     const { data: products, error: prodError } = await adminClient
       .from('products')
-      .select('id, name, slug, unit_label, price_pesewas, stock, is_active, categories(slug)')
+      .select('id, name, slug, unit_label, price_pesewas, stock, is_active, categories!inner(slug)')
       .in('id', productIds);
 
     if (prodError || !products || products.length !== productIds.length) {
-      return new Response(JSON.stringify({ error: 'One or more products are unavailable' }), {
-        status: 400,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      });
+      return jsonResponse({ error: 'One or more products are unavailable' }, 400);
     }
 
     let subtotalPesewas = 0;
     let containsAlcohol = false;
+    const stockUpdates: Array<{ id: string; nextStock: number }> = [];
+
     const lineItems = input.items.map((item) => {
       const product = products.find((p) => p.id === item.productId)!;
       if (!product.is_active || product.stock < item.quantity) {
@@ -121,6 +145,8 @@ Deno.serve(async (req) => {
 
       const lineTotal = product.price_pesewas * item.quantity;
       subtotalPesewas += lineTotal;
+      stockUpdates.push({ id: product.id, nextStock: Math.max(0, product.stock - item.quantity) });
+
       return {
         product_id: product.id,
         product_name: product.name,
@@ -133,16 +159,13 @@ Deno.serve(async (req) => {
     });
 
     if (containsAlcohol && !input.ageVerified18Plus) {
-      return new Response(JSON.stringify({ error: '18+ age verification is required for wine orders' }), {
-        status: 400,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      });
+      return jsonResponse({ error: '18+ age verification is required for wine orders' }, 400);
     }
 
     if (containsAlcohol && !zone.allowsAlcohol) {
-      return new Response(
-        JSON.stringify({ error: 'Alcohol delivery is currently restricted for the selected region' }),
-        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
+      return jsonResponse(
+        { error: 'Alcohol delivery is currently restricted for the selected region' },
+        400,
       );
     }
 
@@ -175,20 +198,25 @@ Deno.serve(async (req) => {
         currency: 'GHS',
         notes: input.notes,
       })
-      .select('id, order_number, total_pesewas, payment_status, order_status')
+      .select('*')
       .single();
 
     if (orderError || !order) {
       throw new Error(orderError?.message ?? 'Failed to create order');
     }
 
-    await adminClient.from('order_items').insert(
-      lineItems.map((li) => ({ ...li, order_id: order.id })),
-    );
+    const { data: insertedItems, error: itemsError } = await adminClient
+      .from('order_items')
+      .insert(lineItems.map((li) => ({ ...li, order_id: order.id })))
+      .select('*');
 
-    const maskedPhone = input.momoNumber
-      ? `${input.momoNumber.slice(0, 4)}****${input.momoNumber.slice(-2)}`
-      : null;
+    if (itemsError) {
+      throw new Error(itemsError.message);
+    }
+
+    const cleanMomo = input.momoNumber.replace(/[\s-()]/g, '');
+    const maskedPhone =
+      cleanMomo.length >= 6 ? `${cleanMomo.slice(0, 4)}****${cleanMomo.slice(-2)}` : null;
 
     await adminClient.from('payments').insert({
       order_id: order.id,
@@ -201,15 +229,25 @@ Deno.serve(async (req) => {
       status: 'pending',
     });
 
-    return new Response(JSON.stringify({ order }), {
-      status: 201,
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-    });
+    // Decrement product stock
+    await Promise.all(
+      stockUpdates.map((u) =>
+        adminClient.from('products').update({ stock: u.nextStock }).eq('id', u.id),
+      ),
+    );
+
+    return jsonResponse(
+      {
+        order: {
+          ...order,
+          momo_phone_masked: maskedPhone,
+          items: insertedItems ?? [],
+        },
+      },
+      201,
+    );
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Unexpected server error';
-    return new Response(JSON.stringify({ error: message }), {
-      status: 500,
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-    });
+    return jsonResponse({ error: message }, 500);
   }
 });

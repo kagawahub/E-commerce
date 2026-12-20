@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import {
+  fetchAddresses,
   fetchCategories,
   fetchOrders,
   fetchProductBySlug,
@@ -41,5 +42,13 @@ export function useOrders(options?: { customerId?: string; allForAdmin?: boolean
         allForAdmin: options?.allForAdmin,
       }),
     enabled: options?.enabled ?? true,
+  });
+}
+
+export function useAddresses(customerId?: string) {
+  return useQuery({
+    queryKey: ['addresses', customerId ?? 'guest'],
+    queryFn: () => fetchAddresses(customerId),
+    enabled: Boolean(customerId),
   });
 }

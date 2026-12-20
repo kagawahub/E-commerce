@@ -24,3 +24,13 @@ enabled = true
 site_url = "http://localhost:5173"
 enable_signup = true
 jwt_expiry = 3600
+
+# Guest checkout & external HMAC-signed payment webhooks do not send a user JWT
+[functions.create-order]
+verify_jwt = false
+
+[functions.payment-webhook]
+verify_jwt = false
+
+[functions.send-order-email]
+verify_jwt = true

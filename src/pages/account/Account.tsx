@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { LogOut, MapPin, Package, ShieldCheck, User } from 'lucide-react';
+import { useQueryClient } from '@tanstack/react-query';
+import { LogOut, MapPin, Package, ShieldCheck, Trash2, User } from 'lucide-react';
 import { Badge, Button, Input } from '@/components/ui/Primitives';
 import { getPaymentMethod } from '@/config/shop';
-import { useOrders } from '@/hooks/useCatalog';
+import { useAddresses, useOrders } from '@/hooks/useCatalog';
 import { useDocumentMeta } from '@/hooks/useDocumentMeta';
-import { getDemoAddresses, saveDemoAddress } from '@/lib/dataService';
+import { addAddress, deleteAddress } from '@/lib/dataService';
 import { isSupabaseConfigured } from '@/lib/supabase';
 import { formatMoney, formatShortDate } from '@/lib/utils';
 import { authSchema } from '@/lib/validators';
@@ -20,19 +21,26 @@ export function AccountPage() {
   const signInDemo = useAuthStore((s) => s.signInDemo);
   const signOut = useAuthStore((s) => s.signOut);
 
+  const queryClient = useQueryClient();
   const [mode, setMode] = useState<'login' | 'signup'>('login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [fullName, setFullName] = useState('');
   const [feedback, setFeedback] = useState<string | null>(null);
-  const [addresses, setAddresses] = useState(() => getDemoAddresses());
+  const [newLabel, setNewLabel] = useState('Home');
   const [newStreet, setNewStreet] = useState('');
+  const [newLandmark, setNewLandmark] = useState('');
   const [newCity, setNewCity] = useState('Accra');
+  const [newRegion, setNewRegion] = useState('Greater Accra');
+  const [newGps, setNewGps] = useState('');
+  const [savingAddress, setSavingAddress] = useState(false);
+  const [addressError, setAddressError] = useState<string | null>(null);
 
   const { data: orders = [] } = useOrders({
     customerId: user?.id,
     enabled: Boolean(user),
   });
+  const { data: addresses = [] } = useAddresses(user?.id);
 
   async function handleAuth(e: React.FormEvent) {
     e.preventDefault();
@@ -51,22 +59,46 @@ export function AccountPage() {
     }
   }
 
-  function handleAddAddress(e: React.FormEvent) {
+  async function handleAddAddress(e: React.FormEvent) {
     e.preventDefault();
     if (!newStreet.trim() || !user) return;
-    const updated = saveDemoAddress({
-      label: 'Saved Delivery',
-      recipientName: user.fullName || 'Customer',
-      phone: user.phone || '0240000000',
-      streetLine: newStreet.trim(),
-      landmark: '',
-      city: newCity.trim() || 'Accra',
-      region: 'Greater Accra',
-      ghanaPostGps: '',
-      isDefault: false,
-    });
-    setAddresses(updated);
-    setNewStreet('');
+    setAddressError(null);
+    setSavingAddress(true);
+    try {
+      await addAddress(
+        {
+          id: user.id,
+          email: user.email,
+          fullName: user.fullName,
+          phone: user.phone,
+        },
+        {
+          label: newLabel.trim() || 'Home',
+          recipientName: user.fullName || 'Customer',
+          phone: user.phone || '0240000000',
+          streetLine: newStreet.trim(),
+          landmark: newLandmark.trim(),
+          city: newCity.trim() || 'Accra',
+          region: newRegion.trim() || 'Greater Accra',
+          ghanaPostGps: newGps.trim(),
+          isDefault: addresses.length === 0,
+        },
+      );
+      await queryClient.invalidateQueries({ queryKey: ['addresses', user.id] });
+      setNewStreet('');
+      setNewLandmark('');
+      setNewGps('');
+    } catch (err) {
+      setAddressError(err instanceof Error ? err.message : 'Unable to save address');
+    } finally {
+      setSavingAddress(false);
+    }
+  }
+
+  async function handleDeleteAddress(addressId: string) {
+    if (!user) return;
+    await deleteAddress(user.id, addressId);
+    await queryClient.invalidateQueries({ queryKey: ['addresses', user.id] });
   }
 
   if (!user) {
@@ -276,45 +308,91 @@ export function AccountPage() {
           </h2>
 
           <div className="mt-4 space-y-3">
-            {addresses.map((addr) => (
-              <div
-                key={addr.id}
-                className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-4 text-sm"
-              >
-                <div className="flex items-center justify-between">
-                  <span className="font-semibold text-[var(--color-ink)]">{addr.label}</span>
-                  {addr.isDefault && <Badge tone="success">Default</Badge>}
-                </div>
-                <p className="mt-1 text-xs text-[var(--color-muted)]">
-                  {addr.streetLine}
-                  {addr.landmark ? `, ${addr.landmark}` : ''}
-                </p>
-                <p className="text-xs text-[var(--color-muted)]">
-                  {addr.city}, {addr.region}{' '}
-                  {addr.ghanaPostGps ? `· GPS: ${addr.ghanaPostGps}` : ''}
-                </p>
+            {addresses.length === 0 ? (
+              <div className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5 text-xs text-[var(--color-muted)]">
+                No delivery addresses saved yet. Add your Accra or Ghana delivery address below.
               </div>
-            ))}
+            ) : (
+              addresses.map((addr) => (
+                <div
+                  key={addr.id}
+                  className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-4 text-sm"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <span className="font-semibold text-[var(--color-ink)]">{addr.label}</span>
+                      {addr.isDefault && <Badge tone="success">Default</Badge>}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => void handleDeleteAddress(addr.id)}
+                      aria-label={`Delete ${addr.label}`}
+                      className="cursor-pointer rounded-md p-1 text-[var(--color-muted)] hover:bg-[var(--color-danger-bg)] hover:text-[var(--color-danger)]"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                  <p className="mt-1 text-xs text-[var(--color-muted)]">
+                    {addr.streetLine}
+                    {addr.landmark ? `, ${addr.landmark}` : ''}
+                  </p>
+                  <p className="text-xs text-[var(--color-muted)]">
+                    {addr.city}, {addr.region}{' '}
+                    {addr.ghanaPostGps ? `· GPS: ${addr.ghanaPostGps}` : ''}
+                  </p>
+                </div>
+              ))
+            )}
 
             <form
-              onSubmit={handleAddAddress}
+              onSubmit={(e) => void handleAddAddress(e)}
               className="rounded-[var(--radius-lg)] border border-dashed border-[var(--color-border-strong)] bg-[var(--color-bg)] p-4 space-y-3"
             >
               <p className="text-xs font-semibold uppercase tracking-wider text-[var(--color-muted)]">
                 Add Delivery Address
               </p>
+              <div className="grid grid-cols-2 gap-2.5">
+                <Input
+                  value={newLabel}
+                  onChange={(e) => setNewLabel(e.target.value)}
+                  placeholder="Label (Home, Office)"
+                />
+                <Input
+                  value={newGps}
+                  onChange={(e) => setNewGps(e.target.value)}
+                  placeholder="GhanaPostGPS (optional)"
+                />
+              </div>
               <Input
                 value={newStreet}
                 onChange={(e) => setNewStreet(e.target.value)}
-                placeholder="Street & landmark (e.g. Cantonments Rd)"
+                placeholder="Street & house number (e.g. 14 Boundary Rd)"
+                required
               />
               <Input
-                value={newCity}
-                onChange={(e) => setNewCity(e.target.value)}
-                placeholder="City (e.g. Accra, Kumasi)"
+                value={newLandmark}
+                onChange={(e) => setNewLandmark(e.target.value)}
+                placeholder="Nearest landmark (e.g. Near A&C Mall)"
               />
-              <Button type="submit" size="sm" variant="secondary">
-                Save Address
+              <div className="grid grid-cols-2 gap-2.5">
+                <Input
+                  value={newCity}
+                  onChange={(e) => setNewCity(e.target.value)}
+                  placeholder="City (Accra, Kumasi)"
+                  required
+                />
+                <Input
+                  value={newRegion}
+                  onChange={(e) => setNewRegion(e.target.value)}
+                  placeholder="Region"
+                  required
+                />
+              </div>
+              {addressError && (
+                <p className="text-xs text-[var(--color-danger)]">{addressError}</p>
+              )}
+              <Button type="submit" size="sm" variant="secondary" disabled={savingAddress}>
+                {savingAddress ? 'Saving…' : 'Save Address'}
               </Button>
             </form>
           </div>
