@@ -463,6 +463,119 @@ export async function createProductAdmin(
   return created;
 }
 
+export async function updateFullProductAdmin(
+  productId: string,
+  values: CreateProductFormValues,
+  imageUrls: string[],
+): Promise<Product> {
+  const brand = values.brand.trim() || "De Sista's";
+  const unitLabel = values.unit_label.trim();
+  const shortDesc = values.short_description.trim();
+  const fullDesc =
+    values.description.trim() || shortDesc || `Authentic German import curated by De Sista's.`;
+  const pricePesewas = Math.round(values.priceGhs * 100);
+  const unitPricePesewas =
+    typeof values.unitPriceGhs === 'number' && values.unitPriceGhs > 0
+      ? Math.round(values.unitPriceGhs * 100)
+      : null;
+
+  const parsedTags = values.tags
+    .split(',')
+    .map((t) => t.trim())
+    .filter(Boolean);
+  if (values.categorySlug === 'wine' && !parsedTags.includes('18+')) {
+    parsedTags.push('18+');
+  }
+
+  const images =
+    imageUrls.length > 0 ? imageUrls : [DEFAULT_CATEGORY_IMAGES[values.categorySlug]];
+  const attributes = buildAttributesFromForm(values);
+
+  if (isSupabaseConfigured && supabase) {
+    const { data: catRow, error: catErr } = await supabase
+      .from('categories')
+      .select('id')
+      .eq('slug', values.categorySlug)
+      .single();
+
+    if (catErr || !catRow) {
+      throw new Error('Could not resolve target department in Supabase');
+    }
+
+    const { data, error } = await supabase
+      .from('products')
+      .update({
+        name: values.name,
+        short_description: shortDesc,
+        description: fullDesc,
+        category_id: catRow.id,
+        brand,
+        price_pesewas: pricePesewas,
+        unit_label: unitLabel,
+        unit_price_pesewas: unitPricePesewas,
+        unit_price_basis: values.unitPriceBasis || null,
+        stock: values.stock,
+        images,
+        tags: parsedTags,
+        attributes,
+        is_active: values.is_active,
+        is_featured: values.is_featured,
+      })
+      .eq('id', productId)
+      .select('*, categories!inner(slug)')
+      .single();
+
+    if (error || !data) {
+      throw new Error(error?.message ?? 'Failed to update product');
+    }
+
+    const catRel = data.categories as { slug: CategorySlug } | Array<{ slug: CategorySlug }>;
+    const categorySlug = Array.isArray(catRel) ? catRel[0]!.slug : catRel.slug;
+    return { ...data, category_slug: categorySlug } as Product;
+  }
+
+  const products = readDemoProducts();
+  let updatedItem: Product | null = null;
+  const next = products.map((p) => {
+    if (p.id !== productId) return p;
+    updatedItem = {
+      ...p,
+      name: values.name,
+      short_description: shortDesc,
+      description: fullDesc,
+      category_id: `cat-${values.categorySlug}`,
+      category_slug: values.categorySlug,
+      brand,
+      price_pesewas: pricePesewas,
+      unit_label: unitLabel,
+      unit_price_pesewas: unitPricePesewas,
+      unit_price_basis: values.unitPriceBasis || null,
+      stock: values.stock,
+      images,
+      tags: parsedTags,
+      attributes,
+      is_active: values.is_active,
+      is_featured: values.is_featured,
+    };
+    return updatedItem;
+  });
+
+  if (!updatedItem) throw new Error('Product not found');
+  writeDemoProducts(next);
+  return updatedItem;
+}
+
+export async function deleteProductAdmin(productId: string): Promise<void> {
+  if (isSupabaseConfigured && supabase) {
+    const { error } = await supabase.from('products').delete().eq('id', productId);
+    if (error) throw new Error(error.message);
+    return;
+  }
+
+  const next = readDemoProducts().filter((p) => p.id !== productId);
+  writeDemoProducts(next);
+}
+
 export async function updateProductAdmin(
   productId: string,
   patch: Partial<

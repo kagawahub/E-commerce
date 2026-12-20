@@ -5,6 +5,12 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { calculateShippingPesewas } from '@/config/shop';
 import { DEMO_PRODUCTS } from '@/data/demoCatalog';
 import { translateBadge } from '@/i18n/translations';
+import {
+  createProductAdmin,
+  deleteProductAdmin,
+  fetchProducts,
+  updateFullProductAdmin,
+} from '@/lib/dataService';
 import { formatMoney, formatUnitPrice, slugify } from '@/lib/utils';
 import { checkoutFormSchema, createProductSchema } from '@/lib/validators';
 import { HomePage } from '@/pages/Home';
@@ -144,6 +150,35 @@ describe('Admin product creation validator & slugify', () => {
       expect(quickAdd.data.stock).toBe(10);
       expect(quickAdd.data.brand).toBe('');
     }
+  });
+  it('creates, edits, and deletes a product cleanly via admin service', async () => {
+    const parsed = createProductSchema.parse({
+      name: 'Boss Iron',
+      categorySlug: 'laundry',
+      priceGhs: 145,
+    });
+    const created = await createProductAdmin(parsed, []);
+    expect(created.name).toBe('Boss Iron');
+    expect(created.price_pesewas).toBe(14500);
+
+    const updated = await updateFullProductAdmin(
+      created.id,
+      createProductSchema.parse({
+        name: 'Boss Steam Iron',
+        brand: 'Bosch',
+        categorySlug: 'laundry',
+        priceGhs: 220,
+        stock: 8,
+      }),
+      created.images,
+    );
+    expect(updated.name).toBe('Boss Steam Iron');
+    expect(updated.price_pesewas).toBe(22000);
+    expect(updated.stock).toBe(8);
+
+    await deleteProductAdmin(created.id);
+    const remaining = await fetchProducts({ includeInactive: true });
+    expect(remaining.some((p) => p.id === created.id)).toBe(false);
   });
 });
 

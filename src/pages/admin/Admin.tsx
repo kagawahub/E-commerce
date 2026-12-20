@@ -1,14 +1,18 @@
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
+import * as Dialog from '@radix-ui/react-dialog';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   Camera,
   Check,
   Loader2,
   Package,
+  Pencil,
   Plus,
+  Search,
   ShieldAlert,
   ShieldCheck,
   Store,
+  Trash2,
 } from 'lucide-react';
 import { AdminProductModal } from '@/components/shop/AdminProductModal';
 import { Badge, Button, Input } from '@/components/ui/Primitives';
@@ -16,14 +20,15 @@ import { getPaymentMethod } from '@/config/shop';
 import { useOrders, useProducts } from '@/hooks/useCatalog';
 import { useDocumentMeta } from '@/hooks/useDocumentMeta';
 import {
+  deleteProductAdmin,
   updateOrderStatusAdmin,
   updateProductAdmin,
   uploadProductImage,
 } from '@/lib/dataService';
 import { isSupabaseConfigured } from '@/lib/supabase';
-import { formatMoney, formatShortDate } from '@/lib/utils';
+import { cn, formatMoney, formatShortDate } from '@/lib/utils';
 import { useAuthStore } from '@/store/authStore';
-import type { OrderStatus, Product } from '@/types/database';
+import type { CategorySlug, OrderStatus, Product } from '@/types/database';
 
 const ORDER_STATUSES: OrderStatus[] = [
   'pending',
@@ -42,46 +47,65 @@ export function AdminPage() {
   const queryClient = useQueryClient();
 
   const [tab, setTab] = useState<'products' | 'orders'>('products');
-  const [createModalOpen, setCreateModalOpen] = useState(false);
-  const [editingId, setEditingId] = useState<string | null>(null);
+  const [modalOpen, setModalOpen] = useState(false);
+  const [productToEdit, setProductToEdit] = useState<Product | null>(null);
+  const [productToDelete, setProductToDelete] = useState<Product | null>(null);
+  const [deleting, setDeleting] = useState(false);
+
+  const [searchQuery, setSearchQuery] = useState('');
+  const [deptFilter, setDeptFilter] = useState<'all' | CategorySlug>('all');
+
   const [uploadingPhotoForId, setUploadingPhotoForId] = useState<string | null>(null);
   const photoInputRef = useRef<HTMLInputElement | null>(null);
   const pendingPhotoProductRef = useRef<Product | null>(null);
-  const [draftPriceGhs, setDraftPriceGhs] = useState('');
-  const [draftStock, setDraftStock] = useState('');
   const [toast, setToast] = useState<string | null>(null);
 
   const { data: products = [] } = useProducts({ includeInactive: true });
   const { data: orders = [] } = useOrders({ allForAdmin: true, enabled: Boolean(user?.isAdmin) });
 
+  const filteredProducts = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return products.filter((p) => {
+      if (deptFilter !== 'all' && p.category_slug !== deptFilter) return false;
+      if (!q) return true;
+      return `${p.name} ${p.brand} ${p.unit_label}`.toLowerCase().includes(q);
+    });
+  }, [products, searchQuery, deptFilter]);
+
   function showToast(msg: string) {
     setToast(msg);
-    window.setTimeout(() => setToast(null), 2500);
+    window.setTimeout(() => setToast(null), 2800);
   }
 
-  function startEdit(p: Product) {
-    setEditingId(p.id);
-    setDraftPriceGhs((p.price_pesewas / 100).toFixed(2));
-    setDraftStock(String(p.stock));
+  function openCreateModal() {
+    setProductToEdit(null);
+    setModalOpen(true);
   }
 
-  async function saveEdit(p: Product) {
-    const pricePesewas = Math.round(Number(draftPriceGhs) * 100);
-    const stock = Number.parseInt(draftStock, 10);
-    if (!Number.isFinite(pricePesewas) || pricePesewas < 100 || !Number.isFinite(stock) || stock < 0) {
-      showToast('Enter a valid GHS price and stock count');
-      return;
-    }
-    await updateProductAdmin(p.id, { price_pesewas: pricePesewas, stock });
-    await queryClient.invalidateQueries({ queryKey: ['products'] });
-    setEditingId(null);
-    showToast(`Updated ${p.name}`);
+  function openEditModal(product: Product) {
+    setProductToEdit(product);
+    setModalOpen(true);
   }
 
   async function toggleActive(p: Product) {
     await updateProductAdmin(p.id, { is_active: !p.is_active });
     await queryClient.invalidateQueries({ queryKey: ['products'] });
     showToast(`${p.name} is now ${!p.is_active ? 'visible' : 'hidden'}`);
+  }
+
+  async function confirmDeleteProduct() {
+    if (!productToDelete) return;
+    setDeleting(true);
+    try {
+      await deleteProductAdmin(productToDelete.id);
+      await queryClient.invalidateQueries({ queryKey: ['products'] });
+      showToast(`Deleted "${productToDelete.name}"`);
+      setProductToDelete(null);
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Unable to delete product');
+    } finally {
+      setDeleting(false);
+    }
   }
 
   async function handleOrderStatus(orderId: string, nextStatus: OrderStatus) {
@@ -149,12 +173,13 @@ export function AdminPage() {
             De Sista&apos;s Shop Management
           </h1>
           <p className="mt-1 text-sm text-[var(--color-muted)]">
-            Adjust GHS prices, stock levels, product visibility, and Ghana delivery order statuses.
+            Add, edit, upload photos, adjust GHS prices &amp; stock, delete sample goods, and track
+            Ghana orders.
           </p>
         </div>
 
         <div className="flex flex-wrap gap-2">
-          <Button size="sm" variant="accent" onClick={() => setCreateModalOpen(true)}>
+          <Button size="sm" variant="accent" onClick={openCreateModal}>
             <Plus className="h-4 w-4" />
             Add Product
           </Button>
@@ -185,14 +210,75 @@ export function AdminPage() {
         onChange={(e) => void handleRowPhotoChange(e.target.files?.[0])}
       />
 
+      {/* Create / Full Edit Modal */}
       <AdminProductModal
-        open={createModalOpen}
-        onOpenChange={setCreateModalOpen}
-        onCreated={(created) => {
+        open={modalOpen}
+        onOpenChange={(open) => {
+          setModalOpen(open);
+          if (!open) setProductToEdit(null);
+        }}
+        productToEdit={productToEdit}
+        onSaved={(saved, mode) => {
           void queryClient.invalidateQueries({ queryKey: ['products'] });
-          showToast(`Published "${created.name}" to your live catalog`);
+          showToast(
+            mode === 'edit'
+              ? `Saved changes to "${saved.name}"`
+              : `Published "${saved.name}" to your live catalog`,
+          );
         }}
       />
+
+      {/* Delete Confirmation Dialog */}
+      <Dialog.Root
+        open={Boolean(productToDelete)}
+        onOpenChange={(open) => (!open ? setProductToDelete(null) : undefined)}
+      >
+        <Dialog.Portal>
+          <Dialog.Overlay className="fixed inset-0 z-50 bg-[var(--color-ink)]/45 backdrop-blur-[2px]" />
+          <Dialog.Content
+            aria-describedby="delete-product-desc"
+            className="fixed left-1/2 top-1/2 z-50 w-[92vw] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-[var(--radius-xl)] border border-[var(--color-border)] bg-[var(--color-surface)] p-6 shadow-2xl focus:outline-none"
+          >
+            <Dialog.Title className="font-serif-editorial text-xl font-semibold text-[var(--color-ink)]">
+              Delete Product?
+            </Dialog.Title>
+            <p id="delete-product-desc" className="mt-2 text-sm leading-relaxed text-[var(--color-muted)]">
+              Are you sure you want to permanently remove{' '}
+              <strong className="text-[var(--color-ink)]">{productToDelete?.name}</strong> from your
+              store? Past customer orders remain safely preserved.
+            </p>
+            <div className="mt-6 flex justify-end gap-2.5">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setProductToDelete(null)}
+              >
+                Cancel
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="wine"
+                disabled={deleting}
+                onClick={() => void confirmDeleteProduct()}
+              >
+                {deleting ? (
+                  <>
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    Deleting…
+                  </>
+                ) : (
+                  <>
+                    <Trash2 className="h-3.5 w-3.5" />
+                    Delete Permanently
+                  </>
+                )}
+              </Button>
+            </div>
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
 
       {toast && (
         <div
@@ -205,118 +291,141 @@ export function AdminPage() {
       )}
 
       {tab === 'products' ? (
-        <div className="mt-6 overflow-x-auto rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)]">
-          <table className="w-full min-w-[720px] text-left text-sm">
-            <thead className="border-b border-[var(--color-border)] bg-[var(--color-surface-subtle)]/70 text-xs uppercase tracking-wider text-[var(--color-muted)]">
-              <tr>
-                <th className="px-4 py-3">Product</th>
-                <th className="px-4 py-3">Department</th>
-                <th className="px-4 py-3">Price (GHS)</th>
-                <th className="px-4 py-3">Stock</th>
-                <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[var(--color-border)]">
-              {products.map((p) => {
-                const isEditing = editingId === p.id;
-                return (
-                  <tr key={p.id} className="hover:bg-[var(--color-bg)]/60">
-                    <td className="px-4 py-3">
-                      <div className="flex items-center gap-3">
-                        <button
-                          type="button"
-                          onClick={() => triggerPhotoUpload(p)}
-                          title="Upload new product photo to Supabase Storage"
-                          aria-label={`Upload new photo for ${p.name}`}
-                          className="group relative h-11 w-9 shrink-0 cursor-pointer overflow-hidden rounded-md bg-[var(--color-surface-subtle)]"
-                        >
-                          <img
-                            src={p.images[0]}
-                            alt=""
-                            className="h-full w-full object-cover transition-opacity group-hover:opacity-60"
-                          />
-                          <span className="absolute inset-0 flex items-center justify-center bg-[var(--color-ink)]/45 text-white opacity-0 transition-opacity group-hover:opacity-100">
-                            {uploadingPhotoForId === p.id ? (
-                              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                            ) : (
-                              <Camera className="h-3.5 w-3.5" />
-                            )}
-                          </span>
-                        </button>
-                        <div>
-                          <p className="font-medium text-[var(--color-ink)]">{p.name}</p>
-                          <p className="text-xs text-[var(--color-muted)]">
-                            {p.brand} · {p.unit_label}
-                          </p>
-                        </div>
-                      </div>
-                    </td>
-                    <td className="px-4 py-3 capitalize text-xs text-[var(--color-muted)]">
-                      {p.category_slug.replace('-', ' ')}
-                    </td>
-                    <td className="px-4 py-3 font-medium">
-                      {isEditing ? (
-                        <Input
-                          type="number"
-                          step="0.50"
-                          value={draftPriceGhs}
-                          onChange={(e) => setDraftPriceGhs(e.target.value)}
-                          className="h-9 w-28"
-                        />
-                      ) : (
-                        formatMoney(p.price_pesewas)
-                      )}
-                    </td>
-                    <td className="px-4 py-3">
-                      {isEditing ? (
-                        <Input
-                          type="number"
-                          value={draftStock}
-                          onChange={(e) => setDraftStock(e.target.value)}
-                          className="h-9 w-20"
-                        />
-                      ) : (
-                        <span>{p.stock}</span>
-                      )}
-                    </td>
-                    <td className="px-4 py-3">
-                      <Badge tone={p.is_active ? 'success' : 'neutral'}>
-                        {p.is_active ? 'Active' : 'Hidden'}
-                      </Badge>
-                    </td>
-                    <td className="px-4 py-3 text-right">
-                      <div className="inline-flex items-center gap-2">
-                        {isEditing ? (
-                          <>
-                            <Button size="sm" onClick={() => void saveEdit(p)}>
-                              Save
-                            </Button>
-                            <Button size="sm" variant="ghost" onClick={() => setEditingId(null)}>
-                              Cancel
-                            </Button>
-                          </>
-                        ) : (
-                          <>
-                            <Button size="sm" variant="outline" onClick={() => startEdit(p)}>
-                              Edit
-                            </Button>
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              onClick={() => void toggleActive(p)}
-                            >
-                              {p.is_active ? 'Hide' : 'Publish'}
-                            </Button>
-                          </>
-                        )}
-                      </div>
+        <div className="mt-6 space-y-4">
+          {/* Search & Department Filter */}
+          <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+            <div className="relative w-full sm:max-w-xs">
+              <Search className="pointer-events-none absolute left-3 top-3.5 h-4 w-4 text-[var(--color-muted)]" />
+              <Input
+                type="search"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search products or brands…"
+                className="pl-9"
+              />
+            </div>
+
+            <div className="flex flex-wrap gap-1.5">
+              {(
+                [
+                  { id: 'all', label: 'All' },
+                  { id: 'food', label: 'Food' },
+                  { id: 'wine', label: 'Wine' },
+                  { id: 'laundry', label: 'Laundry' },
+                  { id: 'body-essentials', label: 'Body' },
+                ] as const
+              ).map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setDeptFilter(item.id)}
+                  className={cn(
+                    'cursor-pointer rounded-full px-3 py-1.5 text-xs font-medium transition-colors',
+                    deptFilter === item.id
+                      ? 'bg-[var(--color-primary)] text-white'
+                      : 'border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-ink)] hover:border-[var(--color-primary)]',
+                  )}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Product Table */}
+          <div className="overflow-x-auto rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)]">
+            <table className="w-full min-w-[740px] text-left text-sm">
+              <thead className="border-b border-[var(--color-border)] bg-[var(--color-surface-subtle)]/70 text-xs uppercase tracking-wider text-[var(--color-muted)]">
+                <tr>
+                  <th className="px-4 py-3">Product</th>
+                  <th className="px-4 py-3">Department</th>
+                  <th className="px-4 py-3">Price (GHS)</th>
+                  <th className="px-4 py-3">Stock</th>
+                  <th className="px-4 py-3">Status</th>
+                  <th className="px-4 py-3 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[var(--color-border)]">
+                {filteredProducts.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} className="px-4 py-10 text-center text-sm text-[var(--color-muted)]">
+                      No matching products found.
                     </td>
                   </tr>
-                );
-              })}
-            </tbody>
-          </table>
+                ) : (
+                  filteredProducts.map((p) => (
+                    <tr key={p.id} className="hover:bg-[var(--color-bg)]/60">
+                      <td className="px-4 py-3">
+                        <div className="flex items-center gap-3">
+                          <button
+                            type="button"
+                            onClick={() => triggerPhotoUpload(p)}
+                            title="Click to replace photo via Supabase Storage"
+                            aria-label={`Upload new photo for ${p.name}`}
+                            className="group relative h-11 w-9 shrink-0 cursor-pointer overflow-hidden rounded-md bg-[var(--color-surface-subtle)]"
+                          >
+                            <img
+                              src={p.images[0]}
+                              alt=""
+                              className="h-full w-full object-cover transition-opacity group-hover:opacity-60"
+                            />
+                            <span className="absolute inset-0 flex items-center justify-center bg-[var(--color-ink)]/45 text-white opacity-0 transition-opacity group-hover:opacity-100">
+                              {uploadingPhotoForId === p.id ? (
+                                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                              ) : (
+                                <Camera className="h-3.5 w-3.5" />
+                              )}
+                            </span>
+                          </button>
+                          <div>
+                            <p className="font-medium text-[var(--color-ink)]">{p.name}</p>
+                            <p className="text-xs text-[var(--color-muted)]">
+                              {p.brand}
+                              {p.unit_label ? ` · ${p.unit_label}` : ''}
+                            </p>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="px-4 py-3 text-xs capitalize text-[var(--color-muted)]">
+                        {p.category_slug.replace('-', ' ')}
+                      </td>
+                      <td className="px-4 py-3 font-medium">{formatMoney(p.price_pesewas)}</td>
+                      <td className="px-4 py-3">{p.stock}</td>
+                      <td className="px-4 py-3">
+                        <Badge tone={p.is_active ? 'success' : 'neutral'}>
+                          {p.is_active ? 'Active' : 'Hidden'}
+                        </Badge>
+                      </td>
+                      <td className="px-4 py-3 text-right">
+                        <div className="inline-flex items-center gap-1.5">
+                          <Button size="sm" variant="outline" onClick={() => openEditModal(p)}>
+                            <Pencil className="h-3.5 w-3.5" />
+                            Edit
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => void toggleActive(p)}
+                          >
+                            {p.is_active ? 'Hide' : 'Publish'}
+                          </Button>
+                          <button
+                            type="button"
+                            onClick={() => setProductToDelete(p)}
+                            title={`Delete ${p.name}`}
+                            aria-label={`Delete ${p.name}`}
+                            className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-[var(--radius-sm)] text-[var(--color-muted)] transition-colors hover:bg-[var(--color-danger-bg)] hover:text-[var(--color-danger)]"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
         </div>
       ) : (
         <div className="mt-6 space-y-4">
@@ -333,7 +442,7 @@ export function AdminPage() {
               >
                 <div className="flex flex-wrap items-center justify-between gap-4">
                   <div>
-                    <p className="font-semibold text-base text-[var(--color-ink)]">
+                    <p className="text-base font-semibold text-[var(--color-ink)]">
                       {order.order_number} · {order.guest_name}
                     </p>
                     <p className="text-xs text-[var(--color-muted)]">

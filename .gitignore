@@ -9,6 +9,7 @@ dist-ssr
 *.local
 *.tsbuildinfo
 .vercel
+supabase/.temp
 
 # Env files (never commit secrets)
 .env

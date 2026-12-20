@@ -1,8 +1,12 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
-import { ImagePlus, Loader2, Trash2, Upload, X } from 'lucide-react';
+import { ImagePlus, Loader2, Save, Trash2, Upload, X } from 'lucide-react';
 import { Badge, Button, Input } from '@/components/ui/Primitives';
-import { createProductAdmin, uploadProductImage } from '@/lib/dataService';
+import {
+  createProductAdmin,
+  updateFullProductAdmin,
+  uploadProductImage,
+} from '@/lib/dataService';
 import { cn, formatMoney } from '@/lib/utils';
 import { createProductSchema } from '@/lib/validators';
 import type { CategorySlug, Product } from '@/types/database';
@@ -10,10 +14,17 @@ import type { CategorySlug, Product } from '@/types/database';
 interface AdminProductModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onCreated: (product: Product) => void;
+  productToEdit?: Product | null;
+  onSaved: (product: Product, mode: 'create' | 'edit') => void;
 }
 
-export function AdminProductModal({ open, onOpenChange, onCreated }: AdminProductModalProps) {
+export function AdminProductModal({
+  open,
+  onOpenChange,
+  productToEdit = null,
+  onSaved,
+}: AdminProductModalProps) {
+  const isEditing = Boolean(productToEdit);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const [categorySlug, setCategorySlug] = useState<CategorySlug>('food');
@@ -60,6 +71,60 @@ export function AdminProductModal({ open, onOpenChange, onCreated }: AdminProduc
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    if (!open) return;
+    if (productToEdit) {
+      setCategorySlug(productToEdit.category_slug);
+      setName(productToEdit.name);
+      setBrand(productToEdit.brand);
+      setPriceGhs((productToEdit.price_pesewas / 100).toFixed(2));
+      setUnitLabel(productToEdit.unit_label);
+      setUnitPriceGhs(
+        productToEdit.unit_price_pesewas !== null
+          ? (productToEdit.unit_price_pesewas / 100).toFixed(2)
+          : '',
+      );
+      setUnitPriceBasis(productToEdit.unit_price_basis ?? '');
+      setStock(String(productToEdit.stock));
+      setShortDesc(productToEdit.short_description);
+      setDescription(productToEdit.description);
+      setTags(productToEdit.tags.join(', '));
+      setIsFeatured(productToEdit.is_featured);
+      setIsActive(productToEdit.is_active);
+      setImages(productToEdit.images);
+
+      const attr = productToEdit.attributes;
+      if (attr.kind === 'food') {
+        setFoodOrigin(attr.origin);
+        setFoodIngredients(attr.ingredients);
+        setFoodAllergens(attr.allergens.join(', '));
+        setFoodDietary(attr.dietary);
+      } else if (attr.kind === 'wine') {
+        setWineVintage(String(attr.vintage));
+        setWineGrape(attr.grape);
+        setWineRegion(attr.region);
+        setWineAbv(attr.abv);
+        setWineSweetness(attr.sweetness);
+      } else if (attr.kind === 'laundry') {
+        setLaundryWashes(String(attr.washes));
+        setLaundryScent(attr.scent);
+        setLaundryEco(attr.ecoFriendly);
+        setLaundrySensitive(attr.sensitiveSkin);
+        setLaundryUsage(attr.usageNotes);
+      } else if (attr.kind === 'body') {
+        setBodySkinType(attr.skinType);
+        setBodyScent(attr.scent);
+        setBodyVegan(attr.vegan);
+        setBodyIngredients(attr.keyIngredients);
+      }
+      setErrors({});
+      setUploadError(null);
+      setSubmitError(null);
+    } else {
+      resetForm();
+    }
+  }, [open, productToEdit]);
 
   function resetForm() {
     setName('');
@@ -160,8 +225,13 @@ export function AdminProductModal({ open, onOpenChange, onCreated }: AdminProduc
 
     setSubmitting(true);
     try {
-      const created = await createProductAdmin(parsed.data, images);
-      onCreated(created);
+      if (productToEdit) {
+        const updated = await updateFullProductAdmin(productToEdit.id, parsed.data, images);
+        onSaved(updated, 'edit');
+      } else {
+        const created = await createProductAdmin(parsed.data, images);
+        onSaved(created, 'create');
+      }
       resetForm();
       onOpenChange(false);
     } catch (err) {
@@ -185,10 +255,12 @@ export function AdminProductModal({ open, onOpenChange, onCreated }: AdminProduc
           <div className="flex items-center justify-between border-b border-[var(--color-border)] bg-[var(--color-surface)] px-6 py-4">
             <div>
               <Dialog.Title className="font-serif-editorial text-2xl font-semibold text-[var(--color-ink)]">
-                Add New German Product
+                {isEditing ? 'Edit Product' : 'Add New Product'}
               </Dialog.Title>
               <p id="add-product-desc" className="mt-0.5 text-xs text-[var(--color-muted)]">
-                Uploads photos directly to Supabase Storage and publishes to your live storefront.
+                {isEditing
+                  ? 'Update details, GHS pricing, stock, or photos directly in Supabase.'
+                  : 'Only Product Name and Price (GHS) are required — everything else is optional.'}
               </p>
             </div>
             <Dialog.Close asChild>
@@ -722,7 +794,12 @@ export function AdminProductModal({ open, onOpenChange, onCreated }: AdminProduc
                 {submitting ? (
                   <>
                     <Loader2 className="h-4 w-4 animate-spin" />
-                    Publishing…
+                    {isEditing ? 'Saving…' : 'Publishing…'}
+                  </>
+                ) : isEditing ? (
+                  <>
+                    <Save className="h-4 w-4" />
+                    Save Changes
                   </>
                 ) : (
                   <>
