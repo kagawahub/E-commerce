@@ -10,20 +10,18 @@ import {
   User,
   X,
 } from 'lucide-react';
+import { LanguageSwitcher } from '@/components/shop/LanguageSwitcher';
 import { BrandLogo, Button } from '@/components/ui/Primitives';
 import { useCategories, useProducts } from '@/hooks/useCatalog';
+import { translateCategory } from '@/i18n/translations';
+import { useI18n } from '@/i18n/useI18n';
 import { cn, formatMoney } from '@/lib/utils';
 import { useAuthStore } from '@/store/authStore';
 import { selectCartCount, useCartStore } from '@/store/cartStore';
-
-const SHORT_NAV_LABELS: Record<string, string> = {
-  food: 'Food',
-  wine: 'Wine',
-  laundry: 'Laundry',
-  'body-essentials': 'Body',
-};
+import type { CategorySlug } from '@/types/database';
 
 export function Header() {
+  const { locale, t } = useI18n();
   const { data: categories = [] } = useCategories();
   const { data: products = [] } = useProducts();
   const items = useCartStore((s) => s.items);
@@ -37,6 +35,13 @@ export function Header() {
   const navigate = useNavigate();
 
   const cartCount = selectCartCount(items);
+
+  const shortNavLabels: Record<CategorySlug, string> = {
+    food: t.nav.food,
+    wine: t.nav.wine,
+    laundry: t.nav.laundry,
+    'body-essentials': t.nav.body,
+  };
 
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
@@ -74,17 +79,17 @@ export function Header() {
       {/* Top quiet trust strip */}
       <div className="bg-[var(--color-primary)] px-4 py-2 text-center text-xs text-[var(--color-bg)]">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-center gap-x-4 gap-y-1">
-          <span>Authentic German Imports</span>
+          <span>{t.announcement.imports}</span>
           <span className="hidden opacity-40 sm:inline">•</span>
-          <span>Free Greater Accra delivery over ₵600</span>
+          <span>{t.announcement.freeDelivery}</span>
           <span className="hidden opacity-40 md:inline">•</span>
-          <span className="hidden md:inline">Pay with MTN MoMo, Telecel Cash, AT Money or Cash</span>
+          <span className="hidden md:inline">{t.announcement.payments}</span>
         </div>
       </div>
 
       {/* Main bar */}
-      <div className="mx-auto flex h-18 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center gap-3">
+      <div className="mx-auto flex h-18 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+        <div className="flex items-center gap-2.5">
           <button
             type="button"
             onClick={() => setMobileMenuOpen(true)}
@@ -100,7 +105,7 @@ export function Header() {
         </div>
 
         {/* Desktop Nav with Category Mega-Menu */}
-        <nav aria-label="Main navigation" className="hidden items-center gap-1 lg:flex">
+        <nav aria-label="Main navigation" className="hidden items-center gap-0.5 lg:flex">
           <div
             className="relative"
             onMouseEnter={() => setMegaOpen(true)}
@@ -110,9 +115,9 @@ export function Header() {
               type="button"
               aria-expanded={megaOpen}
               onClick={() => setMegaOpen((o) => !o)}
-              className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-2 text-sm font-medium text-[var(--color-ink)] transition-colors hover:bg-[var(--color-surface-subtle)]"
+              className="inline-flex shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-full px-3 py-2 text-sm font-medium text-[var(--color-ink)] transition-colors hover:bg-[var(--color-surface-subtle)]"
             >
-              Departments
+              {t.nav.departments}
               <ChevronDown
                 className={cn('h-4 w-4 transition-transform duration-200', megaOpen && 'rotate-180')}
               />
@@ -121,31 +126,34 @@ export function Header() {
             {megaOpen && (
               <div className="absolute left-1/2 top-full w-[680px] -translate-x-1/2 pt-3">
                 <div className="grid grid-cols-2 gap-3 rounded-[var(--radius-xl)] border border-[var(--color-border)] bg-[var(--color-surface)] p-4 shadow-[var(--shadow-card-hover)]">
-                  {categories.map((cat) => (
-                    <Link
-                      key={cat.id}
-                      to={`/category/${cat.slug}`}
-                      onClick={() => setMegaOpen(false)}
-                      className="group flex items-center gap-3.5 rounded-[var(--radius-md)] p-2.5 transition-colors hover:bg-[var(--color-bg)]"
-                    >
-                      <img
-                        src={cat.image_url}
-                        alt={cat.name}
-                        className="h-16 w-16 shrink-0 rounded-[var(--radius-sm)] object-cover transition-transform duration-300 group-hover:scale-105"
-                      />
-                      <div className="min-w-0">
-                        <p className="font-serif-editorial text-base font-semibold text-[var(--color-ink)] group-hover:text-[var(--color-primary)]">
-                          {cat.name}
-                        </p>
-                        <p className="text-xs font-medium text-[var(--color-accent)]">
-                          {cat.subtitle}
-                        </p>
-                        <p className="mt-0.5 line-clamp-1 text-xs text-[var(--color-muted)]">
-                          {cat.description}
-                        </p>
-                      </div>
-                    </Link>
-                  ))}
+                  {categories.map((cat) => {
+                    const localized = translateCategory(cat.slug, locale);
+                    return (
+                      <Link
+                        key={cat.id}
+                        to={`/category/${cat.slug}`}
+                        onClick={() => setMegaOpen(false)}
+                        className="group flex items-center gap-3.5 rounded-[var(--radius-md)] p-2.5 transition-colors hover:bg-[var(--color-bg)]"
+                      >
+                        <img
+                          src={cat.image_url}
+                          alt={localized.name}
+                          className="h-16 w-16 shrink-0 rounded-[var(--radius-sm)] object-cover transition-transform duration-300 group-hover:scale-105"
+                        />
+                        <div className="min-w-0">
+                          <p className="font-serif-editorial text-base font-semibold text-[var(--color-ink)] group-hover:text-[var(--color-primary)]">
+                            {localized.name}
+                          </p>
+                          <p className="text-xs font-medium text-[var(--color-accent)]">
+                            {localized.subtitle}
+                          </p>
+                          <p className="mt-0.5 line-clamp-1 text-xs text-[var(--color-muted)]">
+                            {localized.description}
+                          </p>
+                        </div>
+                      </Link>
+                    );
+                  })}
                 </div>
               </div>
             )}
@@ -157,14 +165,14 @@ export function Header() {
               to={`/category/${cat.slug}`}
               className={({ isActive }) =>
                 cn(
-                  'shrink-0 whitespace-nowrap rounded-full px-3.5 py-2 text-sm font-medium transition-colors',
+                  'shrink-0 whitespace-nowrap rounded-full px-3 py-2 text-sm font-medium transition-colors',
                   isActive
                     ? 'bg-[var(--color-primary-soft)] text-[var(--color-primary)]'
                     : 'text-[var(--color-ink)]/85 hover:bg-[var(--color-surface-subtle)] hover:text-[var(--color-ink)]',
                 )
               }
             >
-              {SHORT_NAV_LABELS[cat.slug] ?? cat.name}
+              {shortNavLabels[cat.slug] ?? cat.name}
             </NavLink>
           ))}
 
@@ -172,19 +180,21 @@ export function Header() {
             to="/shop"
             className={({ isActive }) =>
               cn(
-                'shrink-0 whitespace-nowrap rounded-full px-3.5 py-2 text-sm font-medium transition-colors',
+                'shrink-0 whitespace-nowrap rounded-full px-3 py-2 text-sm font-medium transition-colors',
                 isActive
                   ? 'bg-[var(--color-primary-soft)] text-[var(--color-primary)]'
                   : 'text-[var(--color-ink)]/85 hover:bg-[var(--color-surface-subtle)]',
               )
             }
           >
-            All Goods
+            {t.nav.allGoods}
           </NavLink>
         </nav>
 
         {/* Actions */}
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+          <LanguageSwitcher className="hidden sm:inline-flex" />
+
           <button
             type="button"
             onClick={() => setSearchOpen(true)}
@@ -192,7 +202,7 @@ export function Header() {
             className="inline-flex h-10 shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-sm text-[var(--color-muted)] transition-colors hover:border-[var(--color-primary)] hover:text-[var(--color-ink)] sm:px-3.5"
           >
             <Search className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span className="hidden md:inline">Search…</span>
+            <span className="hidden md:inline">{t.nav.searchShort}</span>
             <kbd className="hidden rounded border border-[var(--color-border)] bg-[var(--color-bg)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--color-muted)] xl:inline">
               Ctrl K
             </kbd>
@@ -202,17 +212,17 @@ export function Header() {
             <Link
               to="/admin"
               title="Owner Admin"
-              className="hidden h-10 items-center gap-1.5 rounded-full border border-[var(--color-accent)]/50 bg-[var(--color-accent-soft)] px-3 text-xs font-semibold text-[#7C5F17] transition-colors hover:bg-[#efe2be] sm:inline-flex"
+              className="hidden h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-[var(--color-accent)]/50 bg-[var(--color-accent-soft)] px-3 text-xs font-semibold text-[#7C5F17] transition-colors hover:bg-[#efe2be] xl:inline-flex"
             >
               <ShieldCheck className="h-4 w-4" aria-hidden="true" />
-              Admin
+              {t.nav.admin}
             </Link>
           )}
 
           <Link
             to="/account"
             aria-label={user ? 'My account' : 'Sign in'}
-            className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-ink)] transition-colors hover:border-[var(--color-primary)] hover:text-[var(--color-primary)]"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-ink)] transition-colors hover:border-[var(--color-primary)] hover:text-[var(--color-primary)]"
           >
             <User className="h-4 w-4" aria-hidden="true" />
           </Link>
@@ -221,10 +231,10 @@ export function Header() {
             type="button"
             onClick={openCart}
             aria-label={`Open shopping basket with ${cartCount} items`}
-            className="relative inline-flex h-10 cursor-pointer items-center gap-2 rounded-full bg-[var(--color-primary)] px-3.5 text-sm font-medium text-white transition-colors hover:bg-[var(--color-primary-hover)] sm:px-4"
+            className="relative inline-flex h-10 shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap rounded-full bg-[var(--color-primary)] px-3.5 text-sm font-medium text-white transition-colors hover:bg-[var(--color-primary-hover)] sm:px-4"
           >
             <ShoppingBag className="h-4 w-4" aria-hidden="true" />
-            <span className="hidden sm:inline">Basket</span>
+            <span className="hidden sm:inline">{t.nav.basket}</span>
             <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--color-accent)] px-1.5 text-[11px] font-bold text-[var(--color-ink)]">
               {cartCount}
             </span>
@@ -251,7 +261,7 @@ export function Header() {
                 type="search"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search Riesling, rye bread, Persil, Weleda…"
+                placeholder={t.nav.searchPlaceholder}
                 className="w-full bg-transparent text-sm text-[var(--color-ink)] placeholder:text-[var(--color-muted)] focus:outline-none"
               />
               <Dialog.Close asChild>
@@ -267,13 +277,12 @@ export function Header() {
 
             <div className="max-h-[60vh] overflow-y-auto p-3">
               <p className="px-2 pb-2 text-[11px] font-semibold uppercase tracking-wider text-[var(--color-muted)]">
-                {query.trim() ? `Matches (${searchResults.length})` : 'Popular at De Sista’s'}
+                {query.trim() ? `${t.nav.searchMatches} (${searchResults.length})` : t.nav.searchPopular}
               </p>
 
               {searchResults.length === 0 ? (
                 <div className="py-10 text-center text-sm text-[var(--color-muted)]">
-                  No goods found for &ldquo;{query}&rdquo;. Try searching for Riesling, coffee,
-                  Persil, or soap.
+                  {t.nav.searchEmpty}
                 </div>
               ) : (
                 <ul className="space-y-1">
@@ -298,7 +307,8 @@ export function Header() {
                             {p.name}
                           </p>
                           <p className="text-xs text-[var(--color-muted)]">
-                            {p.brand} · {p.unit_label}
+                            {p.brand}
+                            {p.unit_label ? ` · ${p.unit_label}` : ''}
                           </p>
                         </div>
                         <span className="text-sm font-semibold text-[var(--color-primary)]">
@@ -324,9 +334,9 @@ export function Header() {
           >
             <Dialog.Title className="sr-only">Mobile Navigation</Dialog.Title>
             <p id="mobile-nav-desc" className="sr-only">
-              Navigate between departments, account, and legal pages.
+              Navigate between departments, language setting, account, and legal pages.
             </p>
-            <div className="flex items-center justify-between pb-4 border-b border-[var(--color-border)]">
+            <div className="flex items-center justify-between border-b border-[var(--color-border)] pb-4">
               <BrandLogo compact />
               <Dialog.Close asChild>
                 <button
@@ -339,38 +349,47 @@ export function Header() {
               </Dialog.Close>
             </div>
 
-            <nav className="mt-5 flex flex-col gap-1.5">
+            <div className="mt-4 flex items-center justify-between rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2">
+              <span className="text-xs font-medium text-[var(--color-muted)]">
+                {t.nav.languageLabel}
+              </span>
+              <LanguageSwitcher />
+            </div>
+
+            <nav className="mt-4 flex flex-col gap-1.5">
               <Link
                 to="/shop"
                 onClick={() => setMobileMenuOpen(false)}
                 className="rounded-[var(--radius-md)] px-3 py-2.5 text-base font-medium text-[var(--color-ink)] hover:bg-[var(--color-surface-subtle)]"
               >
-                All German Goods
+                {t.nav.allGermanGoods}
               </Link>
-              {categories.map((cat) => (
-                <Link
-                  key={cat.id}
-                  to={`/category/${cat.slug}`}
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="flex items-center justify-between rounded-[var(--radius-md)] px-3 py-2.5 text-base font-medium text-[var(--color-ink)] hover:bg-[var(--color-surface-subtle)]"
-                >
-                  <span>{cat.name}</span>
-                  <span className="text-xs text-[var(--color-muted)]">{cat.subtitle}</span>
-                </Link>
-              ))}
+              {categories.map((cat) => {
+                const localized = translateCategory(cat.slug, locale);
+                return (
+                  <Link
+                    key={cat.id}
+                    to={`/category/${cat.slug}`}
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="flex items-center justify-between rounded-[var(--radius-md)] px-3 py-2.5 text-base font-medium text-[var(--color-ink)] hover:bg-[var(--color-surface-subtle)]"
+                  >
+                    <span>{localized.name}</span>
+                  </Link>
+                );
+              })}
             </nav>
 
             <div className="mt-auto space-y-2 border-t border-[var(--color-border)] pt-4">
               <Link to="/account" onClick={() => setMobileMenuOpen(false)} className="block">
                 <Button variant="secondary" className="w-full justify-start">
                   <User className="h-4 w-4" />
-                  {user ? `Account (${user.fullName || user.email})` : 'Sign In / Orders'}
+                  {user ? `${user.fullName || user.email}` : t.nav.signInOrders}
                 </Button>
               </Link>
               <Link to="/admin" onClick={() => setMobileMenuOpen(false)} className="block">
                 <Button variant="outline" className="w-full justify-start">
                   <ShieldCheck className="h-4 w-4" />
-                  Owner Admin Panel
+                  {t.nav.ownerAdmin}
                 </Button>
               </Link>
             </div>

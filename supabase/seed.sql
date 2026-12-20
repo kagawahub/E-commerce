@@ -7,7 +7,7 @@ values
   (
     'food',
     'Food & Pantry',
-    'Brot, Kaffee & Feinkost',
+    'Bread, Coffee & Pantry',
     'Hearty German wholegrain loaves, heritage preserves, roasted filter coffees, marzipan confections, and pantry staples.',
     'food',
     '/images/cat-food.jpg',
@@ -16,7 +16,7 @@ values
   (
     'wine',
     'German Wine',
-    'Riesling, Spätburgunder & Sekt',
+    'Riesling, Pinot Noir & Sparkling',
     'Estate-bottled Mosel Rieslings, elegant Pfalz Spätburgunder, crisp Franconian Silvaner, and traditional-method Sekt. 18+ only.',
     'wine',
     '/images/cat-wine.jpg',
@@ -25,7 +25,7 @@ values
   (
     'laundry',
     'Laundry & Home',
-    'Waschmittel & Pflege',
+    'Detergents & Fabric Care',
     'Concentrated German laundry detergents, gentle plant-based washes, fabric softeners, and targeted stain care.',
     'laundry',
     '/images/cat-laundry.jpg',
@@ -34,7 +34,7 @@ values
   (
     'body-essentials',
     'Body Essentials',
-    'Körperpflege & Naturkosmetik',
+    'Bath, Skin & Personal Care',
     'Dermatologist-trusted German soaps, botanical shower gels, classic rich creams, and daily oral care.',
     'body',
     '/images/cat-body.jpg',
@@ -53,7 +53,7 @@ values
   -- FOOD
   (
     'mestemacher-vollkorn-roggenbrot',
-    'Vollkorn-Roggenbrot (Wholegrain Rye Bread)',
+    'Wholegrain Rye Sourdough Bread',
     'Slow-baked Westphalian wholegrain rye sourdough, rich in natural fibre.',
     'Placeholder catalog item: Traditional German wholegrain rye bread baked slowly in small batches for a deep malty crust and moist crumb. Ready to slice or toast for breakfast with preserves or savoury spreads.',
     (select id from cat where slug = 'food'),
@@ -67,7 +67,7 @@ values
   ),
   (
     'jacobs-kroenung-filterkaffee',
-    'Krönung Classic Filter Coffee',
+    'Classic Filter Coffee',
     'Aromatic medium-roast German filter coffee with balanced smoothness.',
     'Placeholder catalog item: Germany''s iconic everyday filter roast crafted from carefully selected Arabica and Robusta beans, gently roasted for a fragrant, rounded cup suited to pour-over or drip brewers.',
     (select id from cat where slug = 'food'),
@@ -89,13 +89,13 @@ values
     16500, 'GHS', '200 g', 8250, 'per 100 g',
     19,
     array['/images/prod-marzipan.jpg', '/images/cat-food.jpg'],
-    array['Neu', 'Vegetarian', 'Gluten-Free'],
+    array['New', 'Vegetarian', 'Gluten-Free'],
     '{"kind":"food","origin":"Lübeck, Germany","ingredients":"Almonds (40%), dark chocolate (29%: cocoa mass, sugar, cocoa butter, whole milk powder, emulsifier: soy lecithins, vanilla extract), sugar, invert sugar syrup, alcohol.","allergens":["Tree nuts (Almonds)","Milk","Soy","May contain traces of other nuts"],"dietary":["vegetarian","gluten-free"],"nutritionPer100g":{"energy":"2074 kJ / 496 kcal","fat":"31.9 g","carbs":"39.9 g","fibre":"6.2 g","protein":"9.4 g","salt":"0.04 g"}}'::jsonb,
     true, true
   ),
   (
     'schwartau-extra-erdbeere-konfituere',
-    'Extra Erdbeere Strawberry Preserve',
+    'Extra Strawberry Fruit Preserve',
     'Sun-ripened whole strawberry fruit spread prepared the traditional German way.',
     'Placeholder catalog item: Generously packed with 50% real strawberries for bright garden-fresh flavour without artificial colours or preservatives. Ideal on warm rolls or sourdough.',
     (select id from cat where slug = 'food'),
@@ -125,7 +125,7 @@ values
   ),
   (
     'villa-wolf-pfalz-spaetburgunder',
-    'Pfalz Spätburgunder (Pinot Noir) Trocken 2022',
+    'Pfalz Pinot Noir Dry 2022',
     'Silky dry German Pinot Noir with ripe wild cherry, soft oak spice, and velvety tannins.',
     'Placeholder catalog item: Grown in the warm, sunny Pfalz region of southwestern Germany. Medium-bodied and food-friendly, aged gently in neutral oak casks to highlight pure red-berry aromatics.',
     (select id from cat where slug = 'wine'),
@@ -133,13 +133,13 @@ values
     36000, 'GHS', '750 ml', 48000, 'per L',
     14,
     array['/images/prod-pinot.jpg', '/images/cat-wine.jpg'],
-    array['Neu', 'Pfalz', '18+'],
+    array['New', 'Pfalz', '18+'],
     '{"kind":"wine","vintage":2022,"grape":"Spätburgunder","region":"Pfalz","abv":"13.0% vol.","volumeMl":750,"sweetness":"trocken","tastingNotes":["Dark cherry","Forest floor","Subtle clove"],"pairings":["Roasted lamb","Chargrilled meats","Aged cheeses"],"allergens":["Contains sulfites"]}'::jsonb,
     true, true
   ),
   (
     'juliusspital-wuerzburger-silvaner-trocken',
-    'Würzburger Silvaner Trocken 2023 (Bocksbeutel)',
+    'Würzburg Silvaner Dry 2023',
     'Dry Franconian classic with crisp pear, meadow herbs, and chalky elegance.',
     'Placeholder catalog item: Bottled in the signature Franconian style from historic Würzburg limestone slopes. Bone-dry, structured, and effortlessly refreshing in warm weather.',
     (select id from cat where slug = 'wine'),
@@ -153,7 +153,7 @@ values
   ),
   (
     'rotkaeppchen-riesling-sekt-trocken',
-    'Flaschengärung Riesling Sekt Trocken',
+    'Traditional Sparkling Riesling Dry',
     'Fine-bubbled German sparkling Riesling with citrus zest and brioche finesse.',
     'Placeholder catalog item: Traditional German sparkling wine crafted from crisp Riesling base wines, offering lively mousse, lemon blossom aromatics, and a clean celebratory finish.',
     (select id from cat where slug = 'wine'),
@@ -191,13 +191,13 @@ values
     18900, 'GHS', '1.5 L (22 washes)', 12600, 'per L',
     25,
     array['/images/cat-laundry.jpg', '/images/prod-laundry.jpg'],
-    array['Neu', 'Eco-Friendly', 'Sensitive'],
+    array['New', 'Eco-Friendly', 'Sensitive'],
     '{"kind":"laundry","washes":22,"scent":"Gentle Aloe Botanical","ecoFriendly":true,"sensitiveSkin":true,"usageNotes":"Suitable for colours and whites from 20–60 °C. Pour directly into dispenser drawer.","keyIngredients":"5–15% non-ionic surfactants, soap, <5% anionic surfactants, enzymes, Aloe Barbadensis extract."}'::jsonb,
     true, true
   ),
   (
     'lenor-aprilfrisch-weichspueler',
-    'Aprilfrisch Fabric Softener',
+    'Spring Fresh Fabric Softener',
     'Long-lasting spring freshness and cloud-soft cotton fibres in humid climates.',
     'Placeholder catalog item: Beloved German fabric conditioner that leaves sheets, towels, and daily garments softly cushioned, easier to iron, and delicately scented with spring blossom and white patchouli.',
     (select id from cat where slug = 'laundry'),
@@ -277,7 +277,7 @@ values
     6800, 'GHS', '75 ml', 9067, 'per 100 ml',
     45,
     array['/images/cat-body.jpg', '/images/prod-body.jpg'],
-    array['Neu', 'Pharmacy Care'],
+    array['New', 'Pharmacy Care'],
     '{"kind":"body","skinType":"Daily oral care (Adults & 7+)","scent":"Clean Mild Mint","dermatologicallyTested":true,"vegan":true,"keyIngredients":"Aqua, Hydrated Silica, Sorbitol, Hydroxyethylcellulose, Olaflur (Amine Fluoride 1400 ppm F-), Aroma."}'::jsonb,
     true, false
   )

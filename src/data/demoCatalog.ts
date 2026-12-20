@@ -9,7 +9,7 @@ export const DEMO_CATEGORIES: Category[] = [
     id: 'cat-food',
     slug: 'food',
     name: 'Food & Pantry',
-    subtitle: 'Brot, Kaffee & Feinkost',
+    subtitle: 'Bread, Coffee & Pantry',
     description:
       'Hearty German wholegrain loaves, heritage preserves, roasted filter coffees, marzipan confections, and everyday pantry staples.',
     accent_token: 'food',
@@ -21,7 +21,7 @@ export const DEMO_CATEGORIES: Category[] = [
     id: 'cat-wine',
     slug: 'wine',
     name: 'German Wine',
-    subtitle: 'Riesling, Spätburgunder & Sekt',
+    subtitle: 'Riesling, Pinot Noir & Sparkling',
     description:
       'Estate-bottled Mosel Rieslings, silky Pfalz Spätburgunder, dry Franconian Silvaner, and traditional-method Sekt. Sold strictly to 18+.',
     accent_token: 'wine',
@@ -33,7 +33,7 @@ export const DEMO_CATEGORIES: Category[] = [
     id: 'cat-laundry',
     slug: 'laundry',
     name: 'Laundry & Home',
-    subtitle: 'Waschmittel & Pflege',
+    subtitle: 'Detergents & Fabric Care',
     description:
       'Concentrated German laundry detergents, botanical plant-based washes, fabric softeners, and precision stain removers.',
     accent_token: 'laundry',
@@ -45,7 +45,7 @@ export const DEMO_CATEGORIES: Category[] = [
     id: 'cat-body',
     slug: 'body-essentials',
     name: 'Body Essentials',
-    subtitle: 'Körperpflege & Naturkosmetik',
+    subtitle: 'Bath, Skin & Personal Care',
     description:
       'Dermatologist-trusted German soaps, botanical shower creams, classic rich creams, and pharmacy-grade oral care.',
     accent_token: 'body',
@@ -60,7 +60,7 @@ export const DEMO_PRODUCTS: Product[] = [
   {
     id: 'prod-101',
     slug: 'mestemacher-vollkorn-roggenbrot',
-    name: 'Vollkorn-Roggenbrot (Wholegrain Rye Bread)',
+    name: 'Wholegrain Rye Sourdough Bread',
     short_description: 'Slow-baked Westphalian wholegrain rye sourdough, rich in natural fibre.',
     description:
       'Sample placeholder listing: Traditional German wholegrain rye bread baked slowly in small batches for a deep malty crust and moist, hearty crumb. Ready to slice or toast for breakfast with fruit preserves or savoury spreads.',
@@ -98,7 +98,7 @@ export const DEMO_PRODUCTS: Product[] = [
   {
     id: 'prod-102',
     slug: 'jacobs-kroenung-filterkaffee',
-    name: 'Krönung Classic Filter Coffee',
+    name: 'Classic Filter Coffee',
     short_description: 'Aromatic medium-roast German filter coffee with balanced smoothness.',
     description:
       "Sample placeholder listing: Germany's beloved everyday filter roast crafted from carefully selected Arabica and Robusta beans, gently roasted for a fragrant, rounded morning cup suited to pour-over, cafetière, or drip brewers.",
@@ -135,7 +135,7 @@ export const DEMO_PRODUCTS: Product[] = [
   {
     id: 'prod-103',
     slug: 'niederegger-luebeck-marzipan-klassiker',
-    name: 'Lübeck Marzipan Dark Chocolate Classics',
+    name: 'Lübeck Dark Chocolate Marzipan Classics',
     short_description: 'Silky roasted-almond marzipan enrobed in crisp bittersweet dark chocolate.',
     description:
       'Sample placeholder listing: Crafted in Lübeck with a generous Mediterranean almond ratio and restrained sweetness, finished in crisp dark chocolate. Presented in a refined gift box ideal for hosting.',
@@ -149,7 +149,7 @@ export const DEMO_PRODUCTS: Product[] = [
     unit_price_basis: 'per 100 g',
     stock: 19,
     images: ['/images/prod-marzipan.jpg', '/images/cat-food.jpg'],
-    tags: ['Neu', 'Vegetarian', 'Gluten-Free'],
+    tags: ['New', 'Vegetarian', 'Gluten-Free'],
     attributes: {
       kind: 'food',
       origin: 'Lübeck, Germany',
@@ -173,7 +173,7 @@ export const DEMO_PRODUCTS: Product[] = [
   {
     id: 'prod-104',
     slug: 'schwartau-extra-erdbeere-konfituere',
-    name: 'Extra Erdbeere Strawberry Preserve',
+    name: 'Extra Strawberry Fruit Preserve',
     short_description: 'Sun-ripened whole strawberry fruit spread prepared the traditional way.',
     description:
       'Sample placeholder listing: Generously packed with 50% ripe strawberries for bright garden-fresh flavour without artificial colours or preservatives. Pair with warm rolls, yoghurt, or dark sourdough.',
@@ -247,7 +247,7 @@ export const DEMO_PRODUCTS: Product[] = [
   {
     id: 'prod-202',
     slug: 'villa-wolf-pfalz-spaetburgunder',
-    name: 'Pfalz Spätburgunder (Pinot Noir) Trocken 2022',
+    name: 'Pfalz Pinot Noir Dry 2022',
     short_description: 'Silky dry German Pinot Noir with ripe wild cherry and soft oak spice.',
     description:
       'Sample placeholder listing: Grown in the warm, sunny Pfalz region of southwestern Germany. Medium-bodied and remarkably versatile at the table, aged gently in neutral oak casks to highlight pure red-berry aromatics.',
@@ -261,7 +261,7 @@ export const DEMO_PRODUCTS: Product[] = [
     unit_price_basis: 'per L',
     stock: 14,
     images: ['/images/prod-pinot.jpg', '/images/cat-wine.jpg'],
-    tags: ['Neu', 'Pfalz', '18+'],
+    tags: ['New', 'Pfalz', '18+'],
     attributes: {
       kind: 'wine',
       vintage: 2022,
@@ -281,7 +281,7 @@ export const DEMO_PRODUCTS: Product[] = [
   {
     id: 'prod-203',
     slug: 'juliusspital-wuerzburger-silvaner-trocken',
-    name: 'Würzburger Silvaner Trocken 2023',
+    name: 'Würzburg Silvaner Dry 2023',
     short_description: 'Dry Franconian classic with crisp pear, meadow herbs, and chalky poise.',
     description:
       'Sample placeholder listing: Estate-grown on historic Würzburg limestone slopes. Bone-dry, structured, and effortlessly refreshing in warm Ghanaian evenings.',
@@ -315,7 +315,7 @@ export const DEMO_PRODUCTS: Product[] = [
   {
     id: 'prod-204',
     slug: 'rotkaeppchen-riesling-sekt-trocken',
-    name: 'Flaschengärung Riesling Sekt Trocken',
+    name: 'Traditional Sparkling Riesling Dry',
     short_description: 'Fine-bubbled German sparkling Riesling with citrus zest and brioche finesse.',
     description:
       'Sample placeholder listing: Traditional German sparkling wine crafted from crisp Riesling base wines, offering lively mousse, lemon blossom aromatics, and a clean celebratory finish.',
@@ -397,7 +397,7 @@ export const DEMO_PRODUCTS: Product[] = [
     unit_price_basis: 'per L',
     stock: 25,
     images: ['/images/cat-laundry.jpg', '/images/prod-laundry.jpg'],
-    tags: ['Neu', 'Eco-Friendly', 'Sensitive'],
+    tags: ['New', 'Eco-Friendly', 'Sensitive'],
     attributes: {
       kind: 'laundry',
       washes: 22,
@@ -415,7 +415,7 @@ export const DEMO_PRODUCTS: Product[] = [
   {
     id: 'prod-303',
     slug: 'lenor-aprilfrisch-weichspueler',
-    name: 'Aprilfrisch Fabric Softener',
+    name: 'Spring Fresh Fabric Softener',
     short_description: 'Long-lasting spring freshness and cloud-soft cotton fibres.',
     description:
       'Sample placeholder listing: Beloved German fabric conditioner that leaves sheets, towels, and daily garments softly cushioned, easier to iron, and delicately scented with spring blossom.',
@@ -587,7 +587,7 @@ export const DEMO_PRODUCTS: Product[] = [
     unit_price_basis: 'per 100 ml',
     stock: 45,
     images: ['/images/cat-body.jpg', '/images/prod-body.jpg'],
-    tags: ['Neu', 'Pharmacy Care'],
+    tags: ['New', 'Pharmacy Care'],
     attributes: {
       kind: 'body',
       skinType: 'Daily oral care (Adults & 7+)',

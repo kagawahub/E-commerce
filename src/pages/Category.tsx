@@ -3,9 +3,10 @@ import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { Filter, RotateCcw, Search, SlidersHorizontal, Wine } from 'lucide-react';
 import { ProductCard, ProductCardSkeleton } from '@/components/shop/ProductCard';
 import { Badge, Button, Input } from '@/components/ui/Primitives';
-import { SHOP_CONFIG } from '@/config/shop';
 import { useCategories, useProducts } from '@/hooks/useCatalog';
 import { useDocumentMeta } from '@/hooks/useDocumentMeta';
+import { translateCategory } from '@/i18n/translations';
+import { useI18n } from '@/i18n/useI18n';
 import { cn, formatMoney } from '@/lib/utils';
 import type { CategorySlug } from '@/types/database';
 
@@ -20,19 +21,18 @@ const BANNER_STYLES: Record<string, string> = {
 };
 
 export function CategoryPage() {
+  const { locale, t } = useI18n();
   const { slug } = useParams<{ slug?: CategorySlug }>();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const { data: categories = [] } = useCategories();
   const { data: products = [], isLoading } = useProducts({ categorySlug: slug });
 
-  const currentCategory = categories.find((c) => c.slug === slug);
+  const localizedCat = slug ? translateCategory(slug, locale) : null;
 
   useDocumentMeta({
-    title: currentCategory ? currentCategory.name : 'All German Goods',
-    description:
-      currentCategory?.description ??
-      'Browse all authentic German pantry staples, estate wines, laundry care, and body essentials in Ghana.',
+    title: localizedCat ? localizedCat.name : t.categoryPage.allGoodsTitle,
+    description: localizedCat?.description ?? t.categoryPage.allGoodsDesc,
   });
 
   const [searchQuery, setSearchQuery] = useState(searchParams.get('q') ?? '');
@@ -160,11 +160,11 @@ export function CategoryPage() {
       {/* Breadcrumb */}
       <nav aria-label="Breadcrumb" className="mb-6 text-xs text-[var(--color-muted)]">
         <Link to="/" className="hover:text-[var(--color-primary)]">
-          Home
+          {t.product.home}
         </Link>
         <span className="mx-2">/</span>
         <span className="font-medium text-[var(--color-ink)]">
-          {currentCategory ? currentCategory.name : 'All Goods'}
+          {localizedCat ? localizedCat.name : t.nav.allGoods}
         </span>
       </nav>
 
@@ -178,20 +178,19 @@ export function CategoryPage() {
         <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
           <div className="max-w-2xl">
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--color-primary)]">
-              {currentCategory ? currentCategory.subtitle : "De Sista's Complete Store"}
+              {localizedCat ? localizedCat.subtitle : t.categoryPage.allStoreEyebrow}
             </p>
             <h1 className="mt-2 font-serif-editorial text-3xl font-semibold text-[var(--color-ink)] sm:text-4xl">
-              {currentCategory ? currentCategory.name : 'All German Goods'}
+              {localizedCat ? localizedCat.name : t.categoryPage.allGoodsTitle}
             </h1>
             <p className="mt-3 text-sm leading-relaxed text-[var(--color-muted)] sm:text-base">
-              {currentCategory?.description ??
-                'Explore every German pantry staple, estate wine, laundry care concentrate, and body essential curated for homes across Ghana.'}
+              {localizedCat?.description ?? t.categoryPage.allGoodsDesc}
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
             <Link to="/shop">
               <Badge tone={!slug ? 'primary' : 'neutral'} className="px-3 py-1.5 text-xs">
-                All
+                {t.categoryPage.allPill}
               </Badge>
             </Link>
             {categories.map((cat) => (
@@ -200,7 +199,7 @@ export function CategoryPage() {
                   tone={slug === cat.slug ? 'primary' : 'neutral'}
                   className="px-3 py-1.5 text-xs"
                 >
-                  {cat.name}
+                  {translateCategory(cat.slug, locale).name}
                 </Badge>
               </Link>
             ))}
@@ -211,7 +210,7 @@ export function CategoryPage() {
         {slug === 'wine' && (
           <div className="mt-6 flex items-start gap-2.5 rounded-[var(--radius-md)] border border-[#E7C6CE] bg-white/80 px-4 py-3 text-xs text-[var(--color-wine)]">
             <Wine className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>{SHOP_CONFIG.compliance.alcoholNotice}</span>
+            <span>{t.product.alcoholNotice}</span>
           </div>
         )}
       </div>
@@ -227,17 +226,18 @@ export function CategoryPage() {
             className="lg:hidden"
           >
             <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
-            Filters
+            {t.categoryPage.filters}
           </Button>
           <p className="text-sm text-[var(--color-muted)]">
-            Showing <span className="font-semibold text-[var(--color-ink)]">{filteredProducts.length}</span>{' '}
-            {filteredProducts.length === 1 ? 'item' : 'items'}
+            {t.categoryPage.showing}{' '}
+            <span className="font-semibold text-[var(--color-ink)]">{filteredProducts.length}</span>{' '}
+            {filteredProducts.length === 1 ? t.categoryPage.item : t.categoryPage.items}
           </p>
         </div>
 
         <div className="flex items-center gap-2.5">
           <label htmlFor="sort-select" className="text-xs font-medium text-[var(--color-muted)]">
-            Sort by
+            {t.categoryPage.sortBy}
           </label>
           <select
             id="sort-select"
@@ -245,10 +245,10 @@ export function CategoryPage() {
             onChange={(e) => setSortBy(e.target.value as SortOption)}
             className="h-10 rounded-[var(--radius-sm)] border border-[var(--color-border-strong)] bg-[var(--color-surface)] px-3 text-sm text-[var(--color-ink)] focus:border-[var(--color-primary)] focus:outline-none"
           >
-            <option value="featured">Featured</option>
-            <option value="price-asc">Price: Low to High</option>
-            <option value="price-desc">Price: High to Low</option>
-            <option value="newest">Newest Arrivals</option>
+            <option value="featured">{t.categoryPage.sortFeatured}</option>
+            <option value="price-asc">{t.categoryPage.sortPriceAsc}</option>
+            <option value="price-desc">{t.categoryPage.sortPriceDesc}</option>
+            <option value="newest">{t.categoryPage.sortNewest}</option>
           </select>
         </div>
       </div>
@@ -265,7 +265,7 @@ export function CategoryPage() {
           <div className="flex items-center justify-between">
             <h2 className="flex items-center gap-2 font-serif-editorial text-lg font-semibold">
               <Filter className="h-4 w-4 text-[var(--color-primary)]" aria-hidden="true" />
-              Refine
+              {t.categoryPage.refine}
             </h2>
             {hasActiveFilters && (
               <button
@@ -274,7 +274,7 @@ export function CategoryPage() {
                 className="inline-flex cursor-pointer items-center gap-1 text-xs font-medium text-[var(--color-primary)] hover:underline"
               >
                 <RotateCcw className="h-3 w-3" />
-                Reset
+                {t.categoryPage.reset}
               </button>
             )}
           </div>
@@ -282,7 +282,7 @@ export function CategoryPage() {
           {/* Keyword search */}
           <div>
             <label htmlFor="cat-search" className="text-xs font-semibold uppercase tracking-wider text-[var(--color-muted)]">
-              Keyword
+              {t.categoryPage.keyword}
             </label>
             <div className="relative mt-2">
               <Search className="pointer-events-none absolute left-3 top-3.5 h-4 w-4 text-[var(--color-muted)]" />
@@ -291,7 +291,7 @@ export function CategoryPage() {
                 type="search"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Filter items…"
+                placeholder={t.categoryPage.filterPlaceholder}
                 className="pl-9"
               />
             </div>
@@ -301,10 +301,10 @@ export function CategoryPage() {
           <div>
             <div className="flex items-center justify-between">
               <label htmlFor="max-price" className="text-xs font-semibold uppercase tracking-wider text-[var(--color-muted)]">
-                Max Price
+                {t.categoryPage.maxPrice}
               </label>
               <span className="text-xs font-semibold text-[var(--color-primary)]">
-                Up to {formatMoney(maxPriceGhs * 100)}
+                {t.categoryPage.upTo} {formatMoney(maxPriceGhs * 100)}
               </span>
             </div>
             <input
@@ -322,7 +322,7 @@ export function CategoryPage() {
           {/* Brand */}
           <div>
             <p className="text-xs font-semibold uppercase tracking-wider text-[var(--color-muted)]">
-              German Brand
+              {t.categoryPage.brand}
             </p>
             <div className="mt-2.5 flex flex-wrap gap-1.5">
               {filterMeta.brands.map((brand) => (
@@ -394,7 +394,7 @@ export function CategoryPage() {
 
               <div>
                 <p className="text-xs font-semibold uppercase tracking-wider text-[var(--color-muted)]">
-                  Sweetness Style
+                  {t.categoryPage.sweetnessStyle}
                 </p>
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   {(['trocken', 'halbtrocken', 'lieblich'] as const).map((style) => (
@@ -403,13 +403,13 @@ export function CategoryPage() {
                       type="button"
                       onClick={() => setWineSweetness(wineSweetness === style ? '' : style)}
                       className={cn(
-                        'cursor-pointer rounded-full px-3 py-1 text-xs font-medium capitalize',
+                        'cursor-pointer rounded-full px-3 py-1 text-xs font-medium',
                         wineSweetness === style
                           ? 'bg-[var(--color-wine)] text-white'
                           : 'border border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-ink)]',
                       )}
                     >
-                      {style}
+                      {t.sweetness[style]}
                     </button>
                   ))}
                 </div>

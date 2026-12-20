@@ -4,10 +4,12 @@ import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { calculateShippingPesewas } from '@/config/shop';
 import { DEMO_PRODUCTS } from '@/data/demoCatalog';
+import { translateBadge } from '@/i18n/translations';
 import { formatMoney, formatUnitPrice, slugify } from '@/lib/utils';
 import { checkoutFormSchema, createProductSchema } from '@/lib/validators';
 import { HomePage } from '@/pages/Home';
 import { selectCartCount, selectCartHasWine, selectCartSubtotal, useCartStore } from '@/store/cartStore';
+import { useLanguageStore } from '@/store/languageStore';
 
 describe('De Sista’s currency & Ghana shipping config', () => {
   it('formats integer pesewas into GHS (₵) cleanly', () => {
@@ -142,5 +144,18 @@ describe('Admin product creation validator & slugify', () => {
       expect(quickAdd.data.stock).toBe(10);
       expect(quickAdd.data.brand).toBe('');
     }
+  });
+});
+
+describe('Language switcher (English default + German)', () => {
+  it('defaults to English and translates badges cleanly between EN and DE', () => {
+    expect(useLanguageStore.getState().locale).toBe('en');
+    expect(translateBadge('Neu', 'en')).toBe('New');
+    expect(translateBadge('New', 'de')).toBe('Neu');
+
+    useLanguageStore.getState().setLocale('de');
+    expect(useLanguageStore.getState().locale).toBe('de');
+    useLanguageStore.getState().setLocale('en');
+    expect(useLanguageStore.getState().locale).toBe('en');
   });
 });

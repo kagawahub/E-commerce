@@ -1,5 +1,6 @@
 import React from 'react';
 import { cva, type VariantProps } from 'class-variance-authority';
+import { useI18n } from '@/i18n/useI18n';
 import { cn } from '@/lib/utils';
 
 const buttonVariants = cva(
@@ -97,6 +98,7 @@ export function Skeleton({ className }: { className?: string }) {
  * Editorial Brand Wordmark + Minimalist Crest Emblem for De Sista's
  */
 export function BrandLogo({ compact = false }: { compact?: boolean }) {
+  const { t } = useI18n();
   return (
     <span className="inline-flex shrink-0 items-center gap-2.5 whitespace-nowrap select-none">
       <span
@@ -118,7 +120,7 @@ export function BrandLogo({ compact = false }: { compact?: boolean }) {
         </span>
         {!compact && (
           <span className="mt-0.5 hidden text-[10px] font-medium uppercase tracking-[0.16em] text-[var(--color-muted)] sm:block">
-            German Goods · Ghana
+            {t.brandSubtitle}
           </span>
         )}
       </span>

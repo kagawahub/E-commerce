@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Check, Plus, Wine } from 'lucide-react';
 import { Badge, Button, Skeleton } from '@/components/ui/Primitives';
+import { translateBadge } from '@/i18n/translations';
+import { useI18n } from '@/i18n/useI18n';
 import { cn, formatMoney, formatUnitPrice } from '@/lib/utils';
 import { useCartStore } from '@/store/cartStore';
 import type { Product } from '@/types/database';
@@ -14,11 +16,12 @@ const CATEGORY_ACCENT_STYLES: Record<Product['category_slug'], string> = {
 };
 
 export const ProductCard = React.memo(function ProductCard({ product }: { product: Product }) {
+  const { locale, t } = useI18n();
   const addItem = useCartStore((s) => s.addItem);
   const [justAdded, setJustAdded] = useState(false);
 
   const unitPriceText = formatUnitPrice(product.unit_price_pesewas, product.unit_price_basis);
-  const isNew = product.tags.includes('Neu');
+  const isNew = product.tags.includes('Neu') || product.tags.includes('New');
   const isBestseller = product.tags.includes('Bestseller');
   const isWine = product.category_slug === 'wine';
   const outOfStock = product.stock <= 0;
@@ -48,8 +51,8 @@ export const ProductCard = React.memo(function ProductCard({ product }: { produc
 
         {/* Top-left editorial badges */}
         <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
-          {isNew && <Badge tone="primary">Neu</Badge>}
-          {isBestseller && <Badge tone="accent">Bestseller</Badge>}
+          {isNew && <Badge tone="primary">{translateBadge('New', locale)}</Badge>}
+          {isBestseller && <Badge tone="accent">{translateBadge('Bestseller', locale)}</Badge>}
           {isWine && (
             <Badge tone="wine">
               <Wine className="h-3 w-3" aria-hidden="true" />
@@ -61,7 +64,7 @@ export const ProductCard = React.memo(function ProductCard({ product }: { produc
         {outOfStock && (
           <div className="absolute inset-0 flex items-center justify-center bg-[var(--color-ink)]/45 backdrop-blur-[1px]">
             <span className="rounded-full bg-[var(--color-surface)] px-3.5 py-1.5 text-xs font-semibold uppercase tracking-wider text-[var(--color-ink)]">
-              Out of Stock
+              {t.product.outOfStock}
             </span>
           </div>
         )}
@@ -77,7 +80,9 @@ export const ProductCard = React.memo(function ProductCard({ product }: { produc
           >
             {product.brand}
           </span>
-          <span className="text-xs text-[var(--color-muted)]">{product.unit_label}</span>
+          {product.unit_label && (
+            <span className="text-xs text-[var(--color-muted)]">{product.unit_label}</span>
+          )}
         </div>
 
         <Link
@@ -87,9 +92,11 @@ export const ProductCard = React.memo(function ProductCard({ product }: { produc
           {product.name}
         </Link>
 
-        <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-[var(--color-muted)]">
-          {product.short_description}
-        </p>
+        {product.short_description && (
+          <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-[var(--color-muted)]">
+            {product.short_description}
+          </p>
+        )}
 
         <div className="mt-auto flex items-end justify-between gap-3 pt-4">
           <div>
@@ -113,12 +120,12 @@ export const ProductCard = React.memo(function ProductCard({ product }: { produc
             {justAdded ? (
               <>
                 <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                Added
+                {t.product.added}
               </>
             ) : (
               <>
                 <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                Add
+                {t.product.add}
               </>
             )}
           </Button>

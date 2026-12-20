@@ -26,7 +26,7 @@ export function AdminProductModal({ open, onOpenChange, onCreated }: AdminProduc
   const [stock, setStock] = useState('20');
   const [shortDesc, setShortDesc] = useState('');
   const [description, setDescription] = useState('');
-  const [tags, setTags] = useState('Neu');
+  const [tags, setTags] = useState('New');
   const [isFeatured, setIsFeatured] = useState(true);
   const [isActive, setIsActive] = useState(true);
 
@@ -71,7 +71,7 @@ export function AdminProductModal({ open, onOpenChange, onCreated }: AdminProduc
     setStock('20');
     setShortDesc('');
     setDescription('');
-    setTags('Neu');
+    setTags('New');
     setIsFeatured(true);
     setIsActive(true);
     setFoodIngredients('');
@@ -386,7 +386,7 @@ export function AdminProductModal({ open, onOpenChange, onCreated }: AdminProduc
                   id="prod-tags"
                   value={tags}
                   onChange={(e) => setTags(e.target.value)}
-                  placeholder="Neu, Bestseller, Vegan"
+                  placeholder="New, Bestseller, Vegan"
                   className="mt-1"
                 />
               </div>

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, Minus, Plus, ShoppingBag, Trash2, Wine, X } from 'lucide-react';
 import { Button } from '@/components/ui/Primitives';
 import { SHOP_CONFIG } from '@/config/shop';
+import { useI18n } from '@/i18n/useI18n';
 import { formatMoney } from '@/lib/utils';
 import {
   selectCartCount,
@@ -12,6 +13,7 @@ import {
 } from '@/store/cartStore';
 
 export function CartDrawer() {
+  const { t } = useI18n();
   const items = useCartStore((s) => s.items);
   const isOpen = useCartStore((s) => s.isOpen);
   const closeCart = useCartStore((s) => s.closeCart);
@@ -39,7 +41,7 @@ export function CartDrawer() {
             <div className="flex items-center gap-2.5">
               <ShoppingBag className="h-5 w-5 text-[var(--color-primary)]" aria-hidden="true" />
               <Dialog.Title className="font-serif-editorial text-xl font-semibold text-[var(--color-ink)]">
-                Your Basket
+                {t.cart.yourBasket}
               </Dialog.Title>
               <span className="rounded-full bg-[var(--color-primary-soft)] px-2.5 py-0.5 text-xs font-semibold text-[var(--color-primary)]">
                 {count}
@@ -65,16 +67,14 @@ export function CartDrawer() {
             <div className="border-b border-[var(--color-border)] bg-[var(--color-surface-subtle)]/70 px-5 py-3">
               <p className="text-xs font-medium text-[var(--color-ink)]">
                 {remainingForFree === 0 ? (
-                  <span className="text-[var(--color-success)]">
-                    You&apos;ve unlocked free Greater Accra delivery!
-                  </span>
+                  <span className="text-[var(--color-success)]">{t.cart.freeUnlocked}</span>
                 ) : (
                   <>
-                    Add{' '}
+                    {t.cart.addMorePrefix}{' '}
                     <span className="font-semibold text-[var(--color-primary)]">
                       {formatMoney(remainingForFree)}
                     </span>{' '}
-                    more for free Greater Accra delivery
+                    {t.cart.addMoreSuffix}
                   </>
                 )}
               </p>
@@ -95,11 +95,10 @@ export function CartDrawer() {
                   <ShoppingBag className="h-7 w-7" aria-hidden="true" />
                 </div>
                 <h3 className="mt-4 font-serif-editorial text-xl font-medium text-[var(--color-ink)]">
-                  Your basket is empty
+                  {t.cart.emptyTitle}
                 </h3>
                 <p className="mt-2 max-w-xs text-sm text-[var(--color-muted)]">
-                  Explore authentic German pantry favourites, estate wines, laundry care, and body
-                  essentials.
+                  {t.cart.emptyBody}
                 </p>
                 <div className="mt-6 flex flex-wrap justify-center gap-2">
                   <Link
@@ -107,28 +106,28 @@ export function CartDrawer() {
                     onClick={closeCart}
                     className="rounded-full border border-[var(--color-border-strong)] bg-[var(--color-surface)] px-4 py-2 text-xs font-medium text-[var(--color-ink)] hover:border-[var(--color-primary)]"
                   >
-                    Food &amp; Pantry
+                    {t.categories.food.name}
                   </Link>
                   <Link
                     to="/category/wine"
                     onClick={closeCart}
                     className="rounded-full border border-[var(--color-border-strong)] bg-[var(--color-surface)] px-4 py-2 text-xs font-medium text-[var(--color-ink)] hover:border-[var(--color-wine)]"
                   >
-                    German Wine
+                    {t.categories.wine.name}
                   </Link>
                   <Link
                     to="/category/laundry"
                     onClick={closeCart}
                     className="rounded-full border border-[var(--color-border-strong)] bg-[var(--color-surface)] px-4 py-2 text-xs font-medium text-[var(--color-ink)] hover:border-[var(--color-primary)]"
                   >
-                    Laundry
+                    {t.categories.laundry.name}
                   </Link>
                   <Link
                     to="/category/body-essentials"
                     onClick={closeCart}
                     className="rounded-full border border-[var(--color-border-strong)] bg-[var(--color-surface)] px-4 py-2 text-xs font-medium text-[var(--color-ink)] hover:border-[var(--color-primary)]"
                   >
-                    Body Essentials
+                    {t.categories['body-essentials'].name}
                   </Link>
                 </div>
               </div>
@@ -212,10 +211,7 @@ export function CartDrawer() {
             {hasWine && (
               <div className="mt-4 flex items-start gap-2.5 rounded-[var(--radius-md)] border border-[#E7C6CE] bg-[var(--color-wine-soft)] p-3 text-xs text-[var(--color-wine)]">
                 <Wine className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>
-                  Your basket includes German wine. You&apos;ll confirm 18+ age verification at
-                  checkout.
-                </span>
+                <span>{t.cart.wineReminder}</span>
               </div>
             )}
           </div>
@@ -224,25 +220,25 @@ export function CartDrawer() {
           {items.length > 0 && (
             <div className="border-t border-[var(--color-border)] bg-[var(--color-surface)] p-5">
               <div className="flex items-baseline justify-between">
-                <span className="text-sm text-[var(--color-muted)]">Subtotal</span>
+                <span className="text-sm text-[var(--color-muted)]">{t.cart.subtotal}</span>
                 <span className="font-serif-editorial text-2xl font-semibold text-[var(--color-ink)]">
                   {formatMoney(subtotal)}
                 </span>
               </div>
               <p className="mt-1 text-xs text-[var(--color-muted)]">
-                {SHOP_CONFIG.currency.vatLabel}. Delivery calculated at checkout.
+                {t.product.vatIncluded}. {t.cart.deliveryNote}
               </p>
 
               <div className="mt-4 flex flex-col gap-2.5">
                 <Link to="/checkout" onClick={closeCart} className="w-full">
                   <Button size="lg" className="w-full">
-                    Checkout (MoMo / Cash)
+                    {t.cart.checkoutCta}
                     <ArrowRight className="h-4 w-4" aria-hidden="true" />
                   </Button>
                 </Link>
                 <Link to="/cart" onClick={closeCart} className="w-full">
                   <Button variant="outline" size="md" className="w-full">
-                    View Full Basket
+                    {t.cart.viewFullBasket}
                   </Button>
                 </Link>
               </div>

@@ -17,6 +17,7 @@ import {
 } from '@/config/shop';
 import { useProducts } from '@/hooks/useCatalog';
 import { useDocumentMeta } from '@/hooks/useDocumentMeta';
+import { useI18n } from '@/i18n/useI18n';
 import { submitOrder } from '@/lib/dataService';
 import { cn, formatMoney } from '@/lib/utils';
 import { checkoutFormSchema } from '@/lib/validators';
@@ -29,6 +30,7 @@ import {
 import type { Order, PaymentMethodId } from '@/types/database';
 
 export function CheckoutPage() {
+  const { t } = useI18n();
   useDocumentMeta({ title: 'Checkout — Ghana Delivery & MoMo' });
 
   const items = useCartStore((s) => s.items);
@@ -191,17 +193,17 @@ export function CheckoutPage() {
           </div>
 
           <p className="mt-5 text-xs font-semibold uppercase tracking-[0.18em] text-[var(--color-accent)]">
-            Order Received
+            {t.checkout.orderReceived}
           </p>
           <h1 className="mt-1 font-serif-editorial text-3xl font-semibold text-[var(--color-ink)]">
-            Medaase, {confirmedOrder.guest_name}!
+            {t.checkout.thankYou}, {confirmedOrder.guest_name}!
           </h1>
           <p className="mt-2 text-sm text-[var(--color-muted)]">
-            Your order reference is{' '}
+            {t.checkout.orderRefPrefix}{' '}
             <strong className="font-semibold text-[var(--color-ink)]">
               {confirmedOrder.order_number}
             </strong>
-            . A receipt copy has been prepared for <strong>{confirmedOrder.guest_email}</strong>.
+            . {t.checkout.receiptPrepared} <strong>{confirmedOrder.guest_email}</strong>.
           </p>
 
           {/* Payment instructions */}
@@ -303,17 +305,17 @@ export function CheckoutPage() {
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
       <div className="mb-8">
         <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--color-accent)]">
-          Secure Ghana Checkout
+          {t.checkout.eyebrow}
         </p>
         <h1 className="mt-1 font-serif-editorial text-3xl font-semibold sm:text-4xl">
-          Delivery &amp; Payment
+          {t.checkout.title}
         </h1>
         <p className="mt-2 text-sm text-[var(--color-muted)]">
-          Check out as a guest or{' '}
+          {t.checkout.guestHintPrefix}{' '}
           <Link to="/account" className="font-medium text-[var(--color-primary)] underline">
-            sign in
+            {t.checkout.guestHintLink}
           </Link>{' '}
-          to save your delivery details.
+          {t.checkout.guestHintSuffix}
         </p>
       </div>
 
@@ -604,10 +606,10 @@ export function CheckoutPage() {
                 <Wine className="mt-0.5 h-5 w-5 shrink-0 text-[var(--color-wine)]" />
                 <div>
                   <h2 className="font-serif-editorial text-lg font-semibold text-[var(--color-wine)]">
-                    Age Verification Required (18+)
+                    {t.checkout.ageTitle}
                   </h2>
                   <p className="mt-1 text-xs leading-relaxed text-[var(--color-wine)]/90">
-                    {SHOP_CONFIG.compliance.alcoholNotice}
+                    {t.product.alcoholNotice}
                   </p>
                   <label className="mt-3 flex cursor-pointer items-start gap-2.5 text-sm font-medium text-[var(--color-ink)]">
                     <input
@@ -616,10 +618,7 @@ export function CheckoutPage() {
                       onChange={(e) => setAgeVerified18Plus(e.target.checked)}
                       className="mt-1 h-4 w-4 accent-[var(--color-wine)]"
                     />
-                    <span>
-                      I confirm that I am at least 18 years old and eligible to purchase German wine
-                      in Ghana.
-                    </span>
+                    <span>{t.checkout.ageCheckbox}</span>
                   </label>
                   {errors.ageVerified18Plus && (
                     <p className="mt-1.5 text-xs font-medium text-[var(--color-danger)]">

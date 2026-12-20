@@ -13,13 +13,15 @@ import {
 } from 'lucide-react';
 import { ProductCard } from '@/components/shop/ProductCard';
 import { Badge, Button, Skeleton } from '@/components/ui/Primitives';
-import { SHOP_CONFIG } from '@/config/shop';
 import { useProduct, useProducts } from '@/hooks/useCatalog';
 import { useDocumentMeta } from '@/hooks/useDocumentMeta';
+import { translateBadge, translateCategory } from '@/i18n/translations';
+import { useI18n } from '@/i18n/useI18n';
 import { cn, formatMoney, formatUnitPrice } from '@/lib/utils';
 import { useCartStore } from '@/store/cartStore';
 
 export function ProductPage() {
+  const { locale, t } = useI18n();
   const { slug } = useParams<{ slug: string }>();
   const { data: product, isLoading } = useProduct(slug);
   const { data: relatedAll = [] } = useProducts({
@@ -161,7 +163,7 @@ export function ProductPage() {
               <Badge
                 key={tag}
                 tone={
-                  tag === 'Neu'
+                  tag === 'Neu' || tag === 'New'
                     ? 'primary'
                     : tag === 'Bestseller'
                       ? 'accent'
@@ -170,7 +172,7 @@ export function ProductPage() {
                         : 'neutral'
                 }
               >
-                {tag}
+                {translateBadge(tag, locale)}
               </Badge>
             ))}
           </div>
@@ -196,15 +198,13 @@ export function ProductPage() {
               </div>
               <Badge tone={product.stock > 0 ? 'success' : 'warning'}>
                 {product.stock > 5
-                  ? 'In Stock · Ready in Accra'
+                  ? t.product.inStockAccra
                   : product.stock > 0
-                    ? `Only ${product.stock} left`
-                    : 'Out of Stock'}
+                    ? t.product.onlyLeft.replace('{n}', String(product.stock))
+                    : t.product.outOfStock}
               </Badge>
             </div>
-            <p className="mt-1.5 text-xs text-[var(--color-muted)]">
-              {SHOP_CONFIG.currency.vatLabel}
-            </p>
+            <p className="mt-1.5 text-xs text-[var(--color-muted)]">{t.product.vatIncluded}</p>
 
             {/* Quantity + Add to Basket */}
             <div className="mt-5 flex flex-col gap-3 sm:flex-row">
@@ -237,18 +237,18 @@ export function ProductPage() {
                 className="flex-1"
               >
                 <ShoppingBag className="h-4 w-4" aria-hidden="true" />
-                Add to Basket — {formatMoney(product.price_pesewas * quantity)}
+                {t.product.addToBasket} — {formatMoney(product.price_pesewas * quantity)}
               </Button>
             </div>
 
             <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 border-t border-[var(--color-border)] pt-3.5 text-xs text-[var(--color-muted)]">
               <span className="inline-flex items-center gap-1.5">
                 <Truck className="h-3.5 w-3.5 text-[var(--color-primary)]" />
-                Same/Next-day Greater Accra delivery
+                {t.product.deliveryBullet}
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <ShieldCheck className="h-3.5 w-3.5 text-[var(--color-primary)]" />
-                MTN MoMo, Telecel, AT Money &amp; Cash
+                {t.product.paymentBullet}
               </span>
             </div>
           </div>
@@ -258,8 +258,8 @@ export function ProductPage() {
             <div className="mt-5 flex items-start gap-2.5 rounded-[var(--radius-md)] border border-[#E7C6CE] bg-[var(--color-wine-soft)] p-4 text-xs leading-relaxed text-[var(--color-wine)]">
               <Wine className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
               <div>
-                <p className="font-semibold">Age Restriction (18+ Only)</p>
-                <p className="mt-0.5">{SHOP_CONFIG.compliance.alcoholNotice}</p>
+                <p className="font-semibold">{t.product.ageRestrictionTitle}</p>
+                <p className="mt-0.5">{t.product.alcoholNotice}</p>
               </div>
             </div>
           )}
@@ -267,7 +267,7 @@ export function ProductPage() {
           {/* Description */}
           <div className="mt-6">
             <h2 className="font-serif-editorial text-lg font-semibold text-[var(--color-ink)]">
-              About this item
+              {t.product.aboutItem}
             </h2>
             <p className="mt-2 text-sm leading-relaxed text-[var(--color-muted)]">
               {product.description}
@@ -355,9 +355,9 @@ export function ProductPage() {
                     </dd>
                   </div>
                   <div className="rounded-lg bg-[var(--color-bg)] p-3 border border-[var(--color-border)]">
-                    <dt className="text-[var(--color-muted)]">Style</dt>
-                    <dd className="mt-0.5 font-semibold capitalize text-[var(--color-ink)]">
-                      {product.attributes.sweetness}
+                    <dt className="text-[var(--color-muted)]">{t.product.style}</dt>
+                    <dd className="mt-0.5 font-semibold text-[var(--color-ink)]">
+                      {t.sweetness[product.attributes.sweetness]}
                     </dd>
                   </div>
                   <div className="rounded-lg bg-[var(--color-bg)] p-3 border border-[var(--color-border)]">
@@ -448,7 +448,7 @@ export function ProductPage() {
             className="mt-6 inline-flex items-center gap-1.5 text-xs font-medium text-[var(--color-muted)] hover:text-[var(--color-primary)]"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
-            Back to {product.category_slug.replace('-', ' ')}
+            {t.product.backTo} {translateCategory(product.category_slug, locale).name}
           </Link>
         </div>
       </div>
@@ -457,7 +457,7 @@ export function ProductPage() {
       {related.length > 0 && (
         <section className="mt-20 border-t border-[var(--color-border)] pt-14">
           <h2 className="font-serif-editorial text-2xl font-semibold text-[var(--color-ink)] sm:text-3xl">
-            You May Also Like
+            {t.product.youMayAlsoLike}
           </h2>
           <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {related.map((item) => (
