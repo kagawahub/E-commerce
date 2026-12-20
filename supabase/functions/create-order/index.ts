@@ -6,6 +6,22 @@
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.95.3';
 import { z } from 'https://esm.sh/zod@3.24.2';
+import { dispatchOrderEmails } from '../_shared/orderEmail.ts';
+
+const PAYMENT_LABELS: Record<string, string> = {
+  momo_mtn: 'MTN Mobile Money (MoMo)',
+  momo_telecel: 'Telecel Cash',
+  momo_airteltigo: 'AirtelTigo Money (AT Money)',
+  cash_on_delivery: 'Cash on Delivery / Pickup',
+};
+
+const ZONE_LABELS: Record<string, string> = {
+  'greater-accra': 'Greater Accra Express',
+  'ashanti-kumasi': 'Kumasi & Ashanti',
+  'central-western': 'Takoradi & Cape Coast',
+  'nationwide-other': 'Nationwide Regional Delivery',
+  'accra-pickup': 'Accra Showroom Pickup',
+};
 
 const SHIPPING_ZONES: Record<
   string,
@@ -235,6 +251,41 @@ Deno.serve(async (req) => {
         adminClient.from('products').update({ stock: u.nextStock }).eq('id', u.id),
       ),
     );
+
+    // Fire customer confirmation + owner alert emails (non-blocking if RESEND_API_KEY unset)
+    const addressSummary = [
+      input.address.streetLine,
+      input.address.landmark,
+      input.address.city,
+      input.address.region,
+      input.address.ghanaPostGps ? `GPS: ${input.address.ghanaPostGps}` : '',
+    ]
+      .filter(Boolean)
+      .join(', ');
+
+    try {
+      await dispatchOrderEmails({
+        orderNumber,
+        customerName: input.guestName,
+        customerEmail: input.guestEmail,
+        customerPhone: input.guestPhone,
+        paymentMethodLabel: PAYMENT_LABELS[input.paymentMethod] ?? input.paymentMethod,
+        shippingZoneName: ZONE_LABELS[input.shippingZoneId] ?? input.shippingZoneId,
+        addressSummary,
+        subtotalPesewas,
+        shippingPesewas,
+        totalPesewas,
+        items: lineItems.map((li) => ({
+          product_name: li.product_name,
+          unit_label: li.unit_label,
+          quantity: li.quantity,
+          line_total_pesewas: li.line_total_pesewas,
+        })),
+        notes: input.notes,
+      });
+    } catch {
+      // Never block order confirmation if transactional email provider fails
+    }
 
     return jsonResponse(
       {

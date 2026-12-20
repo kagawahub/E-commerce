@@ -37,6 +37,8 @@ export const SHOP_CONFIG = {
   contact: {
     email: 'hello@desistas.example',
     phone: '+233 (0) 24 000 0000',
+    /** International digits only (no +, no spaces), e.g. '233241234567' */
+    whatsappDigits: '233240000000',
     location: 'East Legon, Accra, Ghana (Placeholder Address)',
     hours: 'Mon – Sat · 8:30 AM – 7:00 PM GMT',
   },

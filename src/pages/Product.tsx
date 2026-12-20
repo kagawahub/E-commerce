@@ -4,6 +4,7 @@ import {
   AlertTriangle,
   ArrowLeft,
   Check,
+  MessageCircle,
   Minus,
   Plus,
   ShieldCheck,
@@ -17,7 +18,7 @@ import { useProduct, useProducts } from '@/hooks/useCatalog';
 import { useDocumentMeta } from '@/hooks/useDocumentMeta';
 import { translateBadge, translateCategory } from '@/i18n/translations';
 import { useI18n } from '@/i18n/useI18n';
-import { cn, formatMoney, formatUnitPrice } from '@/lib/utils';
+import { buildWhatsAppUrl, cn, formatMoney, formatUnitPrice } from '@/lib/utils';
 import { useCartStore } from '@/store/cartStore';
 
 export function ProductPage() {
@@ -250,6 +251,19 @@ export function ProductPage() {
                 <ShieldCheck className="h-3.5 w-3.5 text-[var(--color-primary)]" />
                 {t.product.paymentBullet}
               </span>
+              <a
+                href={buildWhatsAppUrl(
+                  locale === 'de'
+                    ? `Hallo De Sista's! Ist "${product.name}" (${formatMoney(product.price_pesewas)}) aktuell verfügbar?`
+                    : `Hello De Sista's! I have a quick question about "${product.name}" (${formatMoney(product.price_pesewas)}).`,
+                )}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 font-medium text-[var(--color-primary)] underline-offset-4 hover:underline"
+              >
+                <MessageCircle className="h-3.5 w-3.5 text-[var(--color-accent)]" />
+                {locale === 'de' ? 'Per WhatsApp fragen' : 'Ask on WhatsApp'}
+              </a>
             </div>
           </div>
 
