@@ -32,15 +32,14 @@ describe('De Sista’s currency & Ghana shipping config', () => {
     expect(calculateShippingPesewas('accra-pickup', 10000)).toBe(0);
 
     const uberUrl = buildDeliveryPlatformUrl('uber');
-    expect(uberUrl).toContain('https://m.uber.com/ul/');
+    expect(uberUrl).toContain('https://m.uber.com/go/product-selection');
     expect(uberUrl).toContain('Agblezaa');
 
     const yangoUrl = buildDeliveryPlatformUrl('yango');
-    expect(yangoUrl).toContain('https://yango.go.link/route');
-    expect(yangoUrl).toContain('start-lat=5.6295');
+    expect(yangoUrl).toBe('https://yango.com/en_gh/order/');
 
     const boltUrl = buildDeliveryPlatformUrl('bolt');
-    expect(boltUrl).toContain('https://m.bolt.eu/');
+    expect(boltUrl).toBe('https://bolt.eu/en-gh/rides/');
   });
 });
 

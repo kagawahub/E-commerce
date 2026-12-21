@@ -106,8 +106,8 @@ export const SHOP_CONFIG = {
     {
       id: 'yango' as const,
       name: 'Yango',
-      subtitle: 'Yango Delivery / Ride',
-      note: 'Opens Yango with Agblezaa, Spintex as pickup — enter your destination on Yango.',
+      subtitle: 'Yango Ghana Ride / Delivery',
+      note: 'Opens Yango Ghana and copies Agblezaa, Spintex as pickup — enter your destination on Yango.',
       badgeBg: '#D92D20',
       badgeText: '#FFFFFF',
     },
@@ -184,42 +184,34 @@ export function buildDeliveryPlatformUrl(
   const pickup = SHOP_CONFIG.contact.pickupCoords;
 
   if (platform === 'uber') {
+    const pickupPayload = JSON.stringify({
+      latitude: pickup.lat,
+      longitude: pickup.lng,
+      addressLine1: pickup.nickname,
+      addressLine2: pickup.formattedAddress,
+    });
     const params = new URLSearchParams({
-      action: 'setPickup',
-      'pickup[latitude]': String(pickup.lat),
-      'pickup[longitude]': String(pickup.lng),
-      'pickup[nickname]': pickup.nickname,
-      'pickup[formatted_address]': pickup.formattedAddress,
+      pickup: pickupPayload,
     });
     if (destination?.address?.trim()) {
       params.set(
-        'dropoff[formatted_address]',
-        `${destination.address.trim()}, Greater Accra, Ghana`,
+        'drop[0]',
+        JSON.stringify({
+          ...(destination.lat !== undefined && destination.lng !== undefined
+            ? { latitude: destination.lat, longitude: destination.lng }
+            : {}),
+          addressLine1: destination.address.trim(),
+          addressLine2: 'Greater Accra, Ghana',
+        }),
       );
     }
-    if (destination?.lat !== undefined && destination?.lng !== undefined) {
-      params.set('dropoff[latitude]', String(destination.lat));
-      params.set('dropoff[longitude]', String(destination.lng));
-    }
-    return `https://m.uber.com/ul/?${params.toString()}`;
+    return `https://m.uber.com/go/product-selection?${params.toString()}`;
   }
 
   if (platform === 'yango') {
-    const params = new URLSearchParams({
-      'start-lat': String(pickup.lat),
-      'start-lon': String(pickup.lng),
-      ref: 'desistas',
-    });
-    if (destination?.lat !== undefined && destination?.lng !== undefined) {
-      params.set('end-lat', String(destination.lat));
-      params.set('end-lon', String(destination.lng));
-    }
-    return `https://yango.go.link/route?${params.toString()}`;
+    return 'https://yango.com/en_gh/order/';
   }
 
-  // Bolt universal web/app link with pickup address hint
-  const boltParams = new URLSearchParams({
-    pickup: pickup.formattedAddress,
-  });
-  return `https://m.bolt.eu/?${boltParams.toString()}`;
+  // Bolt Ghana official ride & app launch page
+  return 'https://bolt.eu/en-gh/rides/';
 }

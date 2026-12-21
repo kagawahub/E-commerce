@@ -40,9 +40,6 @@ export function DeliveryPlatformModal({
   function handleChoosePlatform(platform: DeliveryPlatformId) {
     copyPickupAddress();
     onSelectPlatform(platform);
-    const url = buildDeliveryPlatformUrl(platform);
-    window.open(url, '_blank', 'noopener,noreferrer');
-    onOpenChange(false);
   }
 
   return (
@@ -113,14 +110,17 @@ export function DeliveryPlatformModal({
             </button>
           </div>
 
-          {/* 3 Platform Buttons: Uber, Bolt, Yango */}
+          {/* 3 Platform Links: Uber, Bolt, Yango (native <a> links avoid popup blockers & support app Universal Links) */}
           <div className="mt-5 space-y-2.5">
             {SHOP_CONFIG.deliveryPlatforms.map((platform) => {
               const isSelected = selectedPlatform === platform.id;
+              const platformUrl = buildDeliveryPlatformUrl(platform.id);
               return (
-                <button
+                <a
                   key={platform.id}
-                  type="button"
+                  href={platformUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
                   onClick={() => handleChoosePlatform(platform.id)}
                   className={cn(
                     'group flex w-full cursor-pointer items-center justify-between gap-4 rounded-[var(--radius-lg)] border p-4 text-left transition-all hover:border-[var(--color-primary)] hover:shadow-sm',
@@ -150,10 +150,17 @@ export function DeliveryPlatformModal({
                     className="h-4 w-4 shrink-0 text-[var(--color-muted)] transition-transform group-hover:translate-x-0.5 group-hover:text-[var(--color-primary)]"
                     aria-hidden="true"
                   />
-                </button>
+                </a>
               );
             })}
           </div>
+
+          {copied && (
+            <p className="mt-3 rounded-[var(--radius-sm)] bg-[var(--color-success-bg)] px-3 py-2 text-xs font-medium text-[var(--color-success)]">
+              Pickup address copied! If the app asks for pickup, paste{' '}
+              <strong>De Sista&apos;s (Agblezaa, Spintex)</strong>.
+            </p>
+          )}
 
           <div className="mt-5 flex justify-end">
             <Button type="button" variant="ghost" size="sm" onClick={() => onOpenChange(false)}>
