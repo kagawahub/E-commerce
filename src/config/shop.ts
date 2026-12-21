@@ -90,24 +90,39 @@ export const SHOP_CONFIG = {
     {
       id: 'uber' as const,
       name: 'Uber',
-      subtitle: 'Uber Package / Ride',
-      note: 'Opens Uber with Agblezaa, Spintex as pickup — enter your destination on Uber.',
+      subtitle: 'Uber Package / Courier',
+      inAppModeLabel: 'Package / Courier',
+      note: 'Opens the Uber app with Agblezaa, Spintex pinned — select Package / Courier inside the app.',
+      inAppStepHint:
+        'Inside the Uber app, select Package / Courier (pickup is pre-pinned at Agblezaa, Spintex) and enter your destination.',
+      androidStoreUrl: 'https://play.google.com/store/apps/details?id=com.ubercab',
+      iosStoreUrl: 'https://apps.apple.com/app/uber/id368677368',
       badgeBg: '#1B1B1F',
       badgeText: '#FFFFFF',
     },
     {
       id: 'bolt' as const,
       name: 'Bolt',
-      subtitle: 'Bolt Send / Ride',
-      note: 'Opens Bolt and copies Agblezaa, Spintex as pickup — enter your destination on Bolt.',
+      subtitle: 'Bolt Send',
+      inAppModeLabel: 'Send',
+      note: 'Opens the Bolt app and copies Agblezaa, Spintex — tap Send inside Bolt and paste pickup.',
+      inAppStepHint:
+        'Inside the Bolt app, tap Send, paste De Sista’s (Agblezaa, Spintex) as pickup, and enter your destination.',
+      androidStoreUrl: 'https://play.google.com/store/apps/details?id=ee.mtakso.client',
+      iosStoreUrl: 'https://apps.apple.com/app/bolt-request-a-ride/id675033630',
       badgeBg: '#2EB872',
       badgeText: '#FFFFFF',
     },
     {
       id: 'yango' as const,
       name: 'Yango',
-      subtitle: 'Yango Ghana Ride / Delivery',
-      note: 'Opens Yango Ghana and copies Agblezaa, Spintex as pickup — enter your destination on Yango.',
+      subtitle: 'Yango Delivery',
+      inAppModeLabel: 'Delivery',
+      note: 'Opens the Yango app and copies Agblezaa, Spintex — tap Delivery inside Yango and paste pickup.',
+      inAppStepHint:
+        'Inside the Yango app, tap Delivery, paste De Sista’s (Agblezaa, Spintex) as pickup, and enter your destination.',
+      androidStoreUrl: 'https://play.google.com/store/apps/details?id=com.yandex.yango',
+      iosStoreUrl: 'https://apps.apple.com/app/yango-different-from-a-taxi/id1437157286',
       badgeBg: '#D92D20',
       badgeText: '#FFFFFF',
     },
@@ -177,41 +192,87 @@ export function getPaymentMethod(methodId: PaymentMethodId): PaymentMethodConfig
   );
 }
 
-export function buildDeliveryPlatformUrl(
+export function getDeliveryPlatform(platform: DeliveryPlatformId) {
+  return (
+    SHOP_CONFIG.deliveryPlatforms.find((p) => p.id === platform) ?? SHOP_CONFIG.deliveryPlatforms[0]!
+  );
+}
+
+export function getPickupCopyText(orderNumber?: string): string {
+  return `${SHOP_CONFIG.contact.pickupCoords.nickname} — ${SHOP_CONFIG.contact.location} (${SHOP_CONFIG.contact.phone})${orderNumber ? ` · Order ${orderNumber}` : ''}`;
+}
+
+export function isMobileBrowser(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  return /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+}
+
+/**
+ * Native mobile app URI scheme to launch the installed delivery app directly.
+ * - Uber supports pre-pinning the pickup coordinates via uber://?action=setPickup
+ * - Bolt & Yango open directly into their native mobile apps where Send / Delivery mode lives
+ */
+export function buildDeliveryAppDeepLink(
   platform: DeliveryPlatformId,
   destination?: { address?: string; lat?: number; lng?: number },
 ): string {
   const pickup = SHOP_CONFIG.contact.pickupCoords;
 
   if (platform === 'uber') {
-    const pickupPayload = JSON.stringify({
-      latitude: pickup.lat,
-      longitude: pickup.lng,
-      addressLine1: pickup.nickname,
-      addressLine2: pickup.formattedAddress,
-    });
     const params = new URLSearchParams({
-      pickup: pickupPayload,
+      action: 'setPickup',
+      'pickup[latitude]': String(pickup.lat),
+      'pickup[longitude]': String(pickup.lng),
+      'pickup[nickname]': pickup.nickname,
+      'pickup[formatted_address]': pickup.formattedAddress,
     });
     if (destination?.address?.trim()) {
       params.set(
-        'drop[0]',
-        JSON.stringify({
-          ...(destination.lat !== undefined && destination.lng !== undefined
-            ? { latitude: destination.lat, longitude: destination.lng }
-            : {}),
-          addressLine1: destination.address.trim(),
-          addressLine2: 'Greater Accra, Ghana',
-        }),
+        'dropoff[formatted_address]',
+        `${destination.address.trim()}, Greater Accra, Ghana`,
       );
     }
-    return `https://m.uber.com/go/product-selection?${params.toString()}`;
+    if (destination?.lat !== undefined && destination?.lng !== undefined) {
+      params.set('dropoff[latitude]', String(destination.lat));
+      params.set('dropoff[longitude]', String(destination.lng));
+    }
+    return `uber://?${params.toString()}`;
   }
 
   if (platform === 'yango') {
-    return 'https://yango.com/en_gh/order/';
+    return 'yango://';
   }
 
-  // Bolt Ghana official ride & app launch page
-  return 'https://bolt.eu/en-gh/rides/';
+  return 'bolt://';
+}
+
+/**
+ * Official Ghana delivery-focused web page for desktop browsers or users without the app installed.
+ */
+export function buildDeliveryPlatformUrl(platform: DeliveryPlatformId): string {
+  if (platform === 'uber') {
+    return 'https://www.uber.com/gh/en/item-delivery/';
+  }
+
+  if (platform === 'yango') {
+    return 'https://delivery.yango.com/gh-en/';
+  }
+
+  return 'https://bolt.eu/en-gh/cities/accra/';
+}
+
+/**
+ * HTTPS handoff link encoded into the desktop QR code so phone cameras open De Sista's
+ * mobile launcher page cleanly and launch the native app in 1 tap.
+ */
+export function buildDeliveryQrHandoffUrl(
+  platform: DeliveryPlatformId,
+  orderNumber?: string,
+): string {
+  const origin =
+    typeof window !== 'undefined' && window.location.origin.startsWith('http')
+      ? window.location.origin
+      : 'https://desistas.vercel.app';
+  const query = orderNumber ? `?order=${encodeURIComponent(orderNumber)}` : '';
+  return `${origin}/deliver/${platform}${query}`;
 }

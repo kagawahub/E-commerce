@@ -14,7 +14,6 @@ import {
 import { DeliveryPlatformModal } from '@/components/shop/DeliveryPlatformModal';
 import { Badge, Button, Input } from '@/components/ui/Primitives';
 import {
-  buildDeliveryPlatformUrl,
   calculateShippingPesewas,
   getPaymentMethod,
   getShippingZone,
@@ -457,26 +456,19 @@ export function CheckoutPage() {
                 </p>
                 <div className="flex flex-wrap items-center gap-2 pt-1">
                   {SHOP_CONFIG.deliveryPlatforms.map((p) => (
-                    <a
+                    <button
                       key={p.id}
-                      href={buildDeliveryPlatformUrl(p.id)}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      onClick={() => setSelectedPlatform(p.id)}
-                      className="inline-flex items-center gap-1.5 rounded-full border border-[var(--color-border-strong)] bg-[var(--color-surface)] px-4 py-2 text-xs font-semibold text-[var(--color-ink)] transition-colors hover:border-[var(--color-primary)]"
+                      type="button"
+                      onClick={() => {
+                        setSelectedPlatform(p.id);
+                        setDeliveryModalOpen(true);
+                      }}
+                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[var(--color-border-strong)] bg-[var(--color-surface)] px-4 py-2 text-xs font-semibold text-[var(--color-ink)] transition-colors hover:border-[var(--color-primary)]"
                     >
-                      Open {p.name}
+                      {p.subtitle}
                       <ExternalLink className="h-3 w-3" />
-                    </a>
+                    </button>
                   ))}
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    onClick={() => setDeliveryModalOpen(true)}
-                  >
-                    Open Delivery Modal
-                  </Button>
                 </div>
               </div>
             )}

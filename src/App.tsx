@@ -12,6 +12,7 @@ import { AdminPage } from '@/pages/admin/Admin';
 import { CartPage } from '@/pages/Cart';
 import { CategoryPage } from '@/pages/Category';
 import { CheckoutPage } from '@/pages/Checkout';
+import { DeliverLaunchPage } from '@/pages/DeliverLaunch';
 import { HomePage } from '@/pages/Home';
 import { LegalPage } from '@/pages/Legal';
 import { NotFoundPage } from '@/pages/NotFound';
@@ -62,6 +63,7 @@ function AppShell() {
             <Route path="/product/:slug" element={<ProductPage />} />
             <Route path="/cart" element={<CartPage />} />
             <Route path="/checkout" element={<CheckoutPage />} />
+            <Route path="/deliver/:platform" element={<DeliverLaunchPage />} />
             <Route path="/pickup" element={<PickupConfirmPage />} />
             <Route path="/pickup/:orderNumber" element={<PickupConfirmPage />} />
             <Route path="/login" element={<AccountPage defaultMode="login" />} />

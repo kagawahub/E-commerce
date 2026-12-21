@@ -3,7 +3,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { buildDeliveryPlatformUrl, calculateShippingPesewas } from '@/config/shop';
+import {
+  buildDeliveryAppDeepLink,
+  buildDeliveryPlatformUrl,
+  buildDeliveryQrHandoffUrl,
+  calculateShippingPesewas,
+} from '@/config/shop';
 import { DEMO_PRODUCTS } from '@/data/demoCatalog';
 import { translateBadge } from '@/i18n/translations';
 import * as dataService from '@/lib/dataService';
@@ -16,6 +21,7 @@ import {
 import { formatMoney, formatUnitPrice, slugify } from '@/lib/utils';
 import { checkoutFormSchema, createProductSchema } from '@/lib/validators';
 import { CheckoutPage } from '@/pages/Checkout';
+import { DeliverLaunchPage } from '@/pages/DeliverLaunch';
 import { HomePage } from '@/pages/Home';
 import { selectCartCount, selectCartHasWine, selectCartSubtotal, useCartStore } from '@/store/cartStore';
 import { useLanguageStore } from '@/store/languageStore';
@@ -27,19 +33,23 @@ describe('De Sista’s currency & Ghana shipping config', () => {
     expect(formatUnitPrice(39000, 'per kg')).toBe('₵390.00 per kg');
   });
 
-  it('builds Greater Accra Uber, Bolt, and Yango links with Agblezaa Spintex pickup', () => {
+  it('builds native mobile app deep links, official Ghana delivery URLs, and QR handoff links', () => {
     expect(calculateShippingPesewas('greater-accra-delivery', 55000)).toBe(0);
     expect(calculateShippingPesewas('accra-pickup', 10000)).toBe(0);
 
-    const uberUrl = buildDeliveryPlatformUrl('uber');
-    expect(uberUrl).toContain('https://m.uber.com/go/product-selection');
-    expect(uberUrl).toContain('Agblezaa');
+    const uberApp = buildDeliveryAppDeepLink('uber');
+    expect(uberApp).toContain('uber://?');
+    expect(uberApp).toContain('Agblezaa');
+    expect(buildDeliveryAppDeepLink('bolt')).toBe('bolt://');
+    expect(buildDeliveryAppDeepLink('yango')).toBe('yango://');
 
-    const yangoUrl = buildDeliveryPlatformUrl('yango');
-    expect(yangoUrl).toBe('https://yango.com/en_gh/order/');
+    expect(buildDeliveryPlatformUrl('uber')).toBe('https://www.uber.com/gh/en/item-delivery/');
+    expect(buildDeliveryPlatformUrl('yango')).toBe('https://delivery.yango.com/gh-en/');
+    expect(buildDeliveryPlatformUrl('bolt')).toBe('https://bolt.eu/en-gh/cities/accra/');
 
-    const boltUrl = buildDeliveryPlatformUrl('bolt');
-    expect(boltUrl).toBe('https://bolt.eu/en-gh/rides/');
+    expect(buildDeliveryQrHandoffUrl('yango', 'DS-2026-TEST99')).toContain(
+      '/deliver/yango?order=DS-2026-TEST99',
+    );
   });
 });
 
@@ -256,5 +266,20 @@ describe('Paystack checkout callback verification', () => {
     expect(screen.getByText(/Payment Verified/i)).toBeInTheDocument();
     expect(spy).toHaveBeenCalledTimes(1);
     spy.mockRestore();
+  });
+
+  it('renders the /deliver/:platform mobile handoff page with native app link and mode instructions', () => {
+    render(
+      <MemoryRouter initialEntries={['/deliver/yango?order=DS-2026-TEST99']}>
+        <Routes>
+          <Route path="/deliver/:platform" element={<DeliverLaunchPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByRole('heading', { name: /Launch Yango Delivery/i })).toBeInTheDocument();
+    expect(screen.getByText(/Order DS-2026-TEST99/i)).toBeInTheDocument();
+    const appLink = screen.getByRole('link', { name: /Open Yango App Now/i });
+    expect(appLink).toHaveAttribute('href', 'yango://');
   });
 });
