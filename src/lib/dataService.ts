@@ -122,10 +122,18 @@ export interface CreateOrderInput {
   customerId: string | null;
 }
 
-export async function submitOrder(input: CreateOrderInput): Promise<Order> {
+export interface SubmitOrderResult {
+  order: Order;
+  paystackUrl: string | null;
+}
+
+export async function submitOrder(input: CreateOrderInput): Promise<SubmitOrderResult> {
   const { checkout, items, customerId } = input;
 
   if (isSupabaseConfigured && supabase) {
+    const callbackUrl =
+      typeof window !== 'undefined' ? `${window.location.origin}/checkout` : undefined;
+
     const { data, error } = await supabase.functions.invoke('create-order', {
       body: {
         guestName: checkout.guestName,
@@ -143,6 +151,7 @@ export async function submitOrder(input: CreateOrderInput): Promise<Order> {
         momoNumber: checkout.momoNumber,
         ageVerified18Plus: checkout.ageVerified18Plus,
         notes: checkout.notes,
+        callbackUrl,
         items: items.map((i) => ({ productId: i.product.id, quantity: i.quantity })),
       },
     });
@@ -155,8 +164,19 @@ export async function submitOrder(input: CreateOrderInput): Promise<Order> {
       );
     }
 
-    const created = (data as { order: Order }).order;
-    return created;
+    const payload = data as {
+      error?: string;
+      order: Order;
+      paystack?: { authorization_url?: string } | null;
+    };
+    if (payload.error) {
+      throw new Error(payload.error);
+    }
+
+    return {
+      order: payload.order,
+      paystackUrl: payload.paystack?.authorization_url ?? null,
+    };
   }
 
   // Built-in Demo Fallback: mirrors server calculation accurately in pesewas
@@ -227,7 +247,28 @@ export async function submitOrder(input: CreateOrderInput): Promise<Order> {
   });
   writeDemoProducts(updatedProducts);
 
-  return order;
+  return { order, paystackUrl: null };
+}
+
+export async function verifyPaystackPayment(reference: string): Promise<Order> {
+  if (!isSupabaseConfigured || !supabase) {
+    throw new Error('Live Supabase configuration is required to verify Paystack payments.');
+  }
+
+  const { data, error } = await supabase.functions.invoke('verify-payment', {
+    body: { reference },
+  });
+
+  if (error) {
+    throw new Error(error.message || 'Could not verify Paystack payment');
+  }
+
+  const payload = data as { error?: string; order?: Order };
+  if (payload.error || !payload.order) {
+    throw new Error(payload.error ?? 'Payment verification did not succeed');
+  }
+
+  return payload.order;
 }
 
 export async function confirmOrderPickup(

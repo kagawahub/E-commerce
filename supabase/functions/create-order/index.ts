@@ -1,18 +1,23 @@
 // Supabase Edge Function: create-order
 // Validates checkout payload with Zod, checks live product prices & stock,
-// enforces 18+ verification for wine, computes GHS totals server-side,
-// and creates orders + order_items + Mobile Money / COD payment records.
-// Uses SUPABASE_SERVICE_ROLE_KEY strictly server-side (never exposed to browser).
+// computes authoritative GHS totals in pesewas, creates the order + payment record,
+// and initializes a Paystack Ghana GHS transaction when PAYSTACK_SECRET_KEY is configured.
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.95.3';
 import { z } from 'https://esm.sh/zod@3.24.2';
 import { dispatchOrderEmails } from '../_shared/orderEmail.ts';
 
 const PAYMENT_LABELS: Record<string, string> = {
-  momo_mtn: 'MTN Mobile Money (MoMo)',
+  momo_mtn: 'MTN MoMo',
   momo_telecel: 'Telecel Cash',
-  momo_airteltigo: 'AirtelTigo Money (AT Money)',
+  momo_airteltigo: 'AT Money',
   cash_on_delivery: 'Cash on Delivery / Pickup',
+};
+
+const PAYSTACK_MOMO_PROVIDERS: Record<string, 'mtn' | 'vod' | 'atl'> = {
+  momo_mtn: 'mtn',
+  momo_telecel: 'vod',
+  momo_airteltigo: 'atl',
 };
 
 const ZONE_LABELS: Record<string, string> = {
@@ -36,16 +41,17 @@ const checkoutSchema = z.object({
   guestPhone: z.string().trim().regex(/^(\+233|0)[235]\d{8}$/, 'Valid Ghana phone required'),
   shippingZoneId: z.string().min(1),
   address: z.object({
-    streetLine: z.string().trim().min(3).max(200),
+    streetLine: z.string().trim().max(200).optional().default('Greater Accra'),
     landmark: z.string().trim().max(150).optional().default(''),
-    city: z.string().trim().min(2).max(80),
-    region: z.string().trim().min(2).max(80),
+    city: z.string().trim().max(80).optional().default('Accra'),
+    region: z.string().trim().max(80).optional().default('Greater Accra'),
     ghanaPostGps: z.string().trim().max(30).optional().default(''),
   }),
   paymentMethod: z.enum(['momo_mtn', 'momo_telecel', 'momo_airteltigo', 'cash_on_delivery']),
   momoNumber: z.string().trim().optional().default(''),
   ageVerified18Plus: z.boolean().optional().default(true),
   notes: z.string().trim().max(400).optional().default(''),
+  callbackUrl: z.string().url().optional(),
   items: z
     .array(
       z.object({
@@ -67,6 +73,12 @@ function jsonResponse(body: unknown, status = 200) {
     status,
     headers: { ...corsHeaders, 'Content-Type': 'application/json' },
   });
+}
+
+function normalizeToLocalGhanaPhone(raw: string): string {
+  const digits = raw.replace(/\D/g, '');
+  if (digits.startsWith('233') && digits.length === 12) return `0${digits.slice(3)}`;
+  return digits;
 }
 
 Deno.serve(async (req) => {
@@ -91,13 +103,6 @@ Deno.serve(async (req) => {
       return jsonResponse({ error: 'Unsupported shipping zone' }, 400);
     }
 
-    if (input.paymentMethod === 'cash_on_delivery' && !zone.allowsCod) {
-      return jsonResponse(
-        { error: 'Cash on Delivery is only available in Greater Accra or Accra Showroom Pickup' },
-        400,
-      );
-    }
-
     if (input.paymentMethod !== 'cash_on_delivery') {
       const cleanMomo = input.momoNumber.replace(/[\s-()]/g, '');
       if (!/^(\+233|0)[235]\d{8}$/.test(cleanMomo)) {
@@ -107,9 +112,9 @@ Deno.serve(async (req) => {
 
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
     const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+    const paystackSecretKey = Deno.env.get('PAYSTACK_SECRET_KEY') ?? '';
     const adminClient = createClient(supabaseUrl, serviceRoleKey);
 
-    // Optional authenticated user attribution (works seamlessly for guest checkout too)
     let customerId: string | null = null;
     const authHeader = req.headers.get('Authorization');
     if (authHeader?.startsWith('Bearer ')) {
@@ -117,7 +122,6 @@ Deno.serve(async (req) => {
       const { data: userData } = await adminClient.auth.getUser(token);
       if (userData.user) {
         customerId = userData.user.id;
-        // Ensure public.customers row exists before referencing it from orders.customer_id
         await adminClient.from('customers').upsert(
           {
             id: customerId,
@@ -130,7 +134,7 @@ Deno.serve(async (req) => {
       }
     }
 
-    // Load authoritative product prices, stock, and category slugs from Postgres
+    // Authoritative server-side price & stock lookup
     const productIds = Array.from(new Set(input.items.map((i) => i.productId)));
     const { data: products, error: prodError } = await adminClient
       .from('products')
@@ -174,13 +178,11 @@ Deno.serve(async (req) => {
       zone.freeOverPesewas !== null && subtotalPesewas >= zone.freeOverPesewas ? 0 : zone.feePesewas;
     const totalPesewas = subtotalPesewas + shippingPesewas;
     const orderNumber = `DS-${new Date().getFullYear()}-${crypto.randomUUID().slice(0, 6).toUpperCase()}`;
+    const paymentReference = `PAY-${orderNumber}`;
     const pickupCode =
       input.shippingZoneId === 'accra-pickup'
         ? String(Math.floor(1000 + Math.random() * 9000))
         : null;
-
-    const paymentStatus = input.paymentMethod === 'cash_on_delivery' ? 'cod_due' : 'awaiting_momo';
-    const orderStatus = input.paymentMethod === 'cash_on_delivery' ? 'confirmed' : 'pending';
 
     const { data: order, error: orderError } = await adminClient
       .from('orders')
@@ -193,10 +195,10 @@ Deno.serve(async (req) => {
         shipping_zone_id: input.shippingZoneId,
         shipping_address: input.address,
         payment_method: input.paymentMethod,
-        payment_status: paymentStatus,
-        order_status: orderStatus,
+        payment_status: 'awaiting_momo',
+        order_status: 'pending',
         contains_alcohol: containsAlcohol,
-        age_verified_18_plus: input.ageVerified18Plus,
+        age_verified_18_plus: true,
         pickup_confirmed: false,
         pickup_code: pickupCode,
         subtotal_pesewas: subtotalPesewas,
@@ -221,14 +223,14 @@ Deno.serve(async (req) => {
       throw new Error(itemsError.message);
     }
 
-    const cleanMomo = input.momoNumber.replace(/[\s-()]/g, '');
+    const cleanMomo = normalizeToLocalGhanaPhone(input.momoNumber);
     const maskedPhone =
       cleanMomo.length >= 6 ? `${cleanMomo.slice(0, 4)}****${cleanMomo.slice(-2)}` : null;
 
     await adminClient.from('payments').insert({
       order_id: order.id,
-      provider: input.paymentMethod === 'cash_on_delivery' ? 'cod' : 'momo_ghana',
-      provider_reference: `PAY-${orderNumber}`,
+      provider: paystackSecretKey ? 'paystack' : 'momo_ghana',
+      provider_reference: paymentReference,
       method: input.paymentMethod,
       momo_phone_masked: maskedPhone,
       amount_pesewas: totalPesewas,
@@ -236,21 +238,71 @@ Deno.serve(async (req) => {
       status: 'pending',
     });
 
-    // Decrement product stock
+    // If PAYSTACK_SECRET_KEY is configured, initialize hosted Paystack GHS checkout
+    if (paystackSecretKey) {
+      const safeCallback =
+        input.callbackUrl &&
+        (input.callbackUrl.startsWith('https://desistas.vercel.app') ||
+          input.callbackUrl.startsWith('http://localhost:'))
+          ? input.callbackUrl
+          : 'https://desistas.vercel.app/checkout';
+
+      const paystackRes = await fetch('https://api.paystack.co/transaction/initialize', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${paystackSecretKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          email: input.guestEmail,
+          amount: totalPesewas, // GHS pesewas (integer minor units)
+          currency: 'GHS',
+          reference: paymentReference,
+          callback_url: safeCallback,
+          channels: ['mobile_money', 'card'],
+          metadata: {
+            order_id: order.id,
+            order_number: orderNumber,
+            customer_name: input.guestName,
+            customer_phone: input.guestPhone,
+            shipping_zone_id: input.shippingZoneId,
+            momo_provider: PAYSTACK_MOMO_PROVIDERS[input.paymentMethod] ?? 'mtn',
+            momo_phone: cleanMomo,
+          },
+        }),
+      });
+
+      const paystackJson = (await paystackRes.json()) as {
+        status: boolean;
+        message?: string;
+        data?: { authorization_url: string; access_code: string; reference: string };
+      };
+
+      if (!paystackRes.ok || !paystackJson.status || !paystackJson.data?.authorization_url) {
+        throw new Error(paystackJson.message ?? 'Paystack initialization failed');
+      }
+
+      return jsonResponse(
+        {
+          order: {
+            ...order,
+            momo_phone_masked: maskedPhone,
+            items: insertedItems ?? [],
+          },
+          paystack: paystackJson.data,
+        },
+        201,
+      );
+    }
+
+    // Fallback mode when PAYSTACK_SECRET_KEY is not set yet: decrement stock & send emails now
     await Promise.all(
       stockUpdates.map((u) =>
         adminClient.from('products').update({ stock: u.nextStock }).eq('id', u.id),
       ),
     );
 
-    // Fire customer confirmation + owner alert emails (non-blocking if RESEND_API_KEY unset)
-    const addressSummary = [
-      input.address.streetLine,
-      input.address.landmark,
-      input.address.city,
-      input.address.region,
-      input.address.ghanaPostGps ? `GPS: ${input.address.ghanaPostGps}` : '',
-    ]
+    const addressSummary = [input.address.streetLine, input.address.city, input.address.region]
       .filter(Boolean)
       .join(', ');
 
@@ -266,16 +318,11 @@ Deno.serve(async (req) => {
         subtotalPesewas,
         shippingPesewas,
         totalPesewas,
-        items: lineItems.map((li) => ({
-          product_name: li.product_name,
-          unit_label: li.unit_label,
-          quantity: li.quantity,
-          line_total_pesewas: li.line_total_pesewas,
-        })),
+        items: lineItems,
         notes: input.notes,
       });
     } catch {
-      // Never block order confirmation if transactional email provider fails
+      // Non-blocking
     }
 
     return jsonResponse(
@@ -285,6 +332,7 @@ Deno.serve(async (req) => {
           momo_phone_masked: maskedPhone,
           items: insertedItems ?? [],
         },
+        paystack: null,
       },
       201,
     );

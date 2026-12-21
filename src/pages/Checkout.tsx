@@ -1,9 +1,10 @@
-import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
   Bike,
   CheckCircle2,
   ExternalLink,
+  Loader2,
   MapPin,
   MessageCircle,
   ShieldCheck,
@@ -23,7 +24,7 @@ import {
 import { useProducts } from '@/hooks/useCatalog';
 import { useDocumentMeta } from '@/hooks/useDocumentMeta';
 import { useI18n } from '@/i18n/useI18n';
-import { confirmOrderPickup, submitOrder } from '@/lib/dataService';
+import { confirmOrderPickup, submitOrder, verifyPaystackPayment } from '@/lib/dataService';
 import { buildWhatsAppUrl, cn, formatMoney } from '@/lib/utils';
 import { checkoutFormSchema } from '@/lib/validators';
 import { useAuthStore } from '@/store/authStore';
@@ -36,6 +37,7 @@ import type { Order, PaymentMethodId } from '@/types/database';
 
 export function CheckoutPage() {
   const { t } = useI18n();
+  const [searchParams, setSearchParams] = useSearchParams();
   useDocumentMeta({ title: 'Checkout — Pay & Choose Delivery or Pickup' });
 
   const items = useCartStore((s) => s.items);
@@ -70,7 +72,45 @@ export function CheckoutPage() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [verifyingPaystack, setVerifyingPaystack] = useState(false);
   const [confirmedOrder, setConfirmedOrder] = useState<Order | null>(null);
+
+  // Handle Paystack redirect callback (?reference=PAY-DS-...)
+  useEffect(() => {
+    const ref = searchParams.get('reference') || searchParams.get('trxref');
+    if (!ref || confirmedOrder) return;
+
+    let cancelled = false;
+    setVerifyingPaystack(true);
+    setSubmitError(null);
+
+    void verifyPaystackPayment(ref)
+      .then((verifiedOrder) => {
+        if (cancelled) return;
+        setConfirmedOrder(verifiedOrder);
+        clearCart();
+        setSearchParams({}, { replace: true });
+        if (verifiedOrder.shipping_zone_id === 'greater-accra-delivery') {
+          setDeliveryModalOpen(true);
+        }
+      })
+      .catch((err: unknown) => {
+        if (cancelled) return;
+        setSubmitError(
+          err instanceof Error
+            ? err.message
+            : 'Payment verification did not complete. Your basket is still saved—please try again.',
+        );
+        setSearchParams({}, { replace: true });
+      })
+      .finally(() => {
+        if (!cancelled) setVerifyingPaystack(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [searchParams, confirmedOrder, clearCart, setSearchParams]);
 
   const selectedZone = getShippingZone(shippingZoneId);
   const shippingPesewas = calculateShippingPesewas(shippingZoneId, subtotal);
@@ -177,16 +217,21 @@ export function CheckoutPage() {
         };
       });
 
-      const created = await submitOrder({
+      const { order: created, paystackUrl } = await submitOrder({
         checkout: parsed.data,
         items: orderItems,
         customerId: user?.id ?? null,
       });
 
+      // Live Paystack: redirect buyer to Paystack's hosted GHS Mobile Money / Card page
+      if (paystackUrl) {
+        window.location.assign(paystackUrl);
+        return;
+      }
+
+      // Fallback when PAYSTACK_SECRET_KEY is not yet configured
       setConfirmedOrder(created);
       clearCart();
-
-      // Buyer has paid first — now open the Uber / Bolt / Yango delivery selector if Delivery was chosen
       if (shippingZoneId === 'greater-accra-delivery') {
         setDeliveryModalOpen(true);
       }
@@ -216,6 +261,24 @@ export function CheckoutPage() {
     } finally {
       setConfirmingPickup(false);
     }
+  }
+
+  // Paystack return verification loading state
+  if (verifyingPaystack) {
+    return (
+      <div className="mx-auto flex min-h-[55vh] max-w-md flex-col items-center justify-center px-4 text-center">
+        <div className="flex h-14 w-14 items-center justify-center rounded-full bg-[var(--color-primary-soft)] text-[var(--color-primary)]">
+          <Loader2 className="h-7 w-7 animate-spin" aria-hidden="true" />
+        </div>
+        <h1 className="mt-5 font-serif-editorial text-2xl font-semibold text-[var(--color-ink)]">
+          Verifying your Paystack payment…
+        </h1>
+        <p className="mt-2 text-sm text-[var(--color-muted)]">
+          Hold on for a second while we confirm your GHS payment and unlock your delivery or pickup
+          details.
+        </p>
+      </div>
+    );
   }
 
   // Post-payment Confirmation + Delivery App / Pickup Handover view
@@ -256,19 +319,36 @@ export function CheckoutPage() {
           <div className="mt-5 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-bg)] p-4">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-semibold uppercase tracking-wider text-[var(--color-primary)]">
-                {methodInfo.label}
+                {methodInfo.label} · Paystack
               </span>
-              <Badge tone="accent">MoMo Prompt Queued</Badge>
+              <Badge tone={confirmedOrder.payment_status === 'paid' ? 'success' : 'accent'}>
+                {confirmedOrder.payment_status === 'paid' ? 'Payment Verified ✓' : 'MoMo Prompt Queued'}
+              </Badge>
             </div>
             <p className="mt-2 text-xs leading-relaxed text-[var(--color-muted)]">
-              Approve the Mobile Money prompt for{' '}
-              <strong className="text-[var(--color-ink)]">
-                {formatMoney(confirmedOrder.total_pesewas)}
-              </strong>{' '}
-              on <strong>{confirmedOrder.momo_phone_masked ?? 'your handset'}</strong>, then
-              {isPickupOrder
-                ? ' confirm pickup below when collecting at Agblezaa, Spintex.'
-                : ' proceed to Uber, Bolt, or Yango below to book your rider.'}
+              {confirmedOrder.payment_status === 'paid' ? (
+                <>
+                  Your payment of{' '}
+                  <strong className="text-[var(--color-ink)]">
+                    {formatMoney(confirmedOrder.total_pesewas)}
+                  </strong>{' '}
+                  has been verified via Paystack.{' '}
+                  {isPickupOrder
+                    ? 'Confirm pickup below when collecting at Agblezaa, Spintex.'
+                    : 'Proceed to Uber, Bolt, or Yango below to dispatch your rider.'}
+                </>
+              ) : (
+                <>
+                  Approve the Mobile Money prompt for{' '}
+                  <strong className="text-[var(--color-ink)]">
+                    {formatMoney(confirmedOrder.total_pesewas)}
+                  </strong>{' '}
+                  on <strong>{confirmedOrder.momo_phone_masked ?? 'your handset'}</strong>, then
+                  {isPickupOrder
+                    ? ' confirm pickup below when collecting at Agblezaa, Spintex.'
+                    : ' proceed to Uber, Bolt, or Yango below to book your rider.'}
+                </>
+              )}
             </p>
           </div>
 
@@ -822,7 +902,7 @@ export function CheckoutPage() {
 
             <p className="mt-3 flex items-center justify-center gap-1.5 text-xs text-[var(--color-muted)]">
               <ShieldCheck className="h-3.5 w-3.5 text-[var(--color-primary)]" />
-              Server-validated pricing &amp; order security
+              Secured by Paystack · MTN MoMo, Telecel Cash &amp; AT Money
             </p>
           </div>
         </aside>

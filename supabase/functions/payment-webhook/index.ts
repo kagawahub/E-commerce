@@ -1,8 +1,9 @@
 // Supabase Edge Function: payment-webhook
-// Receives signed Mobile Money / Paystack / Hubtel payment webhooks and marks
-// orders paid strictly server-side using SUPABASE_SERVICE_ROLE_KEY.
+// Receives Paystack webhooks signed with HMAC-SHA512 (`x-paystack-signature`)
+// using PAYSTACK_SECRET_KEY and idempotently marks orders paid server-side.
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.95.3';
+import { settlePaidOrder } from '../_shared/paystackSettle.ts';
 
 async function verifySignature(payload: string, signature: string | null, secret: string): Promise<boolean> {
   if (!signature || !secret) return false;
@@ -27,8 +28,9 @@ Deno.serve(async (req) => {
   }
 
   const rawBody = await req.text();
-  const signature = req.headers.get('x-payment-signature') ?? req.headers.get('x-paystack-signature');
-  const secret = Deno.env.get('PAYMENT_WEBHOOK_SECRET') ?? '';
+  const signature = req.headers.get('x-paystack-signature') ?? req.headers.get('x-payment-signature');
+  const secret =
+    Deno.env.get('PAYSTACK_SECRET_KEY') || Deno.env.get('PAYMENT_WEBHOOK_SECRET') || '';
 
   const isValid = await verifySignature(rawBody, signature, secret);
   if (!isValid) {
@@ -40,7 +42,7 @@ Deno.serve(async (req) => {
 
   const event = JSON.parse(rawBody) as {
     event: string;
-    data?: { reference?: string; status?: string };
+    data?: { reference?: string; status?: string; amount?: number; currency?: string };
   };
 
   const reference = event.data?.reference;
@@ -56,22 +58,30 @@ Deno.serve(async (req) => {
     Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
   );
 
-  const isSuccess = event.event === 'charge.success' || event.data?.status === 'success';
-  const { data: payment } = await adminClient
-    .from('payments')
-    .update({ status: isSuccess ? 'succeeded' : 'failed' })
-    .eq('provider_reference', reference)
-    .select('order_id')
-    .single();
+  if (event.event === 'charge.success' && event.data?.status === 'success') {
+    const { data: payment } = await adminClient
+      .from('payments')
+      .select('amount_pesewas')
+      .eq('provider_reference', reference)
+      .maybeSingle();
 
-  if (payment?.order_id) {
-    await adminClient
-      .from('orders')
-      .update({
-        payment_status: isSuccess ? 'paid' : 'failed',
-        order_status: isSuccess ? 'confirmed' : 'pending',
-      })
-      .eq('id', payment.order_id);
+    if (payment && event.data.currency === 'GHS' && event.data.amount === payment.amount_pesewas) {
+      await settlePaidOrder(adminClient, reference, event.data as Record<string, unknown>);
+    }
+  } else if (event.event === 'charge.failed') {
+    const { data: payment } = await adminClient
+      .from('payments')
+      .update({ status: 'failed' })
+      .eq('provider_reference', reference)
+      .select('order_id')
+      .maybeSingle();
+
+    if (payment?.order_id) {
+      await adminClient
+        .from('orders')
+        .update({ payment_status: 'failed' })
+        .eq('id', payment.order_id);
+    }
   }
 
   return new Response(JSON.stringify({ received: true }), {

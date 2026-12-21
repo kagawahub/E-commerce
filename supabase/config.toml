@@ -29,6 +29,9 @@ jwt_expiry = 3600
 [functions.create-order]
 verify_jwt = false
 
+[functions.verify-payment]
+verify_jwt = false
+
 [functions.confirm-pickup]
 verify_jwt = false
 
