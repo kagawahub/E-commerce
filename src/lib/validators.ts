@@ -37,9 +37,9 @@ export const checkoutFormSchema = z
       .optional()
       .default('')
       .transform((v) => normalizeGhanaPhone(v)),
-    ageVerified18Plus: z.boolean(),
+    ageVerified18Plus: z.boolean().optional().default(true),
     notes: z.string().trim().max(400).optional().default(''),
-    containsAlcohol: z.boolean(),
+    containsAlcohol: z.boolean().optional().default(false),
   })
   .superRefine((data, ctx) => {
     const zone = getShippingZone(data.shippingZoneId);
@@ -58,24 +58,7 @@ export const checkoutFormSchema = z
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ['paymentMethod'],
-        message: 'Cash on Delivery is available only in Greater Accra or Accra Showroom Pickup',
-      });
-    }
-
-    if (data.containsAlcohol && !data.ageVerified18Plus) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ['ageVerified18Plus'],
-        message: 'You must confirm you are 18+ to purchase German wine',
-      });
-    }
-
-    if (data.containsAlcohol && !zone.allowsAlcohol) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ['shippingZoneId'],
-        message:
-          'Wine delivery is currently available for Greater Accra, Kumasi, Takoradi/Cape Coast, and Accra Pickup',
+        message: 'Cash on Delivery is available only in Greater Accra or Spintex Showroom Pickup',
       });
     }
   });

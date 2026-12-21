@@ -49,7 +49,7 @@ export function Footer() {
               </li>
               <li>
                 <Link to="/category/wine" className="hover:text-[var(--color-primary)]">
-                  {t.categories.wine.name} (18+)
+                  {t.categories.wine.name}
                 </Link>
               </li>
               <li>
@@ -135,7 +135,6 @@ export function Footer() {
           <p>
             © {new Date().getFullYear()} {SHOP_CONFIG.brandName}. {t.footer.copyright}
           </p>
-          <p>{t.product.alcoholNotice}</p>
         </div>
       </div>
     </footer>

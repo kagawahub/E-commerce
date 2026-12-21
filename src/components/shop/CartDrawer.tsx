@@ -1,13 +1,12 @@
 import * as Dialog from '@radix-ui/react-dialog';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Minus, Plus, ShoppingBag, Trash2, Wine, X } from 'lucide-react';
+import { ArrowRight, Minus, Plus, ShoppingBag, Trash2, X } from 'lucide-react';
 import { Button } from '@/components/ui/Primitives';
 import { SHOP_CONFIG } from '@/config/shop';
 import { useI18n } from '@/i18n/useI18n';
 import { formatMoney } from '@/lib/utils';
 import {
   selectCartCount,
-  selectCartHasWine,
   selectCartSubtotal,
   useCartStore,
 } from '@/store/cartStore';
@@ -22,7 +21,6 @@ export function CartDrawer() {
 
   const subtotal = selectCartSubtotal(items);
   const count = selectCartCount(items);
-  const hasWine = selectCartHasWine(items);
 
   const freeThreshold = SHOP_CONFIG.freeDeliveryHeroThresholdPesewas;
   const remainingForFree = Math.max(0, freeThreshold - subtotal);
@@ -206,13 +204,6 @@ export function CartDrawer() {
                   </li>
                 ))}
               </ul>
-            )}
-
-            {hasWine && (
-              <div className="mt-4 flex items-start gap-2.5 rounded-[var(--radius-md)] border border-[#E7C6CE] bg-[var(--color-wine-soft)] p-3 text-xs text-[var(--color-wine)]">
-                <Wine className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>{t.cart.wineReminder}</span>
-              </div>
             )}
           </div>
 

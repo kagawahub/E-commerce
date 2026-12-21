@@ -9,7 +9,7 @@ const LEGAL_TITLES: Record<LegalSlug, string> = {
   imprint: 'Imprint & Business Information',
   privacy: 'Privacy Policy',
   terms: 'Terms & Conditions',
-  'shipping-returns': 'Ghana Delivery, Alcohol Policy & Returns',
+  'shipping-returns': 'Ghana Delivery & Returns',
 };
 
 export function LegalPage() {
@@ -94,14 +94,8 @@ export function LegalPage() {
               <p className="mt-2">
                 All prices are listed in Ghana Cedis (GHS ₵) and include applicable VAT. Accepted
                 payment methods are MTN Mobile Money, Telecel Cash, AirtelTigo Money, and Cash on
-                Delivery (in eligible Greater Accra zones and Accra Showroom Pickup).
+                Delivery (in eligible Greater Accra zones and Spintex Showroom Pickup).
               </p>
-            </section>
-            <section>
-              <h2 className="font-serif-editorial text-xl font-semibold text-[var(--color-ink)]">
-                Alcohol Age Requirement (18+)
-              </h2>
-              <p className="mt-2">{SHOP_CONFIG.compliance.alcoholNotice}</p>
             </section>
           </>
         )}
@@ -133,12 +127,6 @@ export function LegalPage() {
                   </div>
                 ))}
               </div>
-            </section>
-            <section>
-              <h2 className="font-serif-editorial text-xl font-semibold text-[var(--color-ink)]">
-                Alcohol Delivery Rules (18+)
-              </h2>
-              <p className="mt-2">{SHOP_CONFIG.compliance.alcoholNotice}</p>
             </section>
             <section>
               <h2 className="font-serif-editorial text-xl font-semibold text-[var(--color-ink)]">

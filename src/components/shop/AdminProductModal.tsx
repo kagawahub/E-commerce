@@ -285,7 +285,7 @@ export function AdminProductModal({
                 {(
                   [
                     { slug: 'food', label: 'Food & Pantry' },
-                    { slug: 'wine', label: 'German Wine (18+)' },
+                    { slug: 'wine', label: 'German Wine' },
                     { slug: 'laundry', label: 'Laundry' },
                     { slug: 'body-essentials', label: 'Body Essentials' },
                   ] as const

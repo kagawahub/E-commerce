@@ -1,14 +1,10 @@
 import { Link } from 'react-router-dom';
-import { ArrowRight, Minus, Plus, ShoppingBag, Trash2, Wine } from 'lucide-react';
+import { ArrowRight, Minus, Plus, ShoppingBag, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/Primitives';
 import { SHOP_CONFIG } from '@/config/shop';
 import { useDocumentMeta } from '@/hooks/useDocumentMeta';
 import { formatMoney } from '@/lib/utils';
-import {
-  selectCartHasWine,
-  selectCartSubtotal,
-  useCartStore,
-} from '@/store/cartStore';
+import { selectCartSubtotal, useCartStore } from '@/store/cartStore';
 
 export function CartPage() {
   useDocumentMeta({ title: 'Your Basket' });
@@ -19,7 +15,6 @@ export function CartPage() {
   const clearCart = useCartStore((s) => s.clearCart);
 
   const subtotal = selectCartSubtotal(items);
-  const hasWine = selectCartHasWine(items);
   const freeOver = SHOP_CONFIG.freeDeliveryHeroThresholdPesewas;
   const remaining = Math.max(0, freeOver - subtotal);
 
@@ -146,13 +141,6 @@ export function CartPage() {
               </span>
             )}
           </div>
-
-          {hasWine && (
-            <div className="mt-3 flex items-start gap-2 rounded-[var(--radius-md)] border border-[#E7C6CE] bg-[var(--color-wine-soft)] p-3 text-xs text-[var(--color-wine)]">
-              <Wine className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>18+ age confirmation required at checkout for wine items.</span>
-            </div>
-          )}
 
           <dl className="mt-5 space-y-2.5 border-t border-[var(--color-border)] pt-4 text-sm">
             <div className="flex justify-between">

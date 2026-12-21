@@ -30,7 +30,7 @@ const SHIPPING_ZONES: Record<
   'greater-accra': { feePesewas: 3500, freeOverPesewas: 60000, allowsAlcohol: true, allowsCod: true },
   'ashanti-kumasi': { feePesewas: 6500, freeOverPesewas: 90000, allowsAlcohol: true, allowsCod: false },
   'central-western': { feePesewas: 6500, freeOverPesewas: null, allowsAlcohol: true, allowsCod: false },
-  'nationwide-other': { feePesewas: 8500, freeOverPesewas: null, allowsAlcohol: false, allowsCod: false },
+  'nationwide-other': { feePesewas: 8500, freeOverPesewas: null, allowsAlcohol: true, allowsCod: false },
   'accra-pickup': { feePesewas: 0, freeOverPesewas: 0, allowsAlcohol: true, allowsCod: true },
 };
 
@@ -48,7 +48,7 @@ const checkoutSchema = z.object({
   }),
   paymentMethod: z.enum(['momo_mtn', 'momo_telecel', 'momo_airteltigo', 'cash_on_delivery']),
   momoNumber: z.string().trim().optional().default(''),
-  ageVerified18Plus: z.boolean(),
+  ageVerified18Plus: z.boolean().optional().default(true),
   notes: z.string().trim().max(400).optional().default(''),
   items: z
     .array(
@@ -173,17 +173,6 @@ Deno.serve(async (req) => {
         line_total_pesewas: lineTotal,
       };
     });
-
-    if (containsAlcohol && !input.ageVerified18Plus) {
-      return jsonResponse({ error: '18+ age verification is required for wine orders' }, 400);
-    }
-
-    if (containsAlcohol && !zone.allowsAlcohol) {
-      return jsonResponse(
-        { error: 'Alcohol delivery is currently restricted for the selected region' },
-        400,
-      );
-    }
 
     const shippingPesewas =
       zone.freeOverPesewas !== null && subtotalPesewas >= zone.freeOverPesewas ? 0 : zone.feePesewas;

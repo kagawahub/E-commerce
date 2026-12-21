@@ -298,7 +298,6 @@ export function HomePage() {
                     <ArrowRight className="h-4 w-4" aria-hidden="true" />
                   </Button>
                 </Link>
-                <span className="text-xs text-[var(--color-wine)]">{t.home.wineAgeNote}</span>
               </div>
             </div>
             <div className="h-full lg:col-span-5">

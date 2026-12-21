@@ -10,7 +10,6 @@ import {
   ShieldCheck,
   ShoppingBag,
   Truck,
-  Wine,
 } from 'lucide-react';
 import { ProductCard } from '@/components/shop/ProductCard';
 import { Badge, Button, Skeleton } from '@/components/ui/Primitives';
@@ -160,22 +159,22 @@ export function ProductPage() {
             <span className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--color-primary)]">
               {product.brand}
             </span>
-            {product.tags.map((tag) => (
-              <Badge
-                key={tag}
-                tone={
-                  tag === 'Neu' || tag === 'New'
-                    ? 'primary'
-                    : tag === 'Bestseller'
-                      ? 'accent'
-                      : tag === '18+'
-                        ? 'wine'
+            {product.tags
+              .filter((tag) => tag !== '18+')
+              .map((tag) => (
+                <Badge
+                  key={tag}
+                  tone={
+                    tag === 'Neu' || tag === 'New'
+                      ? 'primary'
+                      : tag === 'Bestseller'
+                        ? 'accent'
                         : 'neutral'
-                }
-              >
-                {translateBadge(tag, locale)}
-              </Badge>
-            ))}
+                  }
+                >
+                  {translateBadge(tag, locale)}
+                </Badge>
+              ))}
           </div>
 
           <h1 className="mt-3 font-serif-editorial text-3xl font-semibold leading-tight text-[var(--color-ink)] sm:text-4xl">
@@ -266,17 +265,6 @@ export function ProductPage() {
               </a>
             </div>
           </div>
-
-          {/* Wine 18+ Mandatory Notice */}
-          {isWine && (
-            <div className="mt-5 flex items-start gap-2.5 rounded-[var(--radius-md)] border border-[#E7C6CE] bg-[var(--color-wine-soft)] p-4 text-xs leading-relaxed text-[var(--color-wine)]">
-              <Wine className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-              <div>
-                <p className="font-semibold">{t.product.ageRestrictionTitle}</p>
-                <p className="mt-0.5">{t.product.alcoholNotice}</p>
-              </div>
-            </div>
-          )}
 
           {/* Description */}
           <div className="mt-6">

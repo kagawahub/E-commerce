@@ -6,7 +6,6 @@ import {
   MapPin,
   ShieldCheck,
   Smartphone,
-  Wine,
 } from 'lucide-react';
 import { Badge, Button, Input } from '@/components/ui/Primitives';
 import {
@@ -52,7 +51,6 @@ export function CheckoutPage() {
   const [ghanaPostGps, setGhanaPostGps] = useState('');
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethodId>('momo_mtn');
   const [momoNumber, setMomoNumber] = useState(user?.phone ?? '');
-  const [ageVerified18Plus, setAgeVerified18Plus] = useState(false);
   const [notes, setNotes] = useState('');
 
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -105,7 +103,7 @@ export function CheckoutPage() {
       ghanaPostGps,
       paymentMethod,
       momoNumber,
-      ageVerified18Plus,
+      ageVerified18Plus: true,
       notes,
       containsAlcohol: hasWine,
     });
@@ -386,7 +384,6 @@ export function CheckoutPage() {
 
             <div className="mt-4 space-y-2.5">
               {SHOP_CONFIG.shippingZones.map((zone) => {
-                const blockedForWine = hasWine && !zone.allowsAlcohol;
                 const fee = calculateShippingPesewas(zone.id, subtotal);
                 return (
                   <label
@@ -396,7 +393,6 @@ export function CheckoutPage() {
                       shippingZoneId === zone.id
                         ? 'border-[var(--color-primary)] bg-[var(--color-primary-soft)]/50'
                         : 'border-[var(--color-border)] hover:border-[var(--color-border-strong)]',
-                      blockedForWine && 'opacity-60',
                     )}
                   >
                     <div className="flex items-start gap-3">
@@ -414,11 +410,6 @@ export function CheckoutPage() {
                           {zone.eta}
                           {zone.allowsCod ? ' · Cash on Delivery available' : ' · MoMo prepaid only'}
                         </p>
-                        {blockedForWine && (
-                          <p className="mt-1 text-xs font-medium text-[var(--color-wine)]">
-                            Wine delivery unavailable in this zone
-                          </p>
-                        )}
                       </div>
                     </div>
                     <span className="shrink-0 text-sm font-semibold text-[var(--color-ink)]">
@@ -598,37 +589,6 @@ export function CheckoutPage() {
               />
             </div>
           </section>
-
-          {/* Mandatory 18+ Alcohol Confirmation */}
-          {hasWine && (
-            <section className="rounded-[var(--radius-xl)] border border-[#E7C6CE] bg-[var(--color-wine-soft)] p-5">
-              <div className="flex items-start gap-3">
-                <Wine className="mt-0.5 h-5 w-5 shrink-0 text-[var(--color-wine)]" />
-                <div>
-                  <h2 className="font-serif-editorial text-lg font-semibold text-[var(--color-wine)]">
-                    {t.checkout.ageTitle}
-                  </h2>
-                  <p className="mt-1 text-xs leading-relaxed text-[var(--color-wine)]/90">
-                    {t.product.alcoholNotice}
-                  </p>
-                  <label className="mt-3 flex cursor-pointer items-start gap-2.5 text-sm font-medium text-[var(--color-ink)]">
-                    <input
-                      type="checkbox"
-                      checked={ageVerified18Plus}
-                      onChange={(e) => setAgeVerified18Plus(e.target.checked)}
-                      className="mt-1 h-4 w-4 accent-[var(--color-wine)]"
-                    />
-                    <span>{t.checkout.ageCheckbox}</span>
-                  </label>
-                  {errors.ageVerified18Plus && (
-                    <p className="mt-1.5 text-xs font-medium text-[var(--color-danger)]">
-                      {errors.ageVerified18Plus}
-                    </p>
-                  )}
-                </div>
-              </div>
-            </section>
-          )}
         </div>
 
         {/* Right: Sticky Summary */}

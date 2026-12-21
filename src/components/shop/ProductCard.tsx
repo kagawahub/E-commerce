@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Check, Plus, Wine } from 'lucide-react';
+import { Check, Plus } from 'lucide-react';
 import { Badge, Button, Skeleton } from '@/components/ui/Primitives';
 import { translateBadge } from '@/i18n/translations';
 import { useI18n } from '@/i18n/useI18n';
@@ -53,12 +53,6 @@ export const ProductCard = React.memo(function ProductCard({ product }: { produc
         <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
           {isNew && <Badge tone="primary">{translateBadge('New', locale)}</Badge>}
           {isBestseller && <Badge tone="accent">{translateBadge('Bestseller', locale)}</Badge>}
-          {isWine && (
-            <Badge tone="wine">
-              <Wine className="h-3 w-3" aria-hidden="true" />
-              18+
-            </Badge>
-          )}
         </div>
 
         {outOfStock && (

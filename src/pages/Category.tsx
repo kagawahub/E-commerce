@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
-import { Filter, RotateCcw, Search, SlidersHorizontal, Wine } from 'lucide-react';
+import { Filter, RotateCcw, Search, SlidersHorizontal } from 'lucide-react';
 import { ProductCard, ProductCardSkeleton } from '@/components/shop/ProductCard';
 import { Badge, Button, Input } from '@/components/ui/Primitives';
 import { useCategories, useProducts } from '@/hooks/useCatalog';
@@ -205,14 +205,6 @@ export function CategoryPage() {
             ))}
           </div>
         </div>
-
-        {/* Wine 18+ compliance banner */}
-        {slug === 'wine' && (
-          <div className="mt-6 flex items-start gap-2.5 rounded-[var(--radius-md)] border border-[#E7C6CE] bg-white/80 px-4 py-3 text-xs text-[var(--color-wine)]">
-            <Wine className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>{t.product.alcoholNotice}</span>
-          </div>
-        )}
       </div>
 
       {/* Controls row */}

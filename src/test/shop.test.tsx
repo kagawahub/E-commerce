@@ -49,18 +49,13 @@ describe('Ghana Checkout Zod Validator (MoMo, Cash & 18+ Wine Rules)', () => {
     containsAlcohol: true,
   };
 
-  it('accepts valid MTN MoMo checkout with 18+ confirmation', () => {
-    const res = checkoutFormSchema.safeParse(validBase);
-    expect(res.success).toBe(true);
-  });
-
-  it('blocks wine orders without 18+ age verification', () => {
+  it('accepts valid MTN MoMo checkout across Ghana zones including wine', () => {
     const res = checkoutFormSchema.safeParse({
       ...validBase,
-      containsAlcohol: true,
+      shippingZoneId: 'nationwide-other',
       ageVerified18Plus: false,
     });
-    expect(res.success).toBe(false);
+    expect(res.success).toBe(true);
   });
 
   it('blocks Cash on Delivery outside Greater Accra / Pickup', () => {

@@ -17,7 +17,7 @@ values
     'wine',
     'German Wine',
     'Riesling, Pinot Noir & Sparkling',
-    'Estate-bottled Mosel Rieslings, elegant Pfalz Spätburgunder, crisp Franconian Silvaner, and traditional-method Sekt. 18+ only.',
+    'Estate-bottled Mosel Rieslings, elegant Pfalz Pinot Noir, crisp Franconian Silvaner, and traditional-method sparkling wines.',
     'wine',
     '/images/cat-wine.jpg',
     2
@@ -119,7 +119,7 @@ values
     38500, 'GHS', '750 ml', 51333, 'per L',
     18,
     array['/images/prod-riesling.jpg', '/images/cat-wine.jpg'],
-    array['Bestseller', 'Mosel', '18+'],
+    array['Bestseller', 'Mosel'],
     '{"kind":"wine","vintage":2023,"grape":"Riesling","region":"Mosel","abv":"8.5% vol.","volumeMl":750,"sweetness":"halbtrocken","tastingNotes":["White peach","Green apple","Wet slate minerality"],"pairings":["Spicy grilled tilapia","Light poultry","Fresh salads"],"allergens":["Contains sulfites"]}'::jsonb,
     true, true
   ),
@@ -133,7 +133,7 @@ values
     36000, 'GHS', '750 ml', 48000, 'per L',
     14,
     array['/images/prod-pinot.jpg', '/images/cat-wine.jpg'],
-    array['New', 'Pfalz', '18+'],
+    array['New', 'Pfalz'],
     '{"kind":"wine","vintage":2022,"grape":"Spätburgunder","region":"Pfalz","abv":"13.0% vol.","volumeMl":750,"sweetness":"trocken","tastingNotes":["Dark cherry","Forest floor","Subtle clove"],"pairings":["Roasted lamb","Chargrilled meats","Aged cheeses"],"allergens":["Contains sulfites"]}'::jsonb,
     true, true
   ),
@@ -147,7 +147,7 @@ values
     41000, 'GHS', '750 ml', 54667, 'per L',
     11,
     array['/images/cat-wine.jpg', '/images/prod-riesling.jpg'],
-    array['Franken', '18+'],
+    array['Franken'],
     '{"kind":"wine","vintage":2023,"grape":"Silvaner","region":"Franken","abv":"12.5% vol.","volumeMl":750,"sweetness":"trocken","tastingNotes":["Crisp pear","Wild herbs","Limestone finish"],"pairings":["Grilled seafood","Vegetable dishes","Soft cheeses"],"allergens":["Contains sulfites"]}'::jsonb,
     true, false
   ),
@@ -161,7 +161,7 @@ values
     29500, 'GHS', '750 ml', 39333, 'per L',
     22,
     array['/images/prod-riesling.jpg', '/images/cat-wine.jpg'],
-    array['Bestseller', 'Saale-Unstrut', '18+'],
+    array['Bestseller', 'Saale-Unstrut'],
     '{"kind":"wine","vintage":2023,"grape":"Riesling","region":"Saale-Unstrut","abv":"12.0% vol.","volumeMl":750,"sweetness":"trocken","tastingNotes":["Citrus zest","Green pear","Toasted brioche"],"pairings":["Aperitif","Canapés","Fruit tarts"],"allergens":["Contains sulfites"]}'::jsonb,
     true, false
   ),

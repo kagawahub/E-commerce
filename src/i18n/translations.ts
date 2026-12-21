@@ -39,7 +39,7 @@ export const TRANSLATIONS = {
         name: 'German Wine',
         subtitle: 'Riesling, Pinot Noir & Sparkling',
         description:
-          'Estate-bottled Mosel Rieslings, silky Pfalz Pinot Noir, dry Franconian Silvaner, and traditional-method sparkling wines. Sold strictly to 18+.',
+          'Estate-bottled Mosel Rieslings, silky Pfalz Pinot Noir, dry Franconian Silvaner, and traditional-method sparkling wines.',
       },
       laundry: {
         name: 'Laundry & Home',
@@ -60,7 +60,7 @@ export const TRANSLATIONS = {
       heroSubtitle:
         'From crusty wholegrain rye bread and Mosel estate Rieslings to trusted German laundry care and botanical body essentials—imported directly and delivered to your door in Ghana.',
       heroCta: 'Shop All Goods',
-      heroWineLink: 'Explore German Wine Cellar (18+)',
+      heroWineLink: 'Explore German Wine Cellar',
       trustAccra: 'Same-day Accra delivery',
       trustPayments: 'MTN MoMo, Telecel & Cash',
       trustAuthentic: '100% authentic German stock',
@@ -74,7 +74,7 @@ export const TRANSLATIONS = {
       featuredHeading: 'Bestsellers & New Arrivals',
       tabFeatured: 'Featured',
       exploreAll: 'Explore All German Goods',
-      wineBadge: 'German Wine Cellar · 18+ Only',
+      wineBadge: 'German Wine Cellar',
       wineHeading: 'Mosel slate Riesling & Pfalz Pinot Noir—chilled for Accra evenings.',
       wineBody:
         'Every bottle is selected from respected German wine estates—balanced, vibrant, and stored carefully for warm climates. Filter by grape, region, or sweetness from crisp dry to delicate off-dry.',
@@ -265,7 +265,7 @@ export const TRANSLATIONS = {
       imprint: 'Imprint / Business Details',
       privacy: 'Privacy Policy',
       terms: 'Terms & Conditions',
-      shippingAlcohol: 'Shipping & Alcohol Policy (18+)',
+      shippingAlcohol: 'Shipping & Returns',
       browseAll: 'Browse All Goods',
       copyright: 'All prices in Ghana Cedis (GHS ₵), incl. VAT.',
     },
@@ -313,7 +313,7 @@ export const TRANSLATIONS = {
         name: 'Deutscher Wein',
         subtitle: 'Riesling, Spätburgunder & Sekt',
         description:
-          'Gutsabgefüllte Mosel-Rieslinge, eleganter Pfälzer Spätburgunder, trockener Franken-Silvaner und traditioneller Sekt. Verkauf erst ab 18 Jahren.',
+          'Gutsabgefüllte Mosel-Rieslinge, eleganter Pfälzer Spätburgunder, trockener Franken-Silvaner und traditioneller Sekt.',
       },
       laundry: {
         name: 'Wäsche & Haushalt',
@@ -334,7 +334,7 @@ export const TRANSLATIONS = {
       heroSubtitle:
         'Von herzhaftem Vollkorn-Roggenbrot und Mosel-Riesling bis zu bewährter deutscher Wäsche- und Körperpflege – direkt importiert und zuverlässig in Ghana geliefert.',
       heroCta: 'Alle Waren entdecken',
-      heroWineLink: 'Zum Deutschen Weinkeller (18+)',
+      heroWineLink: 'Zum Deutschen Weinkeller',
       trustAccra: 'Lieferung am selben Tag in Accra',
       trustPayments: 'MTN MoMo, Telecel & Barzahlung',
       trustAuthentic: '100 % originale deutsche Marken',
@@ -348,7 +348,7 @@ export const TRANSLATIONS = {
       featuredHeading: 'Bestseller & Neuheiten',
       tabFeatured: 'Empfohlen',
       exploreAll: 'Alle deutschen Waren ansehen',
-      wineBadge: 'Deutscher Weinkeller · Ab 18',
+      wineBadge: 'Deutscher Weinkeller',
       wineHeading: 'Mosel-Schiefer-Riesling & Pfälzer Spätburgunder – perfekt gekühlt für Accra.',
       wineBody:
         'Jede Flasche stammt von angesehenen deutschen Weingütern – ausgewogen, lebendig und klimabewusst gelagert. Filtern Sie nach Rebsorte, Region oder Geschmacksrichtung von trocken bis lieblich.',
@@ -539,7 +539,7 @@ export const TRANSLATIONS = {
       imprint: 'Impressum',
       privacy: 'Datenschutz',
       terms: 'AGB',
-      shippingAlcohol: 'Versand & Jugendschutz (18+)',
+      shippingAlcohol: 'Versand & Rückgabe',
       browseAll: 'Alle Waren ansehen',
       copyright: 'Alle Preise in Ghana Cedis (GHS ₵), inkl. MwSt.',
     },

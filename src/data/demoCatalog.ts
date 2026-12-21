@@ -23,7 +23,7 @@ export const DEMO_CATEGORIES: Category[] = [
     name: 'German Wine',
     subtitle: 'Riesling, Pinot Noir & Sparkling',
     description:
-      'Estate-bottled Mosel Rieslings, silky Pfalz Spätburgunder, dry Franconian Silvaner, and traditional-method Sekt. Sold strictly to 18+.',
+      'Estate-bottled Mosel Rieslings, silky Pfalz Pinot Noir, dry Franconian Silvaner, and traditional-method sparkling wines.',
     accent_token: 'wine',
     image_url: '/images/cat-wine.jpg',
     parent_id: null,
@@ -227,7 +227,7 @@ export const DEMO_PRODUCTS: Product[] = [
     unit_price_basis: 'per L',
     stock: 18,
     images: ['/images/prod-riesling.jpg', '/images/cat-wine.jpg'],
-    tags: ['Bestseller', 'Mosel', '18+'],
+    tags: ['Bestseller', 'Mosel'],
     attributes: {
       kind: 'wine',
       vintage: 2023,
@@ -261,7 +261,7 @@ export const DEMO_PRODUCTS: Product[] = [
     unit_price_basis: 'per L',
     stock: 14,
     images: ['/images/prod-pinot.jpg', '/images/cat-wine.jpg'],
-    tags: ['New', 'Pfalz', '18+'],
+    tags: ['New', 'Pfalz'],
     attributes: {
       kind: 'wine',
       vintage: 2022,
@@ -295,7 +295,7 @@ export const DEMO_PRODUCTS: Product[] = [
     unit_price_basis: 'per L',
     stock: 11,
     images: ['/images/cat-wine.jpg', '/images/prod-riesling.jpg'],
-    tags: ['Franken', '18+'],
+    tags: ['Franken'],
     attributes: {
       kind: 'wine',
       vintage: 2023,
@@ -329,7 +329,7 @@ export const DEMO_PRODUCTS: Product[] = [
     unit_price_basis: 'per L',
     stock: 22,
     images: ['/images/prod-riesling.jpg', '/images/cat-wine.jpg'],
-    tags: ['Bestseller', 'Saale-Unstrut', '18+'],
+    tags: ['Bestseller', 'Saale-Unstrut'],
     attributes: {
       kind: 'wine',
       vintage: 2023,

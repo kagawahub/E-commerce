@@ -91,9 +91,9 @@ export const SHOP_CONFIG = {
       eta: '2–3 business days',
       feePesewas: 8500, // ₵85.00
       freeOverPesewas: null,
-      allowsAlcohol: false,
+      allowsAlcohol: true,
       allowsCod: false,
-      description: 'Standard parcel courier. Pantry, laundry, and body care only (wine restricted).',
+      description: 'Reliable nationwide parcel courier with protective packaging.',
     },
     {
       id: 'accra-pickup',

@@ -383,10 +383,7 @@ export async function createProductAdmin(
   const parsedTags = values.tags
     .split(',')
     .map((t) => t.trim())
-    .filter(Boolean);
-  if (values.categorySlug === 'wine' && !parsedTags.includes('18+')) {
-    parsedTags.push('18+');
-  }
+    .filter((t) => Boolean(t) && t !== '18+');
 
   const images =
     imageUrls.length > 0 ? imageUrls : [DEFAULT_CATEGORY_IMAGES[values.categorySlug]];
@@ -482,10 +479,7 @@ export async function updateFullProductAdmin(
   const parsedTags = values.tags
     .split(',')
     .map((t) => t.trim())
-    .filter(Boolean);
-  if (values.categorySlug === 'wine' && !parsedTags.includes('18+')) {
-    parsedTags.push('18+');
-  }
+    .filter((t) => Boolean(t) && t !== '18+');
 
   const images =
     imageUrls.length > 0 ? imageUrls : [DEFAULT_CATEGORY_IMAGES[values.categorySlug]];
