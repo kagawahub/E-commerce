@@ -6,7 +6,7 @@ export const TRANSLATIONS = {
     brandSubtitle: 'German Goods · Ghana',
     announcement: {
       imports: 'Authentic German Imports',
-      freeDelivery: 'Free Greater Accra delivery over ₵600',
+      freeDelivery: 'Greater Accra Delivery (Uber · Bolt · Yango) & Free Spintex Pickup',
       payments: 'Pay with MTN MoMo, Telecel Cash, AT Money or Cash',
     },
     nav: {
@@ -94,9 +94,9 @@ export const TRANSLATIONS = {
           body: 'Every food jar, laundry concentrate, and skincare bottle is sourced from established German makers with clear ingredient & allergen transparency.',
         },
         {
-          eyebrow: '02 · Ghana Delivery',
-          title: 'Accra Express & Regional Care',
-          body: 'Same-day or next-day courier delivery across Greater Accra, insulated regional dispatch to Kumasi and Takoradi, or free pickup at Agblezaa, Spintex.',
+          eyebrow: '02 · Greater Accra',
+          title: 'Uber, Bolt, Yango or Pickup',
+          body: 'Dispatch a rider straight from Agblezaa, Spintex using Uber, Bolt, or Yango—or confirm free self-pickup / own-rider collection.',
         },
         {
           eyebrow: '03 · Local Payments',
@@ -287,7 +287,7 @@ export const TRANSLATIONS = {
     brandSubtitle: 'Deutsche Waren · Ghana',
     announcement: {
       imports: 'Original Deutsche Importe',
-      freeDelivery: 'Kostenlose Lieferung in Greater Accra ab ₵600',
+      freeDelivery: 'Greater Accra Lieferung (Uber · Bolt · Yango) & Abholung in Spintex',
       payments: 'Bezahlung mit MTN MoMo, Telecel Cash, AT Money oder Barzahlung',
     },
     nav: {
@@ -375,9 +375,9 @@ export const TRANSLATIONS = {
           body: 'Jedes Lebensmittel, Waschmittel und Pflegeprodukt stammt von etablierten deutschen Herstellern mit klarer Zutaten- und Allergenkennzeichnung.',
         },
         {
-          eyebrow: '02 · Lieferung in Ghana',
-          title: 'Accra Express & Regionalversand',
-          body: 'Lieferung am selben oder nächsten Werktag in Greater Accra, geschützter Versand nach Kumasi und Takoradi oder kostenlose Abholung in Agblezaa, Spintex.',
+          eyebrow: '02 · Greater Accra',
+          title: 'Uber, Bolt, Yango oder Abholung',
+          body: 'Bestellen Sie direkt einen Fahrer über Uber, Bolt oder Yango ab Agblezaa, Spintex – oder bestätigen Sie die kostenlose Abholung vor Ort.',
         },
         {
           eyebrow: '03 · Lokale Zahlung',

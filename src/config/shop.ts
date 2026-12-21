@@ -1,7 +1,9 @@
 import type { PaymentMethodId } from '@/types/database';
 
+export type DeliveryPlatformId = 'uber' | 'bolt' | 'yango';
+
 export interface ShippingZoneConfig {
-  id: string;
+  id: 'greater-accra-delivery' | 'accra-pickup';
   name: string;
   regionLabel: string;
   eta: string;
@@ -9,6 +11,7 @@ export interface ShippingZoneConfig {
   freeOverPesewas: number | null;
   allowsAlcohol: boolean;
   allowsCod: boolean;
+  feeDisplayLabel: string;
   description: string;
 }
 
@@ -41,72 +44,74 @@ export const SHOP_CONFIG = {
     whatsappDigits: '233557372750',
     location: 'Agblezaa, Spintex, Accra, Ghana',
     hours: 'Mon – Sat · 8:00 AM – 9:00 PM GMT',
+    pickupCoords: {
+      lat: 5.6295,
+      lng: -0.0955,
+      nickname: "De Sista's (Agblezaa, Spintex)",
+      formattedAddress: 'Agblezaa, Spintex, Accra, Ghana',
+    },
   },
   compliance: {
     minimumAlcoholAge: 18,
-    alcoholNotice:
-      'German wine is sold strictly to customers aged 18 and above. Valid photo ID may be requested upon delivery or pickup.',
+    alcoholNotice: '',
     placeholderNotice:
-      'Sample placeholder catalog & indicative GHS prices. Configure Supabase keys and update inventory before launch.',
+      'Sample placeholder catalog & indicative GHS prices. Update inventory anytime in /admin.',
   },
-  freeDeliveryHeroThresholdPesewas: 60000, // ₵600.00 in Greater Accra
+  serviceAreaLabel: 'Greater Accra Only',
   shippingZones: [
     {
-      id: 'greater-accra',
-      name: 'Greater Accra Express',
-      regionLabel: 'Greater Accra (Accra, East Legon, Airport, Osu, Tema, Spintex)',
-      eta: 'Same-day or next business day',
-      feePesewas: 3500, // ₵35.00
-      freeOverPesewas: 60000, // Free over ₵600.00
+      id: 'greater-accra-delivery',
+      name: 'Delivery (Greater Accra)',
+      regionLabel: 'Book a rider via Uber, Bolt, or Yango',
+      eta: 'Same-day dispatch from Agblezaa, Spintex',
+      feePesewas: 0,
+      freeOverPesewas: null,
       allowsAlcohol: true,
       allowsCod: true,
-      description: 'Temperature-minded courier delivery across Greater Accra.',
-    },
-    {
-      id: 'ashanti-kumasi',
-      name: 'Kumasi & Ashanti',
-      regionLabel: 'Ashanti Region',
-      eta: '1–2 business days',
-      feePesewas: 6500, // ₵65.00
-      freeOverPesewas: 90000, // Free over ₵900.00
-      allowsAlcohol: true,
-      allowsCod: false,
-      description: 'Insulated parcel dispatch to Kumasi and surrounding towns.',
-    },
-    {
-      id: 'central-western',
-      name: 'Takoradi & Cape Coast',
-      regionLabel: 'Central & Western Regions',
-      eta: '1–2 business days',
-      feePesewas: 6500, // ₵65.00
-      freeOverPesewas: null,
-      allowsAlcohol: true,
-      allowsCod: false,
-      description: 'Reliable coastal courier delivery with protective bottle packaging.',
-    },
-    {
-      id: 'nationwide-other',
-      name: 'Nationwide Regional Delivery',
-      regionLabel: 'Eastern, Volta, Northern, Bono & Other Regions',
-      eta: '2–3 business days',
-      feePesewas: 8500, // ₵85.00
-      freeOverPesewas: null,
-      allowsAlcohol: true,
-      allowsCod: false,
-      description: 'Reliable nationwide parcel courier with protective packaging.',
+      feeDisplayLabel: 'Rider fare on app',
+      description:
+        'Choose Uber, Bolt, or Yango to send a rider from De Sista’s (Agblezaa, Spintex) directly to your Greater Accra destination.',
     },
     {
       id: 'accra-pickup',
-      name: 'Spintex Showroom Pickup',
+      name: 'Pick up (Agblezaa, Spintex)',
       regionLabel: "De Sista's Pickup Point · Agblezaa, Spintex, Accra",
-      eta: 'Ready within 2 hours (Mon – Sat, 8 AM – 9 PM)',
+      eta: 'Ready within 2 hours (Mon – Sat, 8:00 AM – 9:00 PM)',
       feePesewas: 0,
       freeOverPesewas: 0,
       allowsAlcohol: true,
       allowsCod: true,
-      description: 'Collect in person at Agblezaa, Spintex at no cost. Cash or Mobile Money accepted on pickup.',
+      feeDisplayLabel: 'Free',
+      description:
+        'Pick up in person or send your own rider to collect from Agblezaa, Spintex. Cash or Mobile Money accepted.',
     },
   ] satisfies ShippingZoneConfig[],
+  deliveryPlatforms: [
+    {
+      id: 'uber' as const,
+      name: 'Uber',
+      subtitle: 'Uber Package / Ride',
+      note: 'Opens Uber with Agblezaa, Spintex as pickup and your address as destination.',
+      badgeBg: '#1B1B1F',
+      badgeText: '#FFFFFF',
+    },
+    {
+      id: 'bolt' as const,
+      name: 'Bolt',
+      subtitle: 'Bolt Send / Ride',
+      note: 'Opens Bolt and copies our Spintex pickup & your destination for instant paste.',
+      badgeBg: '#2EB872',
+      badgeText: '#FFFFFF',
+    },
+    {
+      id: 'yango' as const,
+      name: 'Yango',
+      subtitle: 'Yango Delivery / Ride',
+      note: 'Opens Yango route from Agblezaa, Spintex to your Greater Accra destination.',
+      badgeBg: '#D92D20',
+      badgeText: '#FFFFFF',
+    },
+  ],
   paymentMethods: [
     {
       id: 'momo_mtn',
@@ -144,7 +149,7 @@ export const SHOP_CONFIG = {
       shortLabel: 'Cash on Delivery',
       category: 'cash',
       description:
-        'Pay in Ghana Cedis (₵) cash directly to our rider or at our Accra pickup point.',
+        'Pay in Ghana Cedis (₵) cash on delivery or at our Agblezaa, Spintex pickup counter.',
       accentBg: '#EAF5EF',
       accentText: '#1F3A34',
     },
@@ -169,4 +174,50 @@ export function getPaymentMethod(methodId: PaymentMethodId): PaymentMethodConfig
   return (
     SHOP_CONFIG.paymentMethods.find((m) => m.id === methodId) ?? SHOP_CONFIG.paymentMethods[0]!
   );
+}
+
+export function buildDeliveryPlatformUrl(
+  platform: DeliveryPlatformId,
+  destination: { address: string; lat?: number; lng?: number },
+): string {
+  const pickup = SHOP_CONFIG.contact.pickupCoords;
+  const destAddress = destination.address.trim()
+    ? `${destination.address.trim()}, Greater Accra, Ghana`
+    : 'Accra, Ghana';
+
+  if (platform === 'uber') {
+    const params = new URLSearchParams({
+      action: 'setPickup',
+      'pickup[latitude]': String(pickup.lat),
+      'pickup[longitude]': String(pickup.lng),
+      'pickup[nickname]': pickup.nickname,
+      'pickup[formatted_address]': pickup.formattedAddress,
+      'dropoff[formatted_address]': destAddress,
+    });
+    if (destination.lat !== undefined && destination.lng !== undefined) {
+      params.set('dropoff[latitude]', String(destination.lat));
+      params.set('dropoff[longitude]', String(destination.lng));
+    }
+    return `https://m.uber.com/ul/?${params.toString()}`;
+  }
+
+  if (platform === 'yango') {
+    const params = new URLSearchParams({
+      'start-lat': String(pickup.lat),
+      'start-lon': String(pickup.lng),
+      ref: 'desistas',
+    });
+    if (destination.lat !== undefined && destination.lng !== undefined) {
+      params.set('end-lat', String(destination.lat));
+      params.set('end-lon', String(destination.lng));
+    }
+    return `https://yango.go.link/route?${params.toString()}`;
+  }
+
+  // Bolt universal web/app link (Bolt manages address fields interactively inside the app/web UI)
+  const boltParams = new URLSearchParams({
+    pickup: pickup.formattedAddress,
+    destination: destAddress,
+  });
+  return `https://m.bolt.eu/?${boltParams.toString()}`;
 }

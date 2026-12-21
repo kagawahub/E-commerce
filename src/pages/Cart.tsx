@@ -15,8 +15,6 @@ export function CartPage() {
   const clearCart = useCartStore((s) => s.clearCart);
 
   const subtotal = selectCartSubtotal(items);
-  const freeOver = SHOP_CONFIG.freeDeliveryHeroThresholdPesewas;
-  const remaining = Math.max(0, freeOver - subtotal);
 
   if (items.length === 0) {
     return (
@@ -131,15 +129,8 @@ export function CartPage() {
           <h2 className="font-serif-editorial text-xl font-semibold">Order Summary</h2>
 
           <div className="mt-4 rounded-[var(--radius-md)] bg-[var(--color-surface-subtle)] p-3.5 text-xs">
-            {remaining === 0 ? (
-              <span className="font-medium text-[var(--color-success)]">
-                Eligible for Free Greater Accra Express Delivery!
-              </span>
-            ) : (
-              <span>
-                Add <strong>{formatMoney(remaining)}</strong> more for free Greater Accra delivery.
-              </span>
-            )}
+            Greater Accra: Book delivery via <strong>Uber, Bolt, or Yango</strong>, or choose free
+            pickup at <strong>Agblezaa, Spintex</strong>.
           </div>
 
           <dl className="mt-5 space-y-2.5 border-t border-[var(--color-border)] pt-4 text-sm">
@@ -148,8 +139,8 @@ export function CartPage() {
               <dd className="font-semibold text-[var(--color-ink)]">{formatMoney(subtotal)}</dd>
             </div>
             <div className="flex justify-between">
-              <dt className="text-[var(--color-muted)]">Delivery (Ghana)</dt>
-              <dd className="text-[var(--color-muted)]">Calculated at checkout</dd>
+              <dt className="text-[var(--color-muted)]">Delivery / Pickup</dt>
+              <dd className="text-[var(--color-muted)]">Choose at checkout</dd>
             </div>
           </dl>
 

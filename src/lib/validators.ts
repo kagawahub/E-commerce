@@ -21,16 +21,20 @@ export const checkoutFormSchema = z
       .refine((v) => ghanaPhoneRegex.test(v), {
         message: 'Enter a valid Ghana phone number (e.g. 0241234567 or +233241234567)',
       }),
-    shippingZoneId: z.string().min(1, 'Please select a delivery zone'),
+    shippingZoneId: z.enum(['greater-accra-delivery', 'accra-pickup'], {
+      message: 'Please choose Delivery or Pick up in Greater Accra',
+    }),
     streetLine: z
       .string()
       .trim()
-      .min(3, 'Enter your street address, house number, or pickup note')
+      .min(3, 'Enter your Greater Accra address or pickup details')
       .max(200),
     landmark: z.string().trim().max(150).optional().default(''),
-    city: z.string().trim().min(2, 'Enter your city or neighbourhood').max(80),
-    region: z.string().trim().min(2, 'Enter your region').max(80),
+    city: z.string().trim().min(2, 'Enter your area or neighbourhood in Greater Accra').max(80),
+    region: z.string().trim().min(2).max(80).default('Greater Accra'),
     ghanaPostGps: z.string().trim().max(30).optional().default(''),
+    deliveryPlatform: z.enum(['uber', 'bolt', 'yango']).nullable().optional().default(null),
+    pickupConfirmed: z.boolean().optional().default(false),
     paymentMethod: z.enum(['momo_mtn', 'momo_telecel', 'momo_airteltigo', 'cash_on_delivery']),
     momoNumber: z
       .string()
@@ -43,6 +47,14 @@ export const checkoutFormSchema = z
   })
   .superRefine((data, ctx) => {
     const zone = getShippingZone(data.shippingZoneId);
+
+    if (data.shippingZoneId === 'accra-pickup' && !data.pickupConfirmed) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['pickupConfirmed'],
+        message: 'Please click "Confirm Pickup" before placing your pickup order',
+      });
+    }
 
     if (data.paymentMethod !== 'cash_on_delivery') {
       if (!data.momoNumber || !ghanaPhoneRegex.test(data.momoNumber)) {

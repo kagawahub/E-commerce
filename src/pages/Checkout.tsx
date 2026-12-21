@@ -2,23 +2,30 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Banknote,
+  Bike,
   CheckCircle2,
+  ExternalLink,
   MapPin,
+  MessageCircle,
   ShieldCheck,
   Smartphone,
+  Store,
 } from 'lucide-react';
+import { DeliveryPlatformModal } from '@/components/shop/DeliveryPlatformModal';
 import { Badge, Button, Input } from '@/components/ui/Primitives';
 import {
+  buildDeliveryPlatformUrl,
   calculateShippingPesewas,
   getPaymentMethod,
   getShippingZone,
   SHOP_CONFIG,
+  type DeliveryPlatformId,
 } from '@/config/shop';
 import { useProducts } from '@/hooks/useCatalog';
 import { useDocumentMeta } from '@/hooks/useDocumentMeta';
 import { useI18n } from '@/i18n/useI18n';
 import { submitOrder } from '@/lib/dataService';
-import { cn, formatMoney } from '@/lib/utils';
+import { buildWhatsAppUrl, cn, formatMoney } from '@/lib/utils';
 import { checkoutFormSchema } from '@/lib/validators';
 import { useAuthStore } from '@/store/authStore';
 import {
@@ -30,7 +37,7 @@ import type { Order, PaymentMethodId } from '@/types/database';
 
 export function CheckoutPage() {
   const { t } = useI18n();
-  useDocumentMeta({ title: 'Checkout — Ghana Delivery & MoMo' });
+  useDocumentMeta({ title: 'Checkout — Greater Accra Delivery & Pickup' });
 
   const items = useCartStore((s) => s.items);
   const clearCart = useCartStore((s) => s.clearCart);
@@ -43,12 +50,26 @@ export function CheckoutPage() {
   const [guestName, setGuestName] = useState(user?.fullName ?? '');
   const [guestEmail, setGuestEmail] = useState(user?.email ?? '');
   const [guestPhone, setGuestPhone] = useState(user?.phone ?? '');
-  const [shippingZoneId, setShippingZoneId] = useState<string>('greater-accra');
+  const [shippingZoneId, setShippingZoneId] = useState<'greater-accra-delivery' | 'accra-pickup'>(
+    'greater-accra-delivery',
+  );
   const [streetLine, setStreetLine] = useState('');
   const [landmark, setLandmark] = useState('');
   const [city, setCity] = useState('Accra');
-  const [region, setRegion] = useState('Greater Accra');
   const [ghanaPostGps, setGhanaPostGps] = useState('');
+
+  // Greater Accra Delivery (Uber / Bolt / Yango) modal & selection
+  const [deliveryModalOpen, setDeliveryModalOpen] = useState(false);
+  const [deliveryPlatform, setDeliveryPlatform] = useState<DeliveryPlatformId | null>(null);
+  const [destinationCoords, setDestinationCoords] = useState<{ lat: number; lng: number } | undefined>(
+    undefined,
+  );
+
+  // Spintex Pickup confirmation (self or own rider)
+  const [pickupConfirmed, setPickupConfirmed] = useState(false);
+  const [pickupBy, setPickupBy] = useState<'self' | 'rider'>('self');
+  const [riderDetails, setRiderDetails] = useState('');
+
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethodId>('momo_mtn');
   const [momoNumber, setMomoNumber] = useState(user?.phone ?? '');
   const [notes, setNotes] = useState('');
@@ -57,6 +78,7 @@ export function CheckoutPage() {
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [confirmedOrder, setConfirmedOrder] = useState<Order | null>(null);
+  const [confirmedPlatform, setConfirmedPlatform] = useState<DeliveryPlatformId | null>(null);
 
   const selectedZone = getShippingZone(shippingZoneId);
   const shippingPesewas = calculateShippingPesewas(shippingZoneId, subtotal);
@@ -67,22 +89,20 @@ export function CheckoutPage() {
     [catalogProducts],
   );
 
-  function handleZoneChange(zoneId: string) {
-    setShippingZoneId(zoneId);
-    const zone = getShippingZone(zoneId);
-    if (!zone.allowsCod && paymentMethod === 'cash_on_delivery') {
-      setPaymentMethod('momo_mtn');
+  function selectDeliveryMode() {
+    setShippingZoneId('greater-accra-delivery');
+    setPickupConfirmed(false);
+    if (streetLine.startsWith('Showroom Pickup')) {
+      setStreetLine('');
     }
-    if (zoneId === 'accra-pickup') {
-      setCity('Accra');
-      setRegion('Greater Accra');
-      if (!streetLine) setStreetLine("Showroom Pickup — De Sista's, Agblezaa, Spintex");
-    } else if (zoneId === 'ashanti-kumasi') {
-      setCity('Kumasi');
-      setRegion('Ashanti Region');
-    } else if (zoneId === 'central-western') {
-      setCity('Takoradi');
-      setRegion('Western Region');
+    setDeliveryModalOpen(true);
+  }
+
+  function selectPickupMode() {
+    setShippingZoneId('accra-pickup');
+    setCity('Accra');
+    if (!streetLine.trim()) {
+      setStreetLine("Showroom Pickup — De Sista's, Agblezaa, Spintex");
     }
   }
 
@@ -91,20 +111,40 @@ export function CheckoutPage() {
     setErrors({});
     setSubmitError(null);
 
+    const effectiveStreet =
+      shippingZoneId === 'accra-pickup'
+        ? "Showroom Pickup — De Sista's, Agblezaa, Spintex"
+        : streetLine;
+
+    const noteParts: string[] = [];
+    if (shippingZoneId === 'greater-accra-delivery' && deliveryPlatform) {
+      noteParts.push(`Delivery platform: ${deliveryPlatform.toUpperCase()}`);
+    }
+    if (shippingZoneId === 'accra-pickup') {
+      noteParts.push(
+        pickupBy === 'rider'
+          ? `Pickup confirmed (Customer sending own rider${riderDetails.trim() ? `: ${riderDetails.trim()}` : ''})`
+          : 'Pickup confirmed (Self pickup at Agblezaa, Spintex)',
+      );
+    }
+    if (notes.trim()) noteParts.push(notes.trim());
+
     const parsed = checkoutFormSchema.safeParse({
       guestName,
       guestEmail,
       guestPhone,
       shippingZoneId,
-      streetLine,
+      streetLine: effectiveStreet,
       landmark,
-      city,
-      region,
+      city: city || 'Accra',
+      region: 'Greater Accra',
       ghanaPostGps,
+      deliveryPlatform,
+      pickupConfirmed,
       paymentMethod,
       momoNumber,
       ageVerified18Plus: true,
-      notes,
+      notes: noteParts.join(' · '),
       containsAlcohol: hasWine,
     });
 
@@ -169,6 +209,7 @@ export function CheckoutPage() {
         customerId: user?.id ?? null,
       });
 
+      setConfirmedPlatform(deliveryPlatform);
       setConfirmedOrder(created);
       clearCart();
     } catch (err) {
@@ -182,6 +223,13 @@ export function CheckoutPage() {
   if (confirmedOrder) {
     const methodInfo = getPaymentMethod(confirmedOrder.payment_method);
     const isMomo = methodInfo.category === 'momo';
+    const isPickupOrder = confirmedOrder.shipping_zone_id === 'accra-pickup';
+    const destDisplay = [
+      confirmedOrder.shipping_address.streetLine,
+      confirmedOrder.shipping_address.city,
+    ]
+      .filter(Boolean)
+      .join(', ');
 
     return (
       <div className="mx-auto max-w-2xl px-4 py-14 sm:px-6">
@@ -204,14 +252,73 @@ export function CheckoutPage() {
             . {t.checkout.receiptPrepared} <strong>{confirmedOrder.guest_email}</strong>.
           </p>
 
+          {/* Fulfillment summary & quick dispatch / pickup CTA */}
+          <div className="mt-5 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-primary-soft)]/45 p-4 text-sm">
+            {isPickupOrder ? (
+              <div className="space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-semibold text-[var(--color-primary)]">
+                    Pickup Confirmed · Agblezaa, Spintex
+                  </span>
+                  <Badge tone="success">Confirmed</Badge>
+                </div>
+                <p className="text-xs text-[var(--color-muted)]">
+                  Collect at <strong>{SHOP_CONFIG.contact.location}</strong> (
+                  {SHOP_CONFIG.contact.hours}). If sending your own rider, share order reference{' '}
+                  <strong>{confirmedOrder.order_number}</strong> with them.
+                </p>
+                <a
+                  href={buildWhatsAppUrl(
+                    `Hello De Sista's! Pickup confirmed for order ${confirmedOrder.order_number} (${confirmedOrder.guest_name}).`,
+                  )}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--color-primary)] underline"
+                >
+                  <MessageCircle className="h-3.5 w-3.5" />
+                  Notify us on WhatsApp when your rider is on the way
+                </a>
+              </div>
+            ) : (
+              <div className="space-y-2.5">
+                <p className="font-semibold text-[var(--color-primary)]">
+                  Greater Accra Rider Dispatch
+                  {confirmedPlatform ? ` · ${confirmedPlatform.toUpperCase()}` : ''}
+                </p>
+                <p className="text-xs text-[var(--color-muted)]">
+                  Pickup: <strong>Agblezaa, Spintex</strong> → Destination:{' '}
+                  <strong>{destDisplay}</strong>
+                </p>
+                <div className="flex flex-wrap gap-2 pt-1">
+                  {SHOP_CONFIG.deliveryPlatforms.map((p) => (
+                    <a
+                      key={p.id}
+                      href={buildDeliveryPlatformUrl(p.id, {
+                        address: destDisplay,
+                        lat: destinationCoords?.lat,
+                        lng: destinationCoords?.lng,
+                      })}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 rounded-full border border-[var(--color-border-strong)] bg-[var(--color-surface)] px-3.5 py-1.5 text-xs font-semibold text-[var(--color-ink)] hover:border-[var(--color-primary)]"
+                    >
+                      Open {p.name}
+                      <ExternalLink className="h-3 w-3" />
+                    </a>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+
           {/* Payment instructions */}
-          <div className="mt-6 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-bg)] p-5">
+          <div className="mt-4 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-bg)] p-5">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-semibold uppercase tracking-wider text-[var(--color-primary)]">
                 {methodInfo.label}
               </span>
               <Badge tone={isMomo ? 'accent' : 'success'}>
-                {isMomo ? 'MoMo Prompt Pending' : 'Cash on Delivery'}
+                {isMomo ? 'MoMo Prompt Pending' : 'Cash on Delivery / Pickup'}
               </Badge>
             </div>
             {isMomo ? (
@@ -221,8 +328,7 @@ export function CheckoutPage() {
                   {formatMoney(confirmedOrder.total_pesewas)}
                 </strong>{' '}
                 is queued for <strong>{confirmedOrder.momo_phone_masked ?? 'your handset'}</strong>.
-                Approve the prompt on your phone to confirm dispatch. (In demo mode, no real debit
-                occurs.)
+                Approve the prompt on your phone to confirm dispatch.
               </p>
             ) : (
               <p className="mt-2.5 text-sm leading-relaxed text-[var(--color-muted)]">
@@ -230,8 +336,8 @@ export function CheckoutPage() {
                 <strong className="text-[var(--color-ink)]">
                   {formatMoney(confirmedOrder.total_pesewas)}
                 </strong>{' '}
-                in Ghana Cedis cash for our rider or pickup counter. Our team will call{' '}
-                <strong>{confirmedOrder.guest_phone}</strong> before dispatch.
+                in Ghana Cedis cash. Our team can reach you at{' '}
+                <strong>{confirmedOrder.guest_phone}</strong>.
               </p>
             )}
           </div>
@@ -244,7 +350,7 @@ export function CheckoutPage() {
                 <li key={item.id} className="flex justify-between gap-4">
                   <span className="text-[var(--color-muted)]">
                     {item.quantity} × {item.product_name}{' '}
-                    <span className="text-xs">({item.unit_label})</span>
+                    {item.unit_label && <span className="text-xs">({item.unit_label})</span>}
                   </span>
                   <span className="font-medium text-[var(--color-ink)]">
                     {formatMoney(item.line_total_pesewas)}
@@ -258,12 +364,8 @@ export function CheckoutPage() {
                 <dd>{formatMoney(confirmedOrder.subtotal_pesewas)}</dd>
               </div>
               <div className="flex justify-between text-[var(--color-muted)]">
-                <dt>Delivery ({getShippingZone(confirmedOrder.shipping_zone_id).name})</dt>
-                <dd>
-                  {confirmedOrder.shipping_pesewas === 0
-                    ? 'Free'
-                    : formatMoney(confirmedOrder.shipping_pesewas)}
-                </dd>
+                <dt>{getShippingZone(confirmedOrder.shipping_zone_id).name}</dt>
+                <dd>{getShippingZone(confirmedOrder.shipping_zone_id).feeDisplayLabel}</dd>
               </div>
               <div className="flex justify-between pt-2 text-base font-semibold text-[var(--color-ink)]">
                 <dt>Total (GHS)</dt>
@@ -303,7 +405,7 @@ export function CheckoutPage() {
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
       <div className="mb-8">
         <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--color-accent)]">
-          {t.checkout.eyebrow}
+          {t.checkout.eyebrow} · Greater Accra
         </p>
         <h1 className="mt-1 font-serif-editorial text-3xl font-semibold sm:text-4xl">
           {t.checkout.title}
@@ -316,6 +418,19 @@ export function CheckoutPage() {
           {t.checkout.guestHintSuffix}
         </p>
       </div>
+
+      {/* Uber / Bolt / Yango Modal */}
+      <DeliveryPlatformModal
+        open={deliveryModalOpen}
+        onOpenChange={setDeliveryModalOpen}
+        destinationAddress={streetLine}
+        onDestinationChange={(next) => setStreetLine(next)}
+        selectedPlatform={deliveryPlatform}
+        onSelectPlatform={(platform, coords) => {
+          setDeliveryPlatform(platform);
+          if (coords) setDestinationCoords(coords);
+        }}
+      />
 
       <form onSubmit={handleSubmit} noValidate className="grid gap-8 lg:grid-cols-12">
         <div className="space-y-8 lg:col-span-7">
@@ -375,124 +490,248 @@ export function CheckoutPage() {
             </div>
           </section>
 
-          {/* 2. Ghana Delivery Zone & Address */}
+          {/* 2. Greater Accra Fulfillment: Delivery (Uber/Bolt/Yango) OR Pick up */}
           <section className="rounded-[var(--radius-xl)] border border-[var(--color-border)] bg-[var(--color-surface)] p-6">
-            <h2 className="flex items-center gap-2 font-serif-editorial text-xl font-semibold">
-              <MapPin className="h-5 w-5 text-[var(--color-primary)]" aria-hidden="true" />
-              2. Delivery Zone &amp; Address
-            </h2>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="flex items-center gap-2 font-serif-editorial text-xl font-semibold">
+                <MapPin className="h-5 w-5 text-[var(--color-primary)]" aria-hidden="true" />
+                2. Delivery or Pick up
+              </h2>
+              <Badge tone="primary">{SHOP_CONFIG.serviceAreaLabel}</Badge>
+            </div>
 
-            <div className="mt-4 space-y-2.5">
-              {SHOP_CONFIG.shippingZones.map((zone) => {
-                const fee = calculateShippingPesewas(zone.id, subtotal);
-                return (
-                  <label
-                    key={zone.id}
+            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+              {/* Option A: Delivery (opens Uber/Bolt/Yango modal) */}
+              <button
+                type="button"
+                onClick={selectDeliveryMode}
+                className={cn(
+                  'flex cursor-pointer flex-col items-start rounded-[var(--radius-lg)] border p-4 text-left transition-all',
+                  shippingZoneId === 'greater-accra-delivery'
+                    ? 'border-[var(--color-primary)] bg-[var(--color-primary-soft)]/55 ring-1 ring-[var(--color-primary)]'
+                    : 'border-[var(--color-border)] bg-[var(--color-bg)] hover:border-[var(--color-border-strong)]',
+                )}
+              >
+                <div className="flex w-full items-center justify-between gap-2">
+                  <span className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-[var(--color-primary)] text-white">
+                    <Bike className="h-4 w-4" aria-hidden="true" />
+                  </span>
+                  <span className="text-xs font-semibold text-[var(--color-primary)]">
+                    Uber · Bolt · Yango
+                  </span>
+                </div>
+                <p className="mt-3 text-base font-semibold text-[var(--color-ink)]">Delivery</p>
+                <p className="mt-1 text-xs leading-relaxed text-[var(--color-muted)]">
+                  Greater Accra rider dispatch from Agblezaa, Spintex via Uber, Bolt, or Yango.
+                </p>
+              </button>
+
+              {/* Option B: Pick up */}
+              <button
+                type="button"
+                onClick={selectPickupMode}
+                className={cn(
+                  'flex cursor-pointer flex-col items-start rounded-[var(--radius-lg)] border p-4 text-left transition-all',
+                  shippingZoneId === 'accra-pickup'
+                    ? 'border-[var(--color-primary)] bg-[var(--color-primary-soft)]/55 ring-1 ring-[var(--color-primary)]'
+                    : 'border-[var(--color-border)] bg-[var(--color-bg)] hover:border-[var(--color-border-strong)]',
+                )}
+              >
+                <div className="flex w-full items-center justify-between gap-2">
+                  <span className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-[var(--color-accent-soft)] text-[#7C5F17]">
+                    <Store className="h-4 w-4" aria-hidden="true" />
+                  </span>
+                  <Badge tone="success">Free</Badge>
+                </div>
+                <p className="mt-3 text-base font-semibold text-[var(--color-ink)]">Pick up</p>
+                <p className="mt-1 text-xs leading-relaxed text-[var(--color-muted)]">
+                  Collect in person or send your own rider to Agblezaa, Spintex.
+                </p>
+              </button>
+            </div>
+
+            {/* Dynamic Delivery Details vs Pickup Confirmation Panel */}
+            {shippingZoneId === 'greater-accra-delivery' ? (
+              <div className="mt-5 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-bg)] p-4">
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-wider text-[var(--color-primary)]">
+                      {deliveryPlatform
+                        ? `Selected Rider Platform: ${deliveryPlatform.toUpperCase()}`
+                        : 'Select Rider App (Uber, Bolt, or Yango)'}
+                    </p>
+                    <p className="mt-0.5 text-xs text-[var(--color-muted)]">
+                      Pickup: <strong>Agblezaa, Spintex</strong> → Your Greater Accra destination
+                    </p>
+                  </div>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant={deliveryPlatform ? 'outline' : 'primary'}
+                    onClick={() => setDeliveryModalOpen(true)}
+                  >
+                    {deliveryPlatform ? 'Open / Change App' : 'Choose Uber / Bolt / Yango'}
+                    <ExternalLink className="h-3.5 w-3.5" />
+                  </Button>
+                </div>
+
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="sm:col-span-2">
+                    <label
+                      htmlFor="streetLine"
+                      className="text-xs font-medium text-[var(--color-ink)]"
+                    >
+                      Your Greater Accra Destination Address *
+                    </label>
+                    <Input
+                      id="streetLine"
+                      value={streetLine}
+                      onChange={(e) => setStreetLine(e.target.value)}
+                      placeholder="e.g. 14 Boundary Road, East Legon"
+                      className="mt-1.5"
+                    />
+                    {errors.streetLine && (
+                      <p className="mt-1 text-xs text-[var(--color-danger)]">{errors.streetLine}</p>
+                    )}
+                  </div>
+
+                  <div>
+                    <label htmlFor="landmark" className="text-xs font-medium text-[var(--color-ink)]">
+                      Nearest Landmark (optional)
+                    </label>
+                    <Input
+                      id="landmark"
+                      value={landmark}
+                      onChange={(e) => setLandmark(e.target.value)}
+                      placeholder="e.g. Near A&C Mall"
+                      className="mt-1.5"
+                    />
+                  </div>
+
+                  <div>
+                    <label htmlFor="city" className="text-xs font-medium text-[var(--color-ink)]">
+                      Neighbourhood / Area *
+                    </label>
+                    <Input
+                      id="city"
+                      value={city}
+                      onChange={(e) => setCity(e.target.value)}
+                      placeholder="e.g. East Legon, Osu, Tema, Spintex"
+                      className="mt-1.5"
+                    />
+                    {errors.city && (
+                      <p className="mt-1 text-xs text-[var(--color-danger)]">{errors.city}</p>
+                    )}
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="ghanaPostGps"
+                      className="text-xs font-medium text-[var(--color-ink)]"
+                    >
+                      GhanaPostGPS (optional)
+                    </label>
+                    <Input
+                      id="ghanaPostGps"
+                      value={ghanaPostGps}
+                      onChange={(e) => setGhanaPostGps(e.target.value)}
+                      placeholder="e.g. GD-042-8190"
+                      className="mt-1.5"
+                    />
+                  </div>
+
+                  <div>
+                    <label htmlFor="region" className="text-xs font-medium text-[var(--color-ink)]">
+                      Region
+                    </label>
+                    <Input id="region" value="Greater Accra" disabled className="mt-1.5" />
+                  </div>
+                </div>
+              </div>
+            ) : (
+              /* Pick up panel with Confirm Pickup button */
+              <div className="mt-5 space-y-4 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-bg)] p-5">
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-wider text-[var(--color-primary)]">
+                    Pickup Location
+                  </p>
+                  <p className="mt-1 text-sm font-semibold text-[var(--color-ink)]">
+                    {SHOP_CONFIG.contact.pickupCoords.nickname}
+                  </p>
+                  <p className="text-xs text-[var(--color-muted)]">
+                    {SHOP_CONFIG.contact.location} · {SHOP_CONFIG.contact.hours} ·{' '}
+                    {SHOP_CONFIG.contact.phone}
+                  </p>
+                </div>
+
+                {/* Self pickup vs sending own rider */}
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setPickupBy('self')}
                     className={cn(
-                      'flex cursor-pointer items-start justify-between gap-4 rounded-[var(--radius-md)] border p-4 transition-colors',
-                      shippingZoneId === zone.id
-                        ? 'border-[var(--color-primary)] bg-[var(--color-primary-soft)]/50'
-                        : 'border-[var(--color-border)] hover:border-[var(--color-border-strong)]',
+                      'cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors',
+                      pickupBy === 'self'
+                        ? 'bg-[var(--color-primary)] text-white'
+                        : 'border border-[var(--color-border-strong)] bg-[var(--color-surface)] text-[var(--color-ink)]',
                     )}
                   >
-                    <div className="flex items-start gap-3">
-                      <input
-                        type="radio"
-                        name="shippingZone"
-                        checked={shippingZoneId === zone.id}
-                        onChange={() => handleZoneChange(zone.id)}
-                        className="mt-1 accent-[var(--color-primary)]"
-                      />
-                      <div>
-                        <p className="text-sm font-semibold text-[var(--color-ink)]">{zone.name}</p>
-                        <p className="text-xs text-[var(--color-muted)]">{zone.regionLabel}</p>
-                        <p className="mt-0.5 text-xs text-[var(--color-primary)]">
-                          {zone.eta}
-                          {zone.allowsCod ? ' · Cash on Delivery available' : ' · MoMo prepaid only'}
-                        </p>
-                      </div>
-                    </div>
-                    <span className="shrink-0 text-sm font-semibold text-[var(--color-ink)]">
-                      {fee === 0 ? 'Free' : formatMoney(fee)}
-                    </span>
-                  </label>
-                );
-              })}
-            </div>
-            {errors.shippingZoneId && (
-              <p className="mt-2 text-xs text-[var(--color-danger)]">{errors.shippingZoneId}</p>
+                    I&apos;ll pick up myself
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPickupBy('rider')}
+                    className={cn(
+                      'cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors',
+                      pickupBy === 'rider'
+                        ? 'bg-[var(--color-primary)] text-white'
+                        : 'border border-[var(--color-border-strong)] bg-[var(--color-surface)] text-[var(--color-ink)]',
+                    )}
+                  >
+                    I&apos;m sending my own rider
+                  </button>
+                </div>
+
+                {pickupBy === 'rider' && (
+                  <div>
+                    <label htmlFor="riderDetails" className="text-xs font-medium text-[var(--color-ink)]">
+                      Rider Name / Phone (optional — helps us hand over safely)
+                    </label>
+                    <Input
+                      id="riderDetails"
+                      value={riderDetails}
+                      onChange={(e) => setRiderDetails(e.target.value)}
+                      placeholder="e.g. Kofi · 024 000 0000"
+                      className="mt-1.5"
+                    />
+                  </div>
+                )}
+
+                {/* Confirm Pickup button */}
+                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--color-border)] pt-4">
+                  <p className="text-xs text-[var(--color-muted)]">
+                    {pickupConfirmed
+                      ? 'Pickup confirmed! We will prepare your parcel for collection at Agblezaa, Spintex.'
+                      : 'Confirm that you or your rider will collect this order from Agblezaa, Spintex.'}
+                  </p>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant={pickupConfirmed ? 'accent' : 'primary'}
+                    onClick={() => setPickupConfirmed((prev) => !prev)}
+                  >
+                    <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                    {pickupConfirmed ? 'Pickup Confirmed' : 'Confirm Pickup'}
+                  </Button>
+                </div>
+
+                {errors.pickupConfirmed && (
+                  <p className="text-xs font-medium text-[var(--color-danger)]">
+                    {errors.pickupConfirmed}
+                  </p>
+                )}
+              </div>
             )}
-
-            <div className="mt-5 grid gap-4 sm:grid-cols-2">
-              <div className="sm:col-span-2">
-                <label htmlFor="streetLine" className="text-xs font-medium text-[var(--color-ink)]">
-                  Street Address / House Number *
-                </label>
-                <Input
-                  id="streetLine"
-                  value={streetLine}
-                  onChange={(e) => setStreetLine(e.target.value)}
-                  placeholder="e.g. 14 Boundary Road, East Legon"
-                  className="mt-1.5"
-                />
-                {errors.streetLine && (
-                  <p className="mt-1 text-xs text-[var(--color-danger)]">{errors.streetLine}</p>
-                )}
-              </div>
-
-              <div>
-                <label htmlFor="landmark" className="text-xs font-medium text-[var(--color-ink)]">
-                  Nearest Landmark (helpful for riders)
-                </label>
-                <Input
-                  id="landmark"
-                  value={landmark}
-                  onChange={(e) => setLandmark(e.target.value)}
-                  placeholder="e.g. Opposite A&C Mall"
-                  className="mt-1.5"
-                />
-              </div>
-
-              <div>
-                <label htmlFor="ghanaPostGps" className="text-xs font-medium text-[var(--color-ink)]">
-                  GhanaPostGPS Digital Address
-                </label>
-                <Input
-                  id="ghanaPostGps"
-                  value={ghanaPostGps}
-                  onChange={(e) => setGhanaPostGps(e.target.value)}
-                  placeholder="e.g. GD-042-8190"
-                  className="mt-1.5"
-                />
-              </div>
-
-              <div>
-                <label htmlFor="city" className="text-xs font-medium text-[var(--color-ink)]">
-                  City / Neighbourhood *
-                </label>
-                <Input
-                  id="city"
-                  value={city}
-                  onChange={(e) => setCity(e.target.value)}
-                  className="mt-1.5"
-                />
-                {errors.city && (
-                  <p className="mt-1 text-xs text-[var(--color-danger)]">{errors.city}</p>
-                )}
-              </div>
-
-              <div>
-                <label htmlFor="region" className="text-xs font-medium text-[var(--color-ink)]">
-                  Region *
-                </label>
-                <Input
-                  id="region"
-                  value={region}
-                  onChange={(e) => setRegion(e.target.value)}
-                  className="mt-1.5"
-                />
-              </div>
-            </div>
           </section>
 
           {/* 3. Payment Method (Ghana Mobile Money & Cash) */}
@@ -501,23 +740,19 @@ export function CheckoutPage() {
               3. Payment Method (GHS ₵)
             </h2>
             <p className="mt-1 text-xs text-[var(--color-muted)]">
-              Pay instantly via Ghana Mobile Money or in cash on delivery (Greater Accra &amp;
-              Pickup).
+              Pay instantly via Ghana Mobile Money or in cash on delivery / pickup.
             </p>
 
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
               {SHOP_CONFIG.paymentMethods.map((method) => {
-                const codUnavailable =
-                  method.id === 'cash_on_delivery' && !selectedZone.allowsCod;
                 const active = paymentMethod === method.id;
                 return (
                   <button
                     key={method.id}
                     type="button"
-                    disabled={codUnavailable}
                     onClick={() => setPaymentMethod(method.id)}
                     className={cn(
-                      'flex cursor-pointer flex-col items-start rounded-[var(--radius-md)] border p-4 text-left transition-all disabled:cursor-not-allowed disabled:opacity-50',
+                      'flex cursor-pointer flex-col items-start rounded-[var(--radius-md)] border p-4 text-left transition-all',
                       active
                         ? 'border-[var(--color-primary)] bg-[var(--color-primary-soft)]/50 ring-1 ring-[var(--color-primary)]'
                         : 'border-[var(--color-border)] bg-[var(--color-bg)] hover:border-[var(--color-border-strong)]',
@@ -540,9 +775,7 @@ export function CheckoutPage() {
                       {method.label}
                     </p>
                     <p className="mt-1 text-xs leading-relaxed text-[var(--color-muted)]">
-                      {codUnavailable
-                        ? 'Available for Greater Accra & Accra Pickup only.'
-                        : method.description}
+                      {method.description}
                     </p>
                   </button>
                 );
@@ -554,7 +787,10 @@ export function CheckoutPage() {
 
             {paymentMethod !== 'cash_on_delivery' && (
               <div className="mt-5 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-bg)] p-4">
-                <label htmlFor="momoNumber" className="text-xs font-semibold text-[var(--color-ink)]">
+                <label
+                  htmlFor="momoNumber"
+                  className="text-xs font-semibold text-[var(--color-ink)]"
+                >
                   {getPaymentMethod(paymentMethod).shortLabel} Number *
                 </label>
                 <Input
@@ -578,13 +814,13 @@ export function CheckoutPage() {
             {/* Delivery Notes */}
             <div className="mt-5">
               <label htmlFor="notes" className="text-xs font-medium text-[var(--color-ink)]">
-                Delivery Notes (optional)
+                Order Notes (optional)
               </label>
               <Input
                 id="notes"
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
-                placeholder="Gate code, preferred delivery window, or gift note…"
+                placeholder="Preferred pickup time, gate code, or gift note…"
                 className="mt-1.5"
               />
             </div>
@@ -609,7 +845,8 @@ export function CheckoutPage() {
                       {item.name}
                     </p>
                     <p className="text-xs text-[var(--color-muted)]">
-                      Qty {item.quantity} · {item.unitLabel}
+                      Qty {item.quantity}
+                      {item.unitLabel ? ` · ${item.unitLabel}` : ''}
                     </p>
                   </div>
                   <span className="text-sm font-semibold text-[var(--color-ink)]">
@@ -625,9 +862,14 @@ export function CheckoutPage() {
                 <dd className="font-medium text-[var(--color-ink)]">{formatMoney(subtotal)}</dd>
               </div>
               <div className="flex justify-between">
-                <dt className="text-[var(--color-muted)]">{selectedZone.name}</dt>
+                <dt className="text-[var(--color-muted)]">
+                  {selectedZone.name}
+                  {shippingZoneId === 'greater-accra-delivery' && deliveryPlatform
+                    ? ` (${deliveryPlatform.toUpperCase()})`
+                    : ''}
+                </dt>
                 <dd className="font-medium text-[var(--color-ink)]">
-                  {shippingPesewas === 0 ? 'Free' : formatMoney(shippingPesewas)}
+                  {selectedZone.feeDisplayLabel}
                 </dd>
               </div>
               <div className="flex justify-between border-t border-[var(--color-border)] pt-3 text-base font-semibold">
@@ -651,7 +893,7 @@ export function CheckoutPage() {
               {submitting
                 ? 'Placing Order…'
                 : paymentMethod === 'cash_on_delivery'
-                  ? `Place Cash Order · ${formatMoney(totalPesewas)}`
+                  ? `Place Order · ${formatMoney(totalPesewas)}`
                   : `Pay with ${getPaymentMethod(paymentMethod).shortLabel} · ${formatMoney(totalPesewas)}`}
             </Button>
 

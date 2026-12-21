@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { calculateShippingPesewas } from '@/config/shop';
+import { buildDeliveryPlatformUrl, calculateShippingPesewas } from '@/config/shop';
 import { DEMO_PRODUCTS } from '@/data/demoCatalog';
 import { translateBadge } from '@/i18n/translations';
 import {
@@ -24,24 +24,42 @@ describe('De Sista’s currency & Ghana shipping config', () => {
     expect(formatUnitPrice(39000, 'per kg')).toBe('₵390.00 per kg');
   });
 
-  it('applies free Greater Accra delivery at or above ₵600.00', () => {
-    expect(calculateShippingPesewas('greater-accra', 55000)).toBe(3500);
-    expect(calculateShippingPesewas('greater-accra', 60000)).toBe(0);
+  it('builds Greater Accra Uber, Bolt, and Yango links with Agblezaa Spintex pickup', () => {
+    expect(calculateShippingPesewas('greater-accra-delivery', 55000)).toBe(0);
     expect(calculateShippingPesewas('accra-pickup', 10000)).toBe(0);
+
+    const uberUrl = buildDeliveryPlatformUrl('uber', { address: 'East Legon, Accra' });
+    expect(uberUrl).toContain('https://m.uber.com/ul/');
+    expect(uberUrl).toContain('Agblezaa');
+    expect(uberUrl).toContain('East+Legon');
+
+    const yangoUrl = buildDeliveryPlatformUrl('yango', {
+      address: 'Osu, Accra',
+      lat: 5.556,
+      lng: -0.175,
+    });
+    expect(yangoUrl).toContain('https://yango.go.link/route');
+    expect(yangoUrl).toContain('start-lat=5.6295');
+    expect(yangoUrl).toContain('end-lat=5.556');
+
+    const boltUrl = buildDeliveryPlatformUrl('bolt', { address: 'Tema' });
+    expect(boltUrl).toContain('https://m.bolt.eu/');
   });
 });
 
-describe('Ghana Checkout Zod Validator (MoMo, Cash & 18+ Wine Rules)', () => {
+describe('Ghana Checkout Zod Validator (Greater Accra Delivery, Pickup & MoMo)', () => {
   const validBase = {
     guestName: 'Ama Mensah',
     guestEmail: 'ama@example.com',
     guestPhone: '0244123456',
-    shippingZoneId: 'greater-accra',
+    shippingZoneId: 'greater-accra-delivery' as const,
     streetLine: '14 Boundary Road, East Legon',
     landmark: 'Near A&C Mall',
     city: 'Accra',
     region: 'Greater Accra',
     ghanaPostGps: 'GD-042-8190',
+    deliveryPlatform: 'uber' as const,
+    pickupConfirmed: false,
     paymentMethod: 'momo_mtn' as const,
     momoNumber: '0244123456',
     ageVerified18Plus: true,
@@ -49,23 +67,25 @@ describe('Ghana Checkout Zod Validator (MoMo, Cash & 18+ Wine Rules)', () => {
     containsAlcohol: true,
   };
 
-  it('accepts valid MTN MoMo checkout across Ghana zones including wine', () => {
-    const res = checkoutFormSchema.safeParse({
-      ...validBase,
-      shippingZoneId: 'nationwide-other',
-      ageVerified18Plus: false,
-    });
+  it('accepts Greater Accra delivery with Uber, Bolt, or Yango', () => {
+    const res = checkoutFormSchema.safeParse(validBase);
     expect(res.success).toBe(true);
   });
 
-  it('blocks Cash on Delivery outside Greater Accra / Pickup', () => {
-    const res = checkoutFormSchema.safeParse({
+  it('requires clicking Confirm Pickup for Spintex pickup orders', () => {
+    const unconfirmed = checkoutFormSchema.safeParse({
       ...validBase,
-      shippingZoneId: 'ashanti-kumasi',
-      paymentMethod: 'cash_on_delivery',
-      momoNumber: '',
+      shippingZoneId: 'accra-pickup',
+      pickupConfirmed: false,
     });
-    expect(res.success).toBe(false);
+    expect(unconfirmed.success).toBe(false);
+
+    const confirmed = checkoutFormSchema.safeParse({
+      ...validBase,
+      shippingZoneId: 'accra-pickup',
+      pickupConfirmed: true,
+    });
+    expect(confirmed.success).toBe(true);
   });
 
   it('requires a valid Ghana MoMo phone number for Mobile Money payments', () => {

@@ -2,7 +2,6 @@ import * as Dialog from '@radix-ui/react-dialog';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Minus, Plus, ShoppingBag, Trash2, X } from 'lucide-react';
 import { Button } from '@/components/ui/Primitives';
-import { SHOP_CONFIG } from '@/config/shop';
 import { useI18n } from '@/i18n/useI18n';
 import { formatMoney } from '@/lib/utils';
 import {
@@ -21,10 +20,6 @@ export function CartDrawer() {
 
   const subtotal = selectCartSubtotal(items);
   const count = selectCartCount(items);
-
-  const freeThreshold = SHOP_CONFIG.freeDeliveryHeroThresholdPesewas;
-  const remainingForFree = Math.max(0, freeThreshold - subtotal);
-  const freeProgressPct = Math.min(100, Math.round((subtotal / freeThreshold) * 100));
 
   return (
     <Dialog.Root open={isOpen} onOpenChange={(open) => (!open ? closeCart() : undefined)}>
@@ -60,28 +55,13 @@ export function CartDrawer() {
             Review items in your shopping basket, adjust quantities, or proceed to checkout.
           </p>
 
-          {/* Free delivery progress */}
+          {/* Greater Accra fulfillment strip */}
           {items.length > 0 && (
             <div className="border-b border-[var(--color-border)] bg-[var(--color-surface-subtle)]/70 px-5 py-3">
               <p className="text-xs font-medium text-[var(--color-ink)]">
-                {remainingForFree === 0 ? (
-                  <span className="text-[var(--color-success)]">{t.cart.freeUnlocked}</span>
-                ) : (
-                  <>
-                    {t.cart.addMorePrefix}{' '}
-                    <span className="font-semibold text-[var(--color-primary)]">
-                      {formatMoney(remainingForFree)}
-                    </span>{' '}
-                    {t.cart.addMoreSuffix}
-                  </>
-                )}
+                Greater Accra: Delivery via <strong>Uber, Bolt &amp; Yango</strong> or Free Spintex
+                Pickup
               </p>
-              <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-[var(--color-border)]">
-                <div
-                  className="h-full rounded-full bg-[var(--color-primary)] transition-all duration-300"
-                  style={{ width: `${freeProgressPct}%` }}
-                />
-              </div>
             </div>
           )}
 

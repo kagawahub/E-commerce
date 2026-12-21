@@ -16,21 +16,17 @@ const PAYMENT_LABELS: Record<string, string> = {
 };
 
 const ZONE_LABELS: Record<string, string> = {
-  'greater-accra': 'Greater Accra Express',
-  'ashanti-kumasi': 'Kumasi & Ashanti',
-  'central-western': 'Takoradi & Cape Coast',
-  'nationwide-other': 'Nationwide Regional Delivery',
-  'accra-pickup': 'Accra Showroom Pickup',
+  'greater-accra-delivery': 'Delivery (Greater Accra · Uber / Bolt / Yango)',
+  'greater-accra': 'Delivery (Greater Accra)',
+  'accra-pickup': 'Pick up (Agblezaa, Spintex)',
 };
 
 const SHIPPING_ZONES: Record<
   string,
   { feePesewas: number; freeOverPesewas: number | null; allowsAlcohol: boolean; allowsCod: boolean }
 > = {
-  'greater-accra': { feePesewas: 3500, freeOverPesewas: 60000, allowsAlcohol: true, allowsCod: true },
-  'ashanti-kumasi': { feePesewas: 6500, freeOverPesewas: 90000, allowsAlcohol: true, allowsCod: false },
-  'central-western': { feePesewas: 6500, freeOverPesewas: null, allowsAlcohol: true, allowsCod: false },
-  'nationwide-other': { feePesewas: 8500, freeOverPesewas: null, allowsAlcohol: true, allowsCod: false },
+  'greater-accra-delivery': { feePesewas: 0, freeOverPesewas: null, allowsAlcohol: true, allowsCod: true },
+  'greater-accra': { feePesewas: 0, freeOverPesewas: null, allowsAlcohol: true, allowsCod: true },
   'accra-pickup': { feePesewas: 0, freeOverPesewas: 0, allowsAlcohol: true, allowsCod: true },
 };
 

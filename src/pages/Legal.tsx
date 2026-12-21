@@ -1,7 +1,6 @@
 import { Link, useParams } from 'react-router-dom';
 import { SHOP_CONFIG } from '@/config/shop';
 import { useDocumentMeta } from '@/hooks/useDocumentMeta';
-import { formatMoney } from '@/lib/utils';
 
 type LegalSlug = 'imprint' | 'privacy' | 'terms' | 'shipping-returns';
 
@@ -114,15 +113,10 @@ export function LegalPage() {
                   >
                     <div className="flex justify-between font-medium text-[var(--color-ink)]">
                       <span>{zone.name}</span>
-                      <span>
-                        {zone.feePesewas === 0 ? 'Free' : formatMoney(zone.feePesewas)}
-                      </span>
+                      <span>{zone.feeDisplayLabel}</span>
                     </div>
                     <p className="mt-1 text-xs text-[var(--color-muted)]">
                       {zone.regionLabel} · {zone.eta}
-                      {zone.freeOverPesewas
-                        ? ` · Free over ${formatMoney(zone.freeOverPesewas)}`
-                        : ''}
                     </p>
                   </div>
                 ))}
