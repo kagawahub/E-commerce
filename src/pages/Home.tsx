@@ -23,6 +23,7 @@ const CATEGORY_BADGE_TONE = {
   wine: 'wine',
   laundry: 'laundry',
   body: 'body',
+  gadgets: 'gadgets',
 } as const;
 
 export function HomePage() {
@@ -169,9 +170,9 @@ export function HomePage() {
           </Link>
         </div>
 
-        <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-5">
           {catsLoading
-            ? Array.from({ length: 4 }).map((_, i) => <ProductCardSkeleton key={i} />)
+            ? Array.from({ length: 5 }).map((_, i) => <ProductCardSkeleton key={i} />)
             : categories.map((cat) => {
                 const localized = translateCategory(cat.slug, locale);
                 return (
@@ -237,6 +238,7 @@ export function HomePage() {
                 { id: 'wine', label: t.nav.wine },
                 { id: 'laundry', label: t.nav.laundry },
                 { id: 'body-essentials', label: t.categories['body-essentials'].name },
+                { id: 'gadgets', label: t.nav.gadgets },
               ] as const
             ).map((tab) => (
               <button

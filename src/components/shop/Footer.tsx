@@ -63,6 +63,11 @@ export function Footer() {
                 </Link>
               </li>
               <li>
+                <Link to="/category/gadgets" className="hover:text-[var(--color-primary)]">
+                  {t.categories.gadgets.name}
+                </Link>
+              </li>
+              <li>
                 <Link to="/shop" className="hover:text-[var(--color-primary)]">
                   {t.footer.browseAll}
                 </Link>

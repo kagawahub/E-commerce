@@ -313,6 +313,7 @@ export function AdminPage() {
                   { id: 'wine', label: 'Wine' },
                   { id: 'laundry', label: 'Laundry' },
                   { id: 'body-essentials', label: 'Body' },
+                  { id: 'gadgets', label: 'Gadgets' },
                 ] as const
               ).map((item) => (
                 <button

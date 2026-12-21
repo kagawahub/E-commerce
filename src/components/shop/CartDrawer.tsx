@@ -127,6 +127,13 @@ export function CartDrawer() {
                   >
                     {t.categories['body-essentials'].name}
                   </Link>
+                  <Link
+                    to="/category/gadgets"
+                    onClick={closeCart}
+                    className="rounded-full border border-[var(--color-border-strong)] bg-[var(--color-surface)] px-4 py-2 text-xs font-medium text-[var(--color-ink)] hover:border-[var(--color-primary)]"
+                  >
+                    {t.categories.gadgets.name}
+                  </Link>
                 </div>
               </div>
             ) : (

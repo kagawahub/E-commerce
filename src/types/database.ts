@@ -1,6 +1,6 @@
-export type CategorySlug = 'food' | 'wine' | 'laundry' | 'body-essentials';
+export type CategorySlug = 'food' | 'wine' | 'laundry' | 'body-essentials' | 'gadgets';
 
-export type CategoryAccentToken = 'food' | 'wine' | 'laundry' | 'body';
+export type CategoryAccentToken = 'food' | 'wine' | 'laundry' | 'body' | 'gadgets';
 
 export interface Category {
   id: string;
@@ -62,11 +62,20 @@ export interface BodyAttributes {
   keyIngredients: string;
 }
 
+export interface GadgetAttributes {
+  kind: 'gadgets';
+  powerSpec: string;
+  warranty: string;
+  keyFeatures: string[];
+  whatsInBox: string;
+}
+
 export type ProductAttributes =
   | FoodAttributes
   | WineAttributes
   | LaundryAttributes
-  | BodyAttributes;
+  | BodyAttributes
+  | GadgetAttributes;
 
 export interface Product {
   id: string;

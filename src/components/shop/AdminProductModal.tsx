@@ -64,6 +64,11 @@ export function AdminProductModal({
   const [bodyVegan, setBodyVegan] = useState(false);
   const [bodyIngredients, setBodyIngredients] = useState('');
 
+  const [gadgetPower, setGadgetPower] = useState('220–240V (Ghana compatible)');
+  const [gadgetWarranty, setGadgetWarranty] = useState('12-month store warranty');
+  const [gadgetFeatures, setGadgetFeatures] = useState('');
+  const [gadgetBox, setGadgetBox] = useState('');
+
   // Uploaded images
   const [images, setImages] = useState<string[]>([]);
   const [uploading, setUploading] = useState(false);
@@ -117,6 +122,11 @@ export function AdminProductModal({
         setBodyScent(attr.scent);
         setBodyVegan(attr.vegan);
         setBodyIngredients(attr.keyIngredients);
+      } else if (attr.kind === 'gadgets') {
+        setGadgetPower(attr.powerSpec);
+        setGadgetWarranty(attr.warranty);
+        setGadgetFeatures(attr.keyFeatures.join(', '));
+        setGadgetBox(attr.whatsInBox);
       }
       setErrors({});
       setUploadError(null);
@@ -211,6 +221,10 @@ export function AdminProductModal({
       bodyScent,
       bodyVegan,
       bodyIngredients,
+      gadgetPower,
+      gadgetWarranty,
+      gadgetFeatures,
+      gadgetBox,
     });
 
     if (!parsed.success) {
@@ -281,13 +295,14 @@ export function AdminProductModal({
               <span className="text-xs font-semibold uppercase tracking-wider text-[var(--color-muted)]">
                 Department *
               </span>
-              <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
+              <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-5">
                 {(
                   [
                     { slug: 'food', label: 'Food & Pantry' },
                     { slug: 'wine', label: 'German Wine' },
                     { slug: 'laundry', label: 'Laundry' },
-                    { slug: 'body-essentials', label: 'Body Essentials' },
+                    { slug: 'body-essentials', label: 'Body' },
+                    { slug: 'gadgets', label: 'Gadgets' },
                   ] as const
                 ).map((dept) => (
                   <button
@@ -752,6 +767,59 @@ export function AdminProductModal({
                     />
                     Vegan formula
                   </label>
+                </div>
+              )}
+
+              {categorySlug === 'gadgets' && (
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div>
+                    <label htmlFor="gadget-power" className="text-xs font-medium">
+                      Power / Voltage (optional)
+                    </label>
+                    <Input
+                      id="gadget-power"
+                      value={gadgetPower}
+                      onChange={(e) => setGadgetPower(e.target.value)}
+                      placeholder="e.g. 2400W · 220–240V"
+                      className="mt-1"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="gadget-warranty" className="text-xs font-medium">
+                      Warranty (optional)
+                    </label>
+                    <Input
+                      id="gadget-warranty"
+                      value={gadgetWarranty}
+                      onChange={(e) => setGadgetWarranty(e.target.value)}
+                      placeholder="e.g. 12-month store warranty"
+                      className="mt-1"
+                    />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <label htmlFor="gadget-features" className="text-xs font-medium">
+                      Key Features (comma-separated, optional)
+                    </label>
+                    <Input
+                      id="gadget-features"
+                      value={gadgetFeatures}
+                      onChange={(e) => setGadgetFeatures(e.target.value)}
+                      placeholder="Ceramic soleplate, Anti-drip, Rapid heat-up"
+                      className="mt-1"
+                    />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <label htmlFor="gadget-box" className="text-xs font-medium">
+                      In the Box (optional)
+                    </label>
+                    <Input
+                      id="gadget-box"
+                      value={gadgetBox}
+                      onChange={(e) => setGadgetBox(e.target.value)}
+                      placeholder="Appliance, UK/Ghana adapter plug, user manual"
+                      className="mt-1"
+                    />
+                  </div>
                 </div>
               )}
               </div>

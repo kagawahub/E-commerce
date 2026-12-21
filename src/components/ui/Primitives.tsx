@@ -55,6 +55,8 @@ const badgeVariants = cva(
         laundry:
           'bg-[var(--color-cat-laundry-bg)] text-[var(--color-cat-laundry)] border border-[#C8DCE9]',
         body: 'bg-[var(--color-cat-body-bg)] text-[var(--color-cat-body)] border border-[#CADBCE]',
+        gadgets:
+          'bg-[var(--color-cat-gadgets-bg)] text-[var(--color-cat-gadgets)] border border-[#CFD6E0]',
         neutral:
           'bg-[var(--color-surface-subtle)] text-[var(--color-muted)] border border-[var(--color-border)]',
         success: 'bg-[var(--color-success-bg)] text-[var(--color-success)]',

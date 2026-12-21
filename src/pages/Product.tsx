@@ -443,6 +443,33 @@ export function ProductPage() {
                 </p>
               </div>
             )}
+
+            {product.attributes.kind === 'gadgets' && (
+              <div className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5 space-y-3 text-xs">
+                <h3 className="font-serif-editorial text-base font-semibold">
+                  {locale === 'de' ? 'Technische Daten & Lieferumfang' : 'Specifications & Box Contents'}
+                </h3>
+                <div className="flex flex-wrap gap-2">
+                  <Badge tone="gadgets">{product.attributes.powerSpec}</Badge>
+                  <Badge tone="success">{product.attributes.warranty}</Badge>
+                </div>
+                {product.attributes.keyFeatures.length > 0 && (
+                  <ul className="list-disc space-y-1 pl-4 text-[var(--color-muted)]">
+                    {product.attributes.keyFeatures.map((feat) => (
+                      <li key={feat}>{feat}</li>
+                    ))}
+                  </ul>
+                )}
+                {product.attributes.whatsInBox && (
+                  <p className="leading-relaxed text-[var(--color-muted)]">
+                    <strong className="text-[var(--color-ink)]">
+                      {locale === 'de' ? 'Lieferumfang: ' : 'In the box: '}
+                    </strong>
+                    {product.attributes.whatsInBox}
+                  </p>
+                )}
+              </div>
+            )}
           </div>
 
           <Link

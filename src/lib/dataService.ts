@@ -353,6 +353,16 @@ function buildAttributesFromForm(values: CreateProductFormValues): ProductAttrib
         vegan: values.bodyVegan,
         keyIngredients: values.bodyIngredients || 'See German pack label for full INCI list.',
       };
+    case 'gadgets':
+      return {
+        kind: 'gadgets',
+        powerSpec: values.gadgetPower || '220–240V (Ghana compatible)',
+        warranty: values.gadgetWarranty || '12-month store warranty',
+        keyFeatures: values.gadgetFeatures
+          ? values.gadgetFeatures.split(',').map((s) => s.trim()).filter(Boolean)
+          : ['Engineered in Germany', 'Built for daily durability'],
+        whatsInBox: values.gadgetBox || 'Main unit, power cord, and manual.',
+      };
   }
 }
 
@@ -361,6 +371,7 @@ const DEFAULT_CATEGORY_IMAGES: Record<CategorySlug, string> = {
   wine: '/images/cat-wine.jpg',
   laundry: '/images/cat-laundry.jpg',
   'body-essentials': '/images/cat-body.jpg',
+  gadgets: '/images/cat-gadgets.jpg',
 };
 
 export async function createProductAdmin(

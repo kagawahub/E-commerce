@@ -13,6 +13,7 @@ const CATEGORY_ACCENT_STYLES: Record<Product['category_slug'], string> = {
   wine: 'text-[var(--color-cat-wine)]',
   laundry: 'text-[var(--color-cat-laundry)]',
   'body-essentials': 'text-[var(--color-cat-body)]',
+  gadgets: 'text-[var(--color-cat-gadgets)]',
 };
 
 export const ProductCard = React.memo(function ProductCard({ product }: { product: Product }) {

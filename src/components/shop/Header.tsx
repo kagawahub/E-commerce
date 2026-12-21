@@ -41,6 +41,7 @@ export function Header() {
     wine: t.nav.wine,
     laundry: t.nav.laundry,
     'body-essentials': t.nav.body,
+    gadgets: t.nav.gadgets,
   };
 
   useEffect(() => {

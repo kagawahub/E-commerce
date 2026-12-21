@@ -17,6 +17,7 @@ const BANNER_STYLES: Record<string, string> = {
   wine: 'bg-[var(--color-cat-wine-bg)] border-[#E7C6CE]',
   laundry: 'bg-[var(--color-cat-laundry-bg)] border-[#C8DCE9]',
   'body-essentials': 'bg-[var(--color-cat-body-bg)] border-[#CADBCE]',
+  gadgets: 'bg-[var(--color-cat-gadgets-bg)] border-[#CFD6E0]',
   all: 'bg-[var(--color-surface-subtle)] border-[var(--color-border)]',
 };
 
@@ -37,7 +38,7 @@ export function CategoryPage() {
 
   const [searchQuery, setSearchQuery] = useState(searchParams.get('q') ?? '');
   const [selectedBrand, setSelectedBrand] = useState<string>(searchParams.get('brand') ?? '');
-  const [maxPriceGhs, setMaxPriceGhs] = useState<number>(500);
+  const [maxPriceGhs, setMaxPriceGhs] = useState<number>(2000);
   const [sortBy, setSortBy] = useState<SortOption>(
     (searchParams.get('sort') as SortOption) || 'featured',
   );
@@ -135,7 +136,7 @@ export function CategoryPage() {
   const hasActiveFilters = Boolean(
     searchQuery ||
       selectedBrand ||
-      maxPriceGhs < 500 ||
+      maxPriceGhs < 2000 ||
       wineRegion ||
       wineGrape ||
       wineSweetness ||
@@ -146,7 +147,7 @@ export function CategoryPage() {
   function resetFilters() {
     setSearchQuery('');
     setSelectedBrand('');
-    setMaxPriceGhs(500);
+    setMaxPriceGhs(2000);
     setWineRegion('');
     setWineGrape('');
     setWineSweetness('');
@@ -303,8 +304,8 @@ export function CategoryPage() {
               id="max-price"
               type="range"
               min={60}
-              max={500}
-              step={10}
+              max={2000}
+              step={20}
               value={maxPriceGhs}
               onChange={(e) => setMaxPriceGhs(Number(e.target.value))}
               className="mt-2.5 w-full accent-[var(--color-primary)]"

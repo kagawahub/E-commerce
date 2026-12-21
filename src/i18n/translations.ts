@@ -15,6 +15,7 @@ export const TRANSLATIONS = {
       wine: 'Wine',
       laundry: 'Laundry',
       body: 'Body',
+      gadgets: 'Gadgets',
       allGoods: 'All Goods',
       allGermanGoods: 'All German Goods',
       searchShort: 'Search…',
@@ -53,6 +54,12 @@ export const TRANSLATIONS = {
         description:
           'Dermatologist-trusted German soaps, botanical shower creams, classic rich creams, and pharmacy-grade oral care.',
       },
+      gadgets: {
+        name: 'Gadgets & Appliances',
+        subtitle: 'Home & Kitchen Tech',
+        description:
+          'Precision German home appliances, steam irons, electric kettles, and reliable everyday gadgets built to last.',
+      },
     } satisfies Record<CategorySlug, { name: string; subtitle: string; description: string }>,
     home: {
       heroBadge: 'German Quality · Delivered Across Ghana',
@@ -64,8 +71,8 @@ export const TRANSLATIONS = {
       trustAccra: 'Same-day Accra delivery',
       trustPayments: 'MTN MoMo, Telecel & Cash',
       trustAuthentic: '100% authentic German stock',
-      heroCardTitle: 'Four Departments',
-      heroCardItems: 'Food · Wine · Laundry · Body Essentials',
+      heroCardTitle: 'Five Departments',
+      heroCardItems: 'Food · Wine · Laundry · Body · Gadgets',
       heroCardPrice: 'Prices in GHS ₵',
       aislesEyebrow: 'Curated Aisles',
       aislesHeading: 'Shop by Department',
@@ -289,6 +296,7 @@ export const TRANSLATIONS = {
       wine: 'Wein',
       laundry: 'Wäsche',
       body: 'Körperpflege',
+      gadgets: 'Technik',
       allGoods: 'Alle Waren',
       allGermanGoods: 'Alle deutschen Waren',
       searchShort: 'Suchen…',
@@ -327,6 +335,12 @@ export const TRANSLATIONS = {
         description:
           'Dermatologisch getestete deutsche Seifen, natürliche Pflegeduschen, klassische Cremes und Zahnpflege.',
       },
+      gadgets: {
+        name: 'Technik & Geräte',
+        subtitle: 'Haushalt & Küche',
+        description:
+          'Präzise deutsche Haushaltsgeräte, Dampfbügeleisen, Wasserkocher und langlebige Alltagstechnik.',
+      },
     } satisfies Record<CategorySlug, { name: string; subtitle: string; description: string }>,
     home: {
       heroBadge: 'Deutsche Qualität · Lieferung in ganz Ghana',
@@ -338,8 +352,8 @@ export const TRANSLATIONS = {
       trustAccra: 'Lieferung am selben Tag in Accra',
       trustPayments: 'MTN MoMo, Telecel & Barzahlung',
       trustAuthentic: '100 % originale deutsche Marken',
-      heroCardTitle: 'Vier Abteilungen',
-      heroCardItems: 'Lebensmittel · Wein · Wäsche · Körperpflege',
+      heroCardTitle: 'Fünf Abteilungen',
+      heroCardItems: 'Lebensmittel · Wein · Wäsche · Körper · Technik',
       heroCardPrice: 'Preise in GHS ₵',
       aislesEyebrow: 'Kuratierte Bereiche',
       aislesHeading: 'Nach Abteilung einkaufen',

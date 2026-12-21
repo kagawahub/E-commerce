@@ -84,7 +84,7 @@ export const adminProductSchema = z.object({
 export const createProductSchema = z.object({
   name: z.string().trim().min(2, 'Product name is required').max(160),
   brand: z.string().trim().max(80).optional().default(''),
-  categorySlug: z.enum(['food', 'wine', 'laundry', 'body-essentials']),
+  categorySlug: z.enum(['food', 'wine', 'laundry', 'body-essentials', 'gadgets']),
   short_description: z.string().trim().max(220).optional().default(''),
   description: z.string().trim().max(2000).optional().default(''),
   priceGhs: z.coerce.number().min(0.5, 'Enter a valid price in GHS (₵)').max(100000),
@@ -126,6 +126,11 @@ export const createProductSchema = z.object({
   bodyScent: z.string().trim().max(80).optional().default(''),
   bodyVegan: z.boolean().optional().default(false),
   bodyIngredients: z.string().trim().max(800).optional().default(''),
+  // Gadgets (all optional)
+  gadgetPower: z.string().trim().max(80).optional().default('220–240V (Ghana compatible)'),
+  gadgetWarranty: z.string().trim().max(80).optional().default('12-month store warranty'),
+  gadgetFeatures: z.string().trim().max(400).optional().default(''),
+  gadgetBox: z.string().trim().max(240).optional().default(''),
 });
 
 export type CreateProductFormInput = z.input<typeof createProductSchema>;

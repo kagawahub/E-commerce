@@ -53,6 +53,18 @@ export const DEMO_CATEGORIES: Category[] = [
     parent_id: null,
     sort_order: 4,
   },
+  {
+    id: 'cat-gadgets',
+    slug: 'gadgets',
+    name: 'Gadgets & Appliances',
+    subtitle: 'Home & Kitchen Tech',
+    description:
+      'Precision German home appliances, steam irons, electric kettles, and reliable everyday gadgets built to last.',
+    accent_token: 'gadgets',
+    image_url: '/images/cat-gadgets.jpg',
+    parent_id: null,
+    sort_order: 5,
+  },
 ];
 
 export const DEMO_PRODUCTS: Product[] = [
@@ -600,5 +612,73 @@ export const DEMO_PRODUCTS: Product[] = [
     is_active: true,
     is_featured: false,
     created_at: '2026-12-15T10:00:00Z',
+  },
+
+  // ---- GADGETS ----
+  {
+    id: 'prod-501',
+    slug: 'bosch-sensixx-steam-iron-2400w',
+    name: 'Sensixx Ceramic Steam Iron (2400W)',
+    short_description: 'Fast-heating German steam iron with smooth PalladiumGlissée ceramic soleplate.',
+    description:
+      'Sample placeholder listing: Engineered for effortless crease removal on crisp cotton shirts and heavy linens. Features powerful continuous steam, drip-stop protection, and built-in anti-calc cleaning.',
+    category_id: 'cat-gadgets',
+    category_slug: 'gadgets',
+    brand: 'Bosch',
+    price_pesewas: 68000,
+    currency: 'GHS',
+    unit_label: '2400 W · 220–240V',
+    unit_price_pesewas: null,
+    unit_price_basis: null,
+    stock: 12,
+    images: ['/images/prod-iron.jpg', '/images/cat-gadgets.jpg'],
+    tags: ['New', 'Bestseller'],
+    attributes: {
+      kind: 'gadgets',
+      powerSpec: '2400W · 220–240V (Ghana compatible)',
+      warranty: '12-month store warranty',
+      keyFeatures: [
+        'Ceramic non-stick glide soleplate',
+        '140 g/min steam shot + vertical steam',
+        '3AntiCalc self-clean system & DripStop',
+      ],
+      whatsInBox: 'Bosch Sensixx Steam Iron, filling beaker, user manual.',
+    },
+    is_active: true,
+    is_featured: true,
+    created_at: '2026-12-21T10:00:00Z',
+  },
+  {
+    id: 'prod-502',
+    slug: 'wmf-stelio-stainless-electric-kettle',
+    name: 'Stelio Brushed Steel Electric Kettle (1.7L)',
+    short_description: 'Cromargan stainless-steel cordless German kettle with rapid 2400W boil.',
+    description:
+      'Sample placeholder listing: Crafted in satin-finish German Cromargan 18/10 stainless steel with one-hand lid release, concealed heating element, washable limescale filter, and dry-boil safety shutoff.',
+    category_id: 'cat-gadgets',
+    category_slug: 'gadgets',
+    brand: 'WMF',
+    price_pesewas: 59500,
+    currency: 'GHS',
+    unit_label: '1.7 L · 2400 W',
+    unit_price_pesewas: null,
+    unit_price_basis: null,
+    stock: 15,
+    images: ['/images/prod-kettle.jpg', '/images/cat-gadgets.jpg'],
+    tags: ['New'],
+    attributes: {
+      kind: 'gadgets',
+      powerSpec: '2400W · 220–240V (Ghana compatible)',
+      warranty: '12-month store warranty',
+      keyFeatures: [
+        'Cromargan 18/10 brushed stainless steel body',
+        '360° cordless base with integrated cord wrap',
+        'Removable washable anti-scale filter & auto shutoff',
+      ],
+      whatsInBox: 'WMF Stelio 1.7L Kettle, 360° power base, user manual.',
+    },
+    is_active: true,
+    is_featured: true,
+    created_at: '2026-12-21T10:01:00Z',
   },
 ];
