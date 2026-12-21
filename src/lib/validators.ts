@@ -26,11 +26,12 @@ export const checkoutFormSchema = z
     streetLine: z
       .string()
       .trim()
-      .min(3, 'Enter your Greater Accra address or pickup details')
-      .max(200),
+      .max(200)
+      .optional()
+      .default('Greater Accra (Destination set on rider app)'),
     landmark: z.string().trim().max(150).optional().default(''),
-    city: z.string().trim().min(2, 'Enter your area or neighbourhood in Greater Accra').max(80),
-    region: z.string().trim().min(2).max(80).default('Greater Accra'),
+    city: z.string().trim().max(80).optional().default('Accra'),
+    region: z.string().trim().max(80).optional().default('Greater Accra'),
     ghanaPostGps: z.string().trim().max(30).optional().default(''),
     deliveryPlatform: z.enum(['uber', 'bolt', 'yango']).nullable().optional().default(null),
     pickupConfirmed: z.boolean().optional().default(false),

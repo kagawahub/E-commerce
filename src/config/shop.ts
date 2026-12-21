@@ -91,7 +91,7 @@ export const SHOP_CONFIG = {
       id: 'uber' as const,
       name: 'Uber',
       subtitle: 'Uber Package / Ride',
-      note: 'Opens Uber with Agblezaa, Spintex as pickup and your address as destination.',
+      note: 'Opens Uber with Agblezaa, Spintex as pickup — enter your destination on Uber.',
       badgeBg: '#1B1B1F',
       badgeText: '#FFFFFF',
     },
@@ -99,7 +99,7 @@ export const SHOP_CONFIG = {
       id: 'bolt' as const,
       name: 'Bolt',
       subtitle: 'Bolt Send / Ride',
-      note: 'Opens Bolt and copies our Spintex pickup & your destination for instant paste.',
+      note: 'Opens Bolt and copies Agblezaa, Spintex as pickup — enter your destination on Bolt.',
       badgeBg: '#2EB872',
       badgeText: '#FFFFFF',
     },
@@ -107,7 +107,7 @@ export const SHOP_CONFIG = {
       id: 'yango' as const,
       name: 'Yango',
       subtitle: 'Yango Delivery / Ride',
-      note: 'Opens Yango route from Agblezaa, Spintex to your Greater Accra destination.',
+      note: 'Opens Yango with Agblezaa, Spintex as pickup — enter your destination on Yango.',
       badgeBg: '#D92D20',
       badgeText: '#FFFFFF',
     },
@@ -179,12 +179,9 @@ export function getPaymentMethod(methodId: PaymentMethodId): PaymentMethodConfig
 
 export function buildDeliveryPlatformUrl(
   platform: DeliveryPlatformId,
-  destination: { address: string; lat?: number; lng?: number },
+  destination?: { address?: string; lat?: number; lng?: number },
 ): string {
   const pickup = SHOP_CONFIG.contact.pickupCoords;
-  const destAddress = destination.address.trim()
-    ? `${destination.address.trim()}, Greater Accra, Ghana`
-    : 'Accra, Ghana';
 
   if (platform === 'uber') {
     const params = new URLSearchParams({
@@ -193,9 +190,14 @@ export function buildDeliveryPlatformUrl(
       'pickup[longitude]': String(pickup.lng),
       'pickup[nickname]': pickup.nickname,
       'pickup[formatted_address]': pickup.formattedAddress,
-      'dropoff[formatted_address]': destAddress,
     });
-    if (destination.lat !== undefined && destination.lng !== undefined) {
+    if (destination?.address?.trim()) {
+      params.set(
+        'dropoff[formatted_address]',
+        `${destination.address.trim()}, Greater Accra, Ghana`,
+      );
+    }
+    if (destination?.lat !== undefined && destination?.lng !== undefined) {
       params.set('dropoff[latitude]', String(destination.lat));
       params.set('dropoff[longitude]', String(destination.lng));
     }
@@ -208,17 +210,16 @@ export function buildDeliveryPlatformUrl(
       'start-lon': String(pickup.lng),
       ref: 'desistas',
     });
-    if (destination.lat !== undefined && destination.lng !== undefined) {
+    if (destination?.lat !== undefined && destination?.lng !== undefined) {
       params.set('end-lat', String(destination.lat));
       params.set('end-lon', String(destination.lng));
     }
     return `https://yango.go.link/route?${params.toString()}`;
   }
 
-  // Bolt universal web/app link (Bolt manages address fields interactively inside the app/web UI)
+  // Bolt universal web/app link with pickup address hint
   const boltParams = new URLSearchParams({
     pickup: pickup.formattedAddress,
-    destination: destAddress,
   });
   return `https://m.bolt.eu/?${boltParams.toString()}`;
 }

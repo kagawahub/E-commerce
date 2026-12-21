@@ -28,21 +28,15 @@ describe('De Sista’s currency & Ghana shipping config', () => {
     expect(calculateShippingPesewas('greater-accra-delivery', 55000)).toBe(0);
     expect(calculateShippingPesewas('accra-pickup', 10000)).toBe(0);
 
-    const uberUrl = buildDeliveryPlatformUrl('uber', { address: 'East Legon, Accra' });
+    const uberUrl = buildDeliveryPlatformUrl('uber');
     expect(uberUrl).toContain('https://m.uber.com/ul/');
     expect(uberUrl).toContain('Agblezaa');
-    expect(uberUrl).toContain('East+Legon');
 
-    const yangoUrl = buildDeliveryPlatformUrl('yango', {
-      address: 'Osu, Accra',
-      lat: 5.556,
-      lng: -0.175,
-    });
+    const yangoUrl = buildDeliveryPlatformUrl('yango');
     expect(yangoUrl).toContain('https://yango.go.link/route');
     expect(yangoUrl).toContain('start-lat=5.6295');
-    expect(yangoUrl).toContain('end-lat=5.556');
 
-    const boltUrl = buildDeliveryPlatformUrl('bolt', { address: 'Tema' });
+    const boltUrl = buildDeliveryPlatformUrl('bolt');
     expect(boltUrl).toContain('https://m.bolt.eu/');
   });
 });
@@ -53,21 +47,11 @@ describe('Ghana Checkout Zod Validator (Greater Accra Delivery, Pickup & MoMo)',
     guestEmail: 'ama@example.com',
     guestPhone: '0244123456',
     shippingZoneId: 'greater-accra-delivery' as const,
-    streetLine: '14 Boundary Road, East Legon',
-    landmark: 'Near A&C Mall',
-    city: 'Accra',
-    region: 'Greater Accra',
-    ghanaPostGps: 'GD-042-8190',
-    deliveryPlatform: 'uber' as const,
-    pickupConfirmed: false,
     paymentMethod: 'momo_mtn' as const,
     momoNumber: '0244123456',
-    ageVerified18Plus: true,
-    notes: '',
-    containsAlcohol: true,
   };
 
-  it('accepts Greater Accra delivery with Uber, Bolt, or Yango', () => {
+  it('accepts Greater Accra checkout without requiring destination address inputs', () => {
     const res = checkoutFormSchema.safeParse(validBase);
     expect(res.success).toBe(true);
   });
