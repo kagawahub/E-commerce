@@ -15,6 +15,7 @@ import { CheckoutPage } from '@/pages/Checkout';
 import { HomePage } from '@/pages/Home';
 import { LegalPage } from '@/pages/Legal';
 import { NotFoundPage } from '@/pages/NotFound';
+import { PickupConfirmPage } from '@/pages/PickupConfirm';
 import { ProductPage } from '@/pages/Product';
 import { useAuthStore } from '@/store/authStore';
 
@@ -61,6 +62,8 @@ function AppShell() {
             <Route path="/product/:slug" element={<ProductPage />} />
             <Route path="/cart" element={<CartPage />} />
             <Route path="/checkout" element={<CheckoutPage />} />
+            <Route path="/pickup" element={<PickupConfirmPage />} />
+            <Route path="/pickup/:orderNumber" element={<PickupConfirmPage />} />
             <Route path="/account" element={<AccountPage />} />
             <Route path="/admin" element={<AdminPage />} />
             <Route path="/legal/:page" element={<LegalPage />} />

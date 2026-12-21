@@ -174,6 +174,10 @@ Deno.serve(async (req) => {
       zone.freeOverPesewas !== null && subtotalPesewas >= zone.freeOverPesewas ? 0 : zone.feePesewas;
     const totalPesewas = subtotalPesewas + shippingPesewas;
     const orderNumber = `DS-${new Date().getFullYear()}-${crypto.randomUUID().slice(0, 6).toUpperCase()}`;
+    const pickupCode =
+      input.shippingZoneId === 'accra-pickup'
+        ? String(Math.floor(1000 + Math.random() * 9000))
+        : null;
 
     const paymentStatus = input.paymentMethod === 'cash_on_delivery' ? 'cod_due' : 'awaiting_momo';
     const orderStatus = input.paymentMethod === 'cash_on_delivery' ? 'confirmed' : 'pending';
@@ -193,6 +197,8 @@ Deno.serve(async (req) => {
         order_status: orderStatus,
         contains_alcohol: containsAlcohol,
         age_verified_18_plus: input.ageVerified18Plus,
+        pickup_confirmed: false,
+        pickup_code: pickupCode,
         subtotal_pesewas: subtotalPesewas,
         shipping_pesewas: shippingPesewas,
         total_pesewas: totalPesewas,

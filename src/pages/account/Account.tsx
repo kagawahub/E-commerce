@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { LogOut, MapPin, Package, ShieldCheck, Trash2, User } from 'lucide-react';
+import { CheckCircle2, LogOut, MapPin, Package, ShieldCheck, Trash2, User } from 'lucide-react';
 import { Badge, Button, Input } from '@/components/ui/Primitives';
 import { getPaymentMethod } from '@/config/shop';
 import { useAddresses, useOrders } from '@/hooks/useCatalog';
 import { useDocumentMeta } from '@/hooks/useDocumentMeta';
-import { addAddress, deleteAddress } from '@/lib/dataService';
+import { addAddress, confirmOrderPickup, deleteAddress } from '@/lib/dataService';
 import { isSupabaseConfigured } from '@/lib/supabase';
 import { formatMoney, formatShortDate } from '@/lib/utils';
 import { authSchema } from '@/lib/validators';
@@ -35,6 +35,8 @@ export function AccountPage() {
   const [newGps, setNewGps] = useState('');
   const [savingAddress, setSavingAddress] = useState(false);
   const [addressError, setAddressError] = useState<string | null>(null);
+  const [confirmingOrderNum, setConfirmingOrderNum] = useState<string | null>(null);
+  const [pickupFeedback, setPickupFeedback] = useState<string | null>(null);
 
   const { data: orders = [] } = useOrders({
     customerId: user?.id,
@@ -99,6 +101,20 @@ export function AccountPage() {
     if (!user) return;
     await deleteAddress(user.id, addressId);
     await queryClient.invalidateQueries({ queryKey: ['addresses', user.id] });
+  }
+
+  async function handleConfirmOrderPickup(orderNumber: string, phone: string) {
+    setPickupFeedback(null);
+    setConfirmingOrderNum(orderNumber);
+    try {
+      await confirmOrderPickup(orderNumber, phone);
+      await queryClient.invalidateQueries({ queryKey: ['orders'] });
+      setPickupFeedback(`Pickup confirmed for ${orderNumber}! Staff are cleared to hand it over.`);
+    } catch (err) {
+      setPickupFeedback(err instanceof Error ? err.message : 'Unable to confirm pickup');
+    } finally {
+      setConfirmingOrderNum(null);
+    }
   }
 
   if (!user) {
@@ -249,6 +265,12 @@ export function AccountPage() {
             Order History
           </h2>
 
+          {pickupFeedback && (
+            <div className="mt-3 rounded-[var(--radius-md)] bg-[var(--color-success-bg)] px-4 py-2.5 text-xs font-medium text-[var(--color-success)]">
+              {pickupFeedback}
+            </div>
+          )}
+
           {orders.length === 0 ? (
             <div className="mt-4 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-8 text-center">
               <p className="text-sm text-[var(--color-muted)]">
@@ -294,6 +316,45 @@ export function AccountPage() {
                       </li>
                     ))}
                   </ul>
+
+                  {order.shipping_zone_id === 'accra-pickup' && (
+                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--color-border)] pt-3">
+                      {order.pickup_confirmed ? (
+                        <Badge tone="success">
+                          <CheckCircle2 className="h-3 w-3" />
+                          Pickup Confirmed — Ready for Handover
+                        </Badge>
+                      ) : (
+                        <>
+                          <span className="text-xs text-[var(--color-muted)]">
+                            {order.pickup_code ? (
+                              <>
+                                Handover Code:{' '}
+                                <strong className="font-mono text-[var(--color-ink)]">
+                                  {order.pickup_code}
+                                </strong>
+                              </>
+                            ) : (
+                              'Confirm right before item is handed to you or your rider'
+                            )}
+                          </span>
+                          <Button
+                            type="button"
+                            size="sm"
+                            disabled={confirmingOrderNum === order.order_number}
+                            onClick={() =>
+                              void handleConfirmOrderPickup(order.order_number, order.guest_phone)
+                            }
+                          >
+                            <CheckCircle2 className="h-3.5 w-3.5" />
+                            {confirmingOrderNum === order.order_number
+                              ? 'Confirming…'
+                              : 'Confirm Pickup'}
+                          </Button>
+                        </>
+                      )}
+                    </div>
+                  )}
                 </div>
               ))}
             </div>

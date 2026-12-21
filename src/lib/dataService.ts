@@ -189,6 +189,12 @@ export async function submitOrder(input: CreateOrderInput): Promise<Order> {
     order_status: checkout.paymentMethod === 'cash_on_delivery' ? 'confirmed' : 'pending',
     contains_alcohol: checkout.containsAlcohol,
     age_verified_18_plus: checkout.ageVerified18Plus,
+    pickup_confirmed: false,
+    pickup_confirmed_at: null,
+    pickup_code:
+      checkout.shippingZoneId === 'accra-pickup'
+        ? String(Math.floor(1000 + Math.random() * 9000))
+        : null,
     subtotal_pesewas: subtotalPesewas,
     shipping_pesewas: shippingPesewas,
     total_pesewas: totalPesewas,
@@ -222,6 +228,53 @@ export async function submitOrder(input: CreateOrderInput): Promise<Order> {
   writeDemoProducts(updatedProducts);
 
   return order;
+}
+
+export async function confirmOrderPickup(
+  orderNumber: string,
+  phone?: string,
+): Promise<{ order_number: string; pickup_confirmed: boolean; pickup_confirmed_at: string }> {
+  const cleanOrderNumber = orderNumber.trim().toUpperCase();
+
+  if (isSupabaseConfigured && supabase) {
+    const { data, error } = await supabase.functions.invoke('confirm-pickup', {
+      body: { orderNumber: cleanOrderNumber, phone: phone ?? '' },
+    });
+
+    if (error) {
+      throw new Error(error.message || 'Could not confirm pickup. Please verify your order number and phone.');
+    }
+
+    const payload = data as {
+      error?: string;
+      order_number: string;
+      pickup_confirmed: boolean;
+      pickup_confirmed_at: string;
+    };
+    if (payload.error) {
+      throw new Error(payload.error);
+    }
+    return payload;
+  }
+
+  // Demo fallback
+  const confirmedAt = new Date().toISOString();
+  const orders = readDemoOrders();
+  const found = orders.find((o) => o.order_number.toUpperCase() === cleanOrderNumber);
+  if (!found) {
+    throw new Error('Order not found. Check your order reference number.');
+  }
+  const next = orders.map((o) =>
+    o.order_number.toUpperCase() === cleanOrderNumber
+      ? { ...o, pickup_confirmed: true, pickup_confirmed_at: confirmedAt }
+      : o,
+  );
+  writeDemoOrders(next);
+  return {
+    order_number: cleanOrderNumber,
+    pickup_confirmed: true,
+    pickup_confirmed_at: confirmedAt,
+  };
 }
 
 export async function fetchOrders(options?: {

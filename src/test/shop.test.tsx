@@ -72,20 +72,13 @@ describe('Ghana Checkout Zod Validator (Greater Accra Delivery, Pickup & MoMo)',
     expect(res.success).toBe(true);
   });
 
-  it('requires clicking Confirm Pickup for Spintex pickup orders', () => {
-    const unconfirmed = checkoutFormSchema.safeParse({
+  it('allows placing a Spintex pickup order so buyer confirms pickup later at handover', () => {
+    const pickupOrder = checkoutFormSchema.safeParse({
       ...validBase,
       shippingZoneId: 'accra-pickup',
       pickupConfirmed: false,
     });
-    expect(unconfirmed.success).toBe(false);
-
-    const confirmed = checkoutFormSchema.safeParse({
-      ...validBase,
-      shippingZoneId: 'accra-pickup',
-      pickupConfirmed: true,
-    });
-    expect(confirmed.success).toBe(true);
+    expect(pickupOrder.success).toBe(true);
   });
 
   it('requires a valid Ghana MoMo phone number for Mobile Money payments', () => {

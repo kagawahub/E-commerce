@@ -87,6 +87,11 @@ export function Footer() {
                 </Link>
               </li>
               <li>
+                <Link to="/pickup" className="hover:text-[var(--color-primary)]">
+                  Confirm Pickup Handover
+                </Link>
+              </li>
+              <li>
                 <Link to="/legal/shipping-returns" className="hover:text-[var(--color-primary)]">
                   {t.footer.ghanaDelivery}
                 </Link>

@@ -48,14 +48,6 @@ export const checkoutFormSchema = z
   .superRefine((data, ctx) => {
     const zone = getShippingZone(data.shippingZoneId);
 
-    if (data.shippingZoneId === 'accra-pickup' && !data.pickupConfirmed) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ['pickupConfirmed'],
-        message: 'Please click "Confirm Pickup" before placing your pickup order',
-      });
-    }
-
     if (data.paymentMethod !== 'cash_on_delivery') {
       if (!data.momoNumber || !ghanaPhoneRegex.test(data.momoNumber)) {
         ctx.addIssue({

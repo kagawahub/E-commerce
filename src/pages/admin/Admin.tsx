@@ -4,10 +4,13 @@ import { useQueryClient } from '@tanstack/react-query';
 import {
   Camera,
   Check,
+  CheckCircle2,
+  Clock,
   Loader2,
   Package,
   Pencil,
   Plus,
+  RefreshCw,
   Search,
   ShieldAlert,
   ShieldCheck,
@@ -430,6 +433,20 @@ export function AdminPage() {
         </div>
       ) : (
         <div className="mt-6 space-y-4">
+          <div className="flex items-center justify-between">
+            <p className="text-xs text-[var(--color-muted)]">
+              Check live buyer pickup confirmations before releasing parcels at Agblezaa, Spintex.
+            </p>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => void queryClient.invalidateQueries({ queryKey: ['orders'] })}
+            >
+              <RefreshCw className="h-3.5 w-3.5" />
+              Refresh Orders
+            </Button>
+          </div>
           {orders.length === 0 ? (
             <div className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-10 text-center text-sm text-[var(--color-muted)]">
               No orders placed yet. Complete a test checkout with MoMo or Cash on Delivery to see it
@@ -443,10 +460,27 @@ export function AdminPage() {
               >
                 <div className="flex flex-wrap items-center justify-between gap-4">
                   <div>
-                    <p className="text-base font-semibold text-[var(--color-ink)]">
-                      {order.order_number} · {order.guest_name}
-                    </p>
-                    <p className="text-xs text-[var(--color-muted)]">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="text-base font-semibold text-[var(--color-ink)]">
+                        {order.order_number} · {order.guest_name}
+                      </p>
+                      {order.shipping_zone_id === 'accra-pickup' &&
+                        (order.pickup_confirmed ? (
+                          <Badge tone="success">
+                            <CheckCircle2 className="h-3 w-3" />
+                            Buyer Confirmed Pickup — Safe to Release
+                          </Badge>
+                        ) : (
+                          <Badge tone="warning">
+                            <Clock className="h-3 w-3" />
+                            Awaiting Buyer Pickup Confirmation
+                          </Badge>
+                        ))}
+                      {order.pickup_code && (
+                        <Badge tone="neutral">Code: {order.pickup_code}</Badge>
+                      )}
+                    </div>
+                    <p className="mt-1 text-xs text-[var(--color-muted)]">
                       {formatShortDate(order.created_at)} · {order.guest_phone} ·{' '}
                       {getPaymentMethod(order.payment_method).label}
                     </p>
@@ -454,6 +488,11 @@ export function AdminPage() {
                       {order.shipping_address.streetLine}, {order.shipping_address.city},{' '}
                       {order.shipping_address.region}
                     </p>
+                    {order.notes && (
+                      <p className="mt-1 text-xs font-medium text-[var(--color-primary)]">
+                        Note: {order.notes}
+                      </p>
+                    )}
                   </div>
 
                   <div className="flex items-center gap-3">

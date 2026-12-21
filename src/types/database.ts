@@ -164,6 +164,9 @@ export interface Order {
   order_status: OrderStatus;
   contains_alcohol: boolean;
   age_verified_18_plus: boolean;
+  pickup_confirmed?: boolean;
+  pickup_confirmed_at?: string | null;
+  pickup_code?: string | null;
   subtotal_pesewas: number;
   shipping_pesewas: number;
   total_pesewas: number;

@@ -24,7 +24,7 @@ import {
 import { useProducts } from '@/hooks/useCatalog';
 import { useDocumentMeta } from '@/hooks/useDocumentMeta';
 import { useI18n } from '@/i18n/useI18n';
-import { submitOrder } from '@/lib/dataService';
+import { confirmOrderPickup, submitOrder } from '@/lib/dataService';
 import { buildWhatsAppUrl, cn, formatMoney } from '@/lib/utils';
 import { checkoutFormSchema } from '@/lib/validators';
 import { useAuthStore } from '@/store/authStore';
@@ -65,10 +65,11 @@ export function CheckoutPage() {
     undefined,
   );
 
-  // Spintex Pickup confirmation (self or own rider)
-  const [pickupConfirmed, setPickupConfirmed] = useState(false);
+  // Spintex Pickup (buyer confirms handover right before item is released to them or their rider)
   const [pickupBy, setPickupBy] = useState<'self' | 'rider'>('self');
   const [riderDetails, setRiderDetails] = useState('');
+  const [confirmingPickup, setConfirmingPickup] = useState(false);
+  const [pickupConfirmError, setPickupConfirmError] = useState<string | null>(null);
 
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethodId>('momo_mtn');
   const [momoNumber, setMomoNumber] = useState(user?.phone ?? '');
@@ -91,7 +92,6 @@ export function CheckoutPage() {
 
   function selectDeliveryMode() {
     setShippingZoneId('greater-accra-delivery');
-    setPickupConfirmed(false);
     if (streetLine.startsWith('Showroom Pickup')) {
       setStreetLine('');
     }
@@ -123,8 +123,8 @@ export function CheckoutPage() {
     if (shippingZoneId === 'accra-pickup') {
       noteParts.push(
         pickupBy === 'rider'
-          ? `Pickup confirmed (Customer sending own rider${riderDetails.trim() ? `: ${riderDetails.trim()}` : ''})`
-          : 'Pickup confirmed (Self pickup at Agblezaa, Spintex)',
+          ? `Pickup by customer's rider${riderDetails.trim() ? `: ${riderDetails.trim()}` : ''}`
+          : 'Self pickup at Agblezaa, Spintex',
       );
     }
     if (notes.trim()) noteParts.push(notes.trim());
@@ -140,7 +140,7 @@ export function CheckoutPage() {
       region: 'Greater Accra',
       ghanaPostGps,
       deliveryPlatform,
-      pickupConfirmed,
+      pickupConfirmed: false,
       paymentMethod,
       momoNumber,
       ageVerified18Plus: true,
@@ -219,6 +219,27 @@ export function CheckoutPage() {
     }
   }
 
+  async function handleConfirmHandover() {
+    if (!confirmedOrder) return;
+    setPickupConfirmError(null);
+    setConfirmingPickup(true);
+    try {
+      const res = await confirmOrderPickup(
+        confirmedOrder.order_number,
+        confirmedOrder.guest_phone,
+      );
+      setConfirmedOrder({
+        ...confirmedOrder,
+        pickup_confirmed: res.pickup_confirmed,
+        pickup_confirmed_at: res.pickup_confirmed_at,
+      });
+    } catch (err) {
+      setPickupConfirmError(err instanceof Error ? err.message : 'Unable to confirm pickup');
+    } finally {
+      setConfirmingPickup(false);
+    }
+  }
+
   // Confirmation view
   if (confirmedOrder) {
     const methodInfo = getPaymentMethod(confirmedOrder.payment_method);
@@ -255,28 +276,82 @@ export function CheckoutPage() {
           {/* Fulfillment summary & quick dispatch / pickup CTA */}
           <div className="mt-5 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-primary-soft)]/45 p-4 text-sm">
             {isPickupOrder ? (
-              <div className="space-y-2">
-                <div className="flex items-center justify-between gap-2">
+              <div className="space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-semibold text-[var(--color-primary)]">
-                    Pickup Confirmed · Agblezaa, Spintex
+                    Handover Confirmation · Agblezaa, Spintex
                   </span>
-                  <Badge tone="success">Confirmed</Badge>
+                  {confirmedOrder.pickup_confirmed ? (
+                    <Badge tone="success">Pickup Confirmed ✓</Badge>
+                  ) : (
+                    <Badge tone="warning">Awaiting Pickup Confirmation</Badge>
+                  )}
                 </div>
-                <p className="text-xs text-[var(--color-muted)]">
-                  Collect at <strong>{SHOP_CONFIG.contact.location}</strong> (
-                  {SHOP_CONFIG.contact.hours}). If sending your own rider, share order reference{' '}
-                  <strong>{confirmedOrder.order_number}</strong> with them.
+
+                {confirmedOrder.pickup_code && (
+                  <div className="inline-flex items-center gap-2 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-1.5 text-xs">
+                    <span className="text-[var(--color-muted)]">Handover Code:</span>
+                    <strong className="font-mono text-base tracking-widest text-[var(--color-ink)]">
+                      {confirmedOrder.pickup_code}
+                    </strong>
+                  </div>
+                )}
+
+                <p className="text-xs leading-relaxed text-[var(--color-muted)]">
+                  {confirmedOrder.pickup_confirmed ? (
+                    <>
+                      Thank you! Our staff at <strong>Agblezaa, Spintex</strong> now see your
+                      confirmation and are cleared to hand the parcel over to you or your rider.
+                    </>
+                  ) : (
+                    <>
+                      Collect at <strong>{SHOP_CONFIG.contact.location}</strong> (
+                      {SHOP_CONFIG.contact.hours}).{' '}
+                      <strong className="text-[var(--color-ink)]">
+                        Click &ldquo;Confirm Pickup&rdquo; right when you or your rider arrive at the
+                        shop
+                      </strong>{' '}
+                      before we hand the item over.
+                    </>
+                  )}
                 </p>
+
+                {!confirmedOrder.pickup_confirmed && (
+                  <div className="flex flex-wrap items-center gap-3 pt-1">
+                    <Button
+                      type="button"
+                      size="sm"
+                      disabled={confirmingPickup}
+                      onClick={() => void handleConfirmHandover()}
+                    >
+                      <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                      {confirmingPickup
+                        ? 'Confirming…'
+                        : 'Confirm Pickup (Release to Me / My Rider)'}
+                    </Button>
+                    <Link
+                      to={`/pickup/${confirmedOrder.order_number}`}
+                      className="text-xs font-medium text-[var(--color-primary)] underline"
+                    >
+                      Save pickup confirmation link for later
+                    </Link>
+                  </div>
+                )}
+
+                {pickupConfirmError && (
+                  <p className="text-xs text-[var(--color-danger)]">{pickupConfirmError}</p>
+                )}
+
                 <a
                   href={buildWhatsAppUrl(
-                    `Hello De Sista's! Pickup confirmed for order ${confirmedOrder.order_number} (${confirmedOrder.guest_name}).`,
+                    `Hello De Sista's! Order ${confirmedOrder.order_number} (${confirmedOrder.guest_name}) is ready for pickup at Agblezaa, Spintex.`,
                   )}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--color-primary)] underline"
                 >
                   <MessageCircle className="h-3.5 w-3.5" />
-                  Notify us on WhatsApp when your rider is on the way
+                  Message us on WhatsApp when your rider is on the way
                 </a>
               </div>
             ) : (
@@ -707,29 +782,13 @@ export function CheckoutPage() {
                   </div>
                 )}
 
-                {/* Confirm Pickup button */}
-                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--color-border)] pt-4">
-                  <p className="text-xs text-[var(--color-muted)]">
-                    {pickupConfirmed
-                      ? 'Pickup confirmed! We will prepare your parcel for collection at Agblezaa, Spintex.'
-                      : 'Confirm that you or your rider will collect this order from Agblezaa, Spintex.'}
-                  </p>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant={pickupConfirmed ? 'accent' : 'primary'}
-                    onClick={() => setPickupConfirmed((prev) => !prev)}
-                  >
-                    <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-                    {pickupConfirmed ? 'Pickup Confirmed' : 'Confirm Pickup'}
-                  </Button>
+                {/* Handover explanation (confirmation happens at handover) */}
+                <div className="rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] p-3.5 text-xs leading-relaxed text-[var(--color-muted)]">
+                  <strong className="text-[var(--color-ink)]">How handover works:</strong> After
+                  placing your order, you&apos;ll receive a <strong>Confirm Pickup</strong> button
+                  and handover code. Only tap it right when you or your rider are at our Agblezaa,
+                  Spintex counter to release the parcel safely.
                 </div>
-
-                {errors.pickupConfirmed && (
-                  <p className="text-xs font-medium text-[var(--color-danger)]">
-                    {errors.pickupConfirmed}
-                  </p>
-                )}
               </div>
             )}
           </section>
