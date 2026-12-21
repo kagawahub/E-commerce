@@ -485,13 +485,25 @@ export function CheckoutPage() {
         <h1 className="mt-1 font-serif-editorial text-3xl font-semibold sm:text-4xl">
           {t.checkout.title}
         </h1>
-        <p className="mt-2 text-sm text-[var(--color-muted)]">
-          {t.checkout.guestHintPrefix}{' '}
-          <Link to="/account" className="font-medium text-[var(--color-primary)] underline">
-            {t.checkout.guestHintLink}
-          </Link>{' '}
-          {t.checkout.guestHintSuffix}
-        </p>
+        {!user && (
+          <p className="mt-2 text-sm text-[var(--color-muted)]">
+            {t.checkout.guestHintPrefix}{' '}
+            <Link
+              to="/login?redirect=/checkout"
+              className="font-medium text-[var(--color-primary)] underline"
+            >
+              {t.checkout.guestHintLink}
+            </Link>{' '}
+            or{' '}
+            <Link
+              to="/signup?redirect=/checkout"
+              className="font-medium text-[var(--color-primary)] underline"
+            >
+              create an account
+            </Link>{' '}
+            {t.checkout.guestHintSuffix}
+          </p>
+        )}
       </div>
 
       {/* Uber / Bolt / Yango Modal */}

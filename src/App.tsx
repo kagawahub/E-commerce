@@ -64,6 +64,8 @@ function AppShell() {
             <Route path="/checkout" element={<CheckoutPage />} />
             <Route path="/pickup" element={<PickupConfirmPage />} />
             <Route path="/pickup/:orderNumber" element={<PickupConfirmPage />} />
+            <Route path="/login" element={<AccountPage defaultMode="login" />} />
+            <Route path="/signup" element={<AccountPage defaultMode="signup" />} />
             <Route path="/account" element={<AccountPage />} />
             <Route path="/admin" element={<AdminPage />} />
             <Route path="/legal/:page" element={<LegalPage />} />

@@ -82,6 +82,11 @@ export function Footer() {
             </h3>
             <ul className="mt-3.5 space-y-2.5 text-sm text-[var(--color-muted)]">
               <li>
+                <Link to="/login" className="hover:text-[var(--color-primary)]">
+                  Sign In / Create Account
+                </Link>
+              </li>
+              <li>
                 <Link to="/account" className="hover:text-[var(--color-primary)]">
                   {t.footer.myAccountOrders}
                 </Link>

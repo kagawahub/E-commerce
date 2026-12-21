@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { isSupabaseConfigured, supabase } from '@/lib/supabase';
+import { useCartStore } from '@/store/cartStore';
 import type { UserProfile } from '@/types/database';
 
 interface AuthState {
@@ -13,19 +14,63 @@ interface AuthState {
     email: string,
     password: string,
     fullName: string,
-  ) => Promise<{ error?: string; message?: string }>;
+    phone?: string,
+  ) => Promise<{ error?: string; message?: string; signedIn?: boolean }>;
+  signInWithMagicLink: (email: string) => Promise<{ error?: string; message?: string }>;
+  resetPassword: (email: string) => Promise<{ error?: string; message?: string }>;
   signInDemo: (role: 'customer' | 'admin') => void;
   signOut: () => Promise<void>;
 }
 
-async function checkIsAdmin(userId: string): Promise<boolean> {
-  if (!supabase) return false;
-  const { data } = await supabase
-    .from('admin_users')
-    .select('role')
-    .eq('user_id', userId)
-    .maybeSingle();
-  return Boolean(data);
+let authListenerAttached = false;
+
+async function hydrateProfile(
+  authUser: { id: string; email?: string; user_metadata?: Record<string, unknown> },
+): Promise<UserProfile> {
+  if (!supabase) {
+    return {
+      id: authUser.id,
+      email: authUser.email ?? '',
+      fullName: (authUser.user_metadata?.full_name as string | undefined) ?? '',
+      phone: (authUser.user_metadata?.phone as string | undefined) ?? '',
+      isAdmin: false,
+    };
+  }
+
+  const [{ data: adminRow }, { data: customerRow }] = await Promise.all([
+    supabase.from('admin_users').select('role').eq('user_id', authUser.id).maybeSingle(),
+    supabase
+      .from('customers')
+      .select('full_name, phone')
+      .eq('id', authUser.id)
+      .maybeSingle(),
+  ]);
+
+  const metaName = (authUser.user_metadata?.full_name as string | undefined) ?? '';
+  const metaPhone = (authUser.user_metadata?.phone as string | undefined) ?? '';
+  const fullName = (customerRow?.full_name as string | undefined) || metaName;
+  const phone = (customerRow?.phone as string | undefined) || metaPhone;
+
+  // Ensure customer profile row exists for authenticated user
+  if (!customerRow && authUser.email) {
+    await supabase.from('customers').upsert(
+      {
+        id: authUser.id,
+        email: authUser.email,
+        full_name: fullName,
+        phone,
+      },
+      { onConflict: 'id' },
+    );
+  }
+
+  return {
+    id: authUser.id,
+    email: authUser.email ?? '',
+    fullName,
+    phone,
+    isAdmin: Boolean(adminRow),
+  };
 }
 
 export const useAuthStore = create<AuthState>()(
@@ -41,23 +86,28 @@ export const useAuthStore = create<AuthState>()(
           set({ initialized: true });
           return;
         }
+
         set({ loading: true });
         const { data } = await supabase.auth.getUser();
         if (data.user) {
-          const isAdmin = await checkIsAdmin(data.user.id);
-          set({
-            user: {
-              id: data.user.id,
-              email: data.user.email ?? '',
-              fullName: (data.user.user_metadata?.full_name as string | undefined) ?? '',
-              phone: (data.user.user_metadata?.phone as string | undefined) ?? '',
-              isAdmin,
-            },
-            loading: false,
-            initialized: true,
-          });
+          const profile = await hydrateProfile(data.user);
+          set({ user: profile, loading: false, initialized: true });
         } else {
           set({ user: null, loading: false, initialized: true });
+        }
+
+        if (!authListenerAttached) {
+          authListenerAttached = true;
+          supabase.auth.onAuthStateChange((_event, session) => {
+            if (!session?.user) {
+              set({ user: null });
+              return;
+            }
+            void hydrateProfile(session.user).then((profile) => {
+              set({ user: profile });
+              void useCartStore.getState().syncToSupabase(profile.id);
+            });
+          });
         }
       },
 
@@ -80,53 +130,85 @@ export const useAuthStore = create<AuthState>()(
         const { data, error } = await supabase.auth.signInWithPassword({ email, password });
         if (error || !data.user) {
           set({ loading: false });
-          return { error: error?.message ?? 'Sign in failed' };
+          return { error: error?.message ?? 'Invalid email or password' };
         }
-        const isAdmin = await checkIsAdmin(data.user.id);
-        set({
-          user: {
-            id: data.user.id,
-            email: data.user.email ?? email,
-            fullName: (data.user.user_metadata?.full_name as string | undefined) ?? '',
-            phone: '',
-            isAdmin,
-          },
-          loading: false,
-        });
+        const profile = await hydrateProfile(data.user);
+        set({ user: profile, loading: false });
+        void useCartStore.getState().syncToSupabase(profile.id);
         return {};
       },
 
-      signUpWithPassword: async (email, password, fullName) => {
+      signUpWithPassword: async (email, password, fullName, phone = '') => {
         if (!isSupabaseConfigured || !supabase) {
           set({
             user: {
               id: 'demo-customer-1',
               email,
               fullName: fullName || 'Valued Customer',
-              phone: '0244123456',
+              phone: phone || '0244123456',
               isAdmin: false,
               isDemo: true,
             },
           });
-          return { message: 'Demo account created and signed in.' };
+          return { message: 'Account created and signed in.', signedIn: true };
         }
 
         set({ loading: true });
         const { data, error } = await supabase.auth.signUp({
           email,
           password,
-          options: { data: { full_name: fullName } },
+          options: {
+            emailRedirectTo: `${window.location.origin}/account`,
+            data: { full_name: fullName, phone },
+          },
+        });
+
+        if (error) {
+          set({ loading: false });
+          return { error: error.message };
+        }
+
+        // If Supabase Auto-Confirm is enabled, a live session is returned right away
+        if (data.session && data.user) {
+          const profile = await hydrateProfile(data.user);
+          set({ user: profile, loading: false });
+          void useCartStore.getState().syncToSupabase(profile.id);
+          return { message: "Welcome to De Sista's! Your account is ready.", signedIn: true };
+        }
+
+        set({ loading: false });
+        return {
+          message:
+            'Account created! Please check your email inbox and click the confirmation link to activate your account.',
+          signedIn: false,
+        };
+      },
+
+      signInWithMagicLink: async (email) => {
+        if (!isSupabaseConfigured || !supabase) {
+          return { message: 'Demo mode active — sign in directly with email and password.' };
+        }
+        set({ loading: true });
+        const { error } = await supabase.auth.signInWithOtp({
+          email,
+          options: { emailRedirectTo: `${window.location.origin}/account` },
         });
         set({ loading: false });
         if (error) return { error: error.message };
-        if (data.user) {
-          await supabase.from('customers').upsert({
-            id: data.user.id,
-            email,
-            full_name: fullName,
-          });
+        return { message: 'Magic sign-in link sent! Check your email inbox.' };
+      },
+
+      resetPassword: async (email) => {
+        if (!isSupabaseConfigured || !supabase) {
+          return { message: 'Password reset emails require live Supabase Auth.' };
         }
-        return { message: 'Account created! Please check your email to confirm.' };
+        set({ loading: true });
+        const { error } = await supabase.auth.resetPasswordForEmail(email, {
+          redirectTo: `${window.location.origin}/account`,
+        });
+        set({ loading: false });
+        if (error) return { error: error.message };
+        return { message: 'Password reset instructions sent to your email.' };
       },
 
       signInDemo: (role) => {
@@ -137,7 +219,7 @@ export const useAuthStore = create<AuthState>()(
                   id: 'demo-admin-1',
                   email: 'owner@desistas.example',
                   fullName: "De Sista's Owner (Demo)",
-                  phone: '0240000000',
+                  phone: '0557372750',
                   isAdmin: true,
                   isDemo: true,
                 }

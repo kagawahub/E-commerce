@@ -221,11 +221,18 @@ export function Header() {
           )}
 
           <Link
-            to="/account"
-            aria-label={user ? 'My account' : 'Sign in'}
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-ink)] transition-colors hover:border-[var(--color-primary)] hover:text-[var(--color-primary)]"
+            to={user ? '/account' : '/login'}
+            aria-label={user ? 'My account' : 'Sign in or create account'}
+            className="inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-xs font-medium text-[var(--color-ink)] transition-colors hover:border-[var(--color-primary)] hover:text-[var(--color-primary)]"
           >
-            <User className="h-4 w-4" aria-hidden="true" />
+            <User className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span className="hidden sm:inline">
+              {user
+                ? (user.fullName || user.email).split(' ')[0]
+                : locale === 'de'
+                  ? 'Anmelden'
+                  : 'Sign In'}
+            </span>
           </Link>
 
           <button
@@ -381,18 +388,35 @@ export function Header() {
             </nav>
 
             <div className="mt-auto space-y-2 border-t border-[var(--color-border)] pt-4">
-              <Link to="/account" onClick={() => setMobileMenuOpen(false)} className="block">
-                <Button variant="secondary" className="w-full justify-start">
-                  <User className="h-4 w-4" />
-                  {user ? `${user.fullName || user.email}` : t.nav.signInOrders}
-                </Button>
-              </Link>
-              <Link to="/admin" onClick={() => setMobileMenuOpen(false)} className="block">
-                <Button variant="outline" className="w-full justify-start">
-                  <ShieldCheck className="h-4 w-4" />
-                  {t.nav.ownerAdmin}
-                </Button>
-              </Link>
+              {user ? (
+                <Link to="/account" onClick={() => setMobileMenuOpen(false)} className="block">
+                  <Button variant="secondary" className="w-full justify-start">
+                    <User className="h-4 w-4" />
+                    {user.fullName || user.email}
+                  </Button>
+                </Link>
+              ) : (
+                <div className="grid grid-cols-2 gap-2">
+                  <Link to="/login" onClick={() => setMobileMenuOpen(false)} className="block">
+                    <Button variant="primary" size="sm" className="w-full">
+                      {locale === 'de' ? 'Anmelden' : 'Sign In'}
+                    </Button>
+                  </Link>
+                  <Link to="/signup" onClick={() => setMobileMenuOpen(false)} className="block">
+                    <Button variant="outline" size="sm" className="w-full">
+                      {locale === 'de' ? 'Registrieren' : 'Sign Up'}
+                    </Button>
+                  </Link>
+                </div>
+              )}
+              {user?.isAdmin && (
+                <Link to="/admin" onClick={() => setMobileMenuOpen(false)} className="block">
+                  <Button variant="outline" className="w-full justify-start">
+                    <ShieldCheck className="h-4 w-4" />
+                    {t.nav.ownerAdmin}
+                  </Button>
+                </Link>
+              )}
             </div>
           </Dialog.Content>
         </Dialog.Portal>

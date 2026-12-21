@@ -1,32 +1,58 @@
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { CheckCircle2, LogOut, MapPin, Package, ShieldCheck, Trash2, User } from 'lucide-react';
+import {
+  CheckCircle2,
+  Eye,
+  EyeOff,
+  LogOut,
+  Mail,
+  MapPin,
+  Package,
+  ShieldCheck,
+  Trash2,
+  User,
+} from 'lucide-react';
 import { Badge, Button, Input } from '@/components/ui/Primitives';
 import { getPaymentMethod } from '@/config/shop';
 import { useAddresses, useOrders } from '@/hooks/useCatalog';
 import { useDocumentMeta } from '@/hooks/useDocumentMeta';
+import { useI18n } from '@/i18n/useI18n';
 import { addAddress, confirmOrderPickup, deleteAddress } from '@/lib/dataService';
 import { isSupabaseConfigured } from '@/lib/supabase';
-import { formatMoney, formatShortDate } from '@/lib/utils';
+import { cn, formatMoney, formatShortDate } from '@/lib/utils';
 import { authSchema } from '@/lib/validators';
 import { useAuthStore } from '@/store/authStore';
 
-export function AccountPage() {
-  useDocumentMeta({ title: 'My Account' });
+interface AccountPageProps {
+  defaultMode?: 'login' | 'signup';
+}
+
+export function AccountPage({ defaultMode = 'login' }: AccountPageProps) {
+  const { locale } = useI18n();
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const redirectTarget = searchParams.get('redirect');
 
   const user = useAuthStore((s) => s.user);
+  const authLoading = useAuthStore((s) => s.loading);
   const signInWithPassword = useAuthStore((s) => s.signInWithPassword);
   const signUpWithPassword = useAuthStore((s) => s.signUpWithPassword);
+  const signInWithMagicLink = useAuthStore((s) => s.signInWithMagicLink);
+  const resetPassword = useAuthStore((s) => s.resetPassword);
   const signInDemo = useAuthStore((s) => s.signInDemo);
   const signOut = useAuthStore((s) => s.signOut);
 
   const queryClient = useQueryClient();
-  const [mode, setMode] = useState<'login' | 'signup'>('login');
+  const [mode, setMode] = useState<'login' | 'signup' | 'magic'>(defaultMode);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [fullName, setFullName] = useState('');
-  const [feedback, setFeedback] = useState<string | null>(null);
+  const [phone, setPhone] = useState('');
+  const [feedback, setFeedback] = useState<{ type: 'error' | 'success'; text: string } | null>(null);
+
   const [newLabel, setNewLabel] = useState('Home');
   const [newStreet, setNewStreet] = useState('');
   const [newLandmark, setNewLandmark] = useState('');
@@ -38,6 +64,25 @@ export function AccountPage() {
   const [confirmingOrderNum, setConfirmingOrderNum] = useState<string | null>(null);
   const [pickupFeedback, setPickupFeedback] = useState<string | null>(null);
 
+  useDocumentMeta({
+    title: user
+      ? 'My Account'
+      : mode === 'signup'
+        ? 'Create Account'
+        : 'Sign In',
+  });
+
+  useEffect(() => {
+    setMode(defaultMode);
+    setFeedback(null);
+  }, [defaultMode]);
+
+  useEffect(() => {
+    if (user && redirectTarget && redirectTarget.startsWith('/')) {
+      navigate(redirectTarget, { replace: true });
+    }
+  }, [user, redirectTarget, navigate]);
+
   const { data: orders = [] } = useOrders({
     customerId: user?.id,
     enabled: Boolean(user),
@@ -47,18 +92,74 @@ export function AccountPage() {
   async function handleAuth(e: React.FormEvent) {
     e.preventDefault();
     setFeedback(null);
-    const parsed = authSchema.safeParse({ email, password, fullName });
-    if (!parsed.success) {
-      setFeedback(parsed.error.issues[0]?.message ?? 'Please check your credentials');
+
+    if (mode === 'magic') {
+      if (!email.trim() || !email.includes('@')) {
+        setFeedback({ type: 'error', text: 'Enter a valid email address.' });
+        return;
+      }
+      const res = await signInWithMagicLink(email.trim());
+      setFeedback(
+        res.error
+          ? { type: 'error', text: res.error }
+          : { type: 'success', text: res.message ?? 'Magic link sent!' },
+      );
       return;
     }
-    if (mode === 'login') {
-      const res = await signInWithPassword(email, password);
-      if (res.error) setFeedback(res.error);
-    } else {
-      const res = await signUpWithPassword(email, password, fullName);
-      setFeedback(res.error ?? res.message ?? null);
+
+    const parsed = authSchema.safeParse({ email, password, fullName });
+    if (!parsed.success) {
+      setFeedback({
+        type: 'error',
+        text: parsed.error.issues[0]?.message ?? 'Please check your credentials',
+      });
+      return;
     }
+
+    if (mode === 'signup') {
+      if (fullName.trim().length < 2) {
+        setFeedback({ type: 'error', text: 'Please enter your full name.' });
+        return;
+      }
+      if (password !== confirmPassword) {
+        setFeedback({ type: 'error', text: 'Passwords do not match.' });
+        return;
+      }
+      const res = await signUpWithPassword(
+        email.trim(),
+        password,
+        fullName.trim(),
+        phone.trim(),
+      );
+      if (res.error) {
+        setFeedback({ type: 'error', text: res.error });
+      } else if (res.message) {
+        setFeedback({ type: 'success', text: res.message });
+      }
+      return;
+    }
+
+    const res = await signInWithPassword(email.trim(), password);
+    if (res.error) {
+      setFeedback({ type: 'error', text: res.error });
+    }
+  }
+
+  async function handleForgotPassword() {
+    setFeedback(null);
+    if (!email.trim() || !email.includes('@')) {
+      setFeedback({
+        type: 'error',
+        text: 'Enter your email address above first, then click Forgot password.',
+      });
+      return;
+    }
+    const res = await resetPassword(email.trim());
+    setFeedback(
+      res.error
+        ? { type: 'error', text: res.error }
+        : { type: 'success', text: res.message ?? 'Reset email sent.' },
+    );
   }
 
   async function handleAddAddress(e: React.FormEvent) {
@@ -103,11 +204,11 @@ export function AccountPage() {
     await queryClient.invalidateQueries({ queryKey: ['addresses', user.id] });
   }
 
-  async function handleConfirmOrderPickup(orderNumber: string, phone: string) {
+  async function handleConfirmOrderPickup(orderNumber: string, orderPhone: string) {
     setPickupFeedback(null);
     setConfirmingOrderNum(orderNumber);
     try {
-      await confirmOrderPickup(orderNumber, phone);
+      await confirmOrderPickup(orderNumber, orderPhone);
       await queryClient.invalidateQueries({ queryKey: ['orders'] });
       setPickupFeedback(`Pickup confirmed for ${orderNumber}! Staff are cleared to hand it over.`);
     } catch (err) {
@@ -119,82 +220,226 @@ export function AccountPage() {
 
   if (!user) {
     return (
-      <div className="mx-auto max-w-md px-4 py-14">
-        <div className="rounded-[var(--radius-xl)] border border-[var(--color-border)] bg-[var(--color-surface)] p-7 shadow-[var(--shadow-card)]">
+      <div className="mx-auto max-w-md px-4 py-12 sm:py-16">
+        <div className="rounded-[var(--radius-xl)] border border-[var(--color-border)] bg-[var(--color-surface)] p-7 shadow-[var(--shadow-card)] sm:p-8">
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--color-accent)]">
             De Sista&apos;s Account
           </p>
-          <h1 className="mt-1 font-serif-editorial text-3xl font-semibold">
-            {mode === 'login' ? 'Welcome back' : 'Create an account'}
+
+          {/* Clear Sign In / Create Account Tabs */}
+          <div
+            role="tablist"
+            aria-label="Account authentication mode"
+            className="mt-4 grid grid-cols-2 rounded-full border border-[var(--color-border)] bg-[var(--color-bg)] p-1"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === 'login' || mode === 'magic'}
+              onClick={() => {
+                setMode('login');
+                setFeedback(null);
+              }}
+              className={cn(
+                'cursor-pointer rounded-full py-2 text-xs font-semibold transition-colors',
+                mode === 'login' || mode === 'magic'
+                  ? 'bg-[var(--color-primary)] text-white shadow-xs'
+                  : 'text-[var(--color-muted)] hover:text-[var(--color-ink)]',
+              )}
+            >
+              {locale === 'de' ? 'Anmelden' : 'Sign In'}
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === 'signup'}
+              onClick={() => {
+                setMode('signup');
+                setFeedback(null);
+              }}
+              className={cn(
+                'cursor-pointer rounded-full py-2 text-xs font-semibold transition-colors',
+                mode === 'signup'
+                  ? 'bg-[var(--color-primary)] text-white shadow-xs'
+                  : 'text-[var(--color-muted)] hover:text-[var(--color-ink)]',
+              )}
+            >
+              {locale === 'de' ? 'Konto erstellen' : 'Create Account'}
+            </button>
+          </div>
+
+          <h1 className="mt-5 font-serif-editorial text-2xl font-semibold sm:text-3xl">
+            {mode === 'signup'
+              ? locale === 'de'
+                ? 'Neues Kundenkonto'
+                : 'Join De Sista’s'
+              : mode === 'magic'
+                ? 'Sign in with Email Link'
+                : locale === 'de'
+                  ? 'Willkommen zurück'
+                  : 'Welcome back'}
           </h1>
-          <p className="mt-1.5 text-xs text-[var(--color-muted)]">
-            Track your Ghana orders, view receipts, and save delivery addresses.
+          <p className="mt-1.5 text-xs leading-relaxed text-[var(--color-muted)]">
+            {mode === 'signup'
+              ? 'Save your Greater Accra addresses, track orders, and confirm pickups in one tap.'
+              : 'Sign in to view your orders, confirm pickups, and check out faster.'}
           </p>
 
-          <form onSubmit={handleAuth} className="mt-6 space-y-4">
+          <form onSubmit={(e) => void handleAuth(e)} className="mt-6 space-y-4">
             {mode === 'signup' && (
-              <div>
-                <label htmlFor="auth-name" className="text-xs font-medium">
-                  Full Name
-                </label>
-                <Input
-                  id="auth-name"
-                  value={fullName}
-                  onChange={(e) => setFullName(e.target.value)}
-                  placeholder="Ama Mensah"
-                  className="mt-1"
-                />
-              </div>
+              <>
+                <div>
+                  <label htmlFor="auth-name" className="text-xs font-medium text-[var(--color-ink)]">
+                    Full Name *
+                  </label>
+                  <Input
+                    id="auth-name"
+                    required
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                    placeholder="e.g. Ama Mensah"
+                    className="mt-1"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="auth-phone" className="text-xs font-medium text-[var(--color-ink)]">
+                    Ghana Phone Number (optional)
+                  </label>
+                  <Input
+                    id="auth-phone"
+                    type="tel"
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    placeholder="e.g. 024 123 4567"
+                    className="mt-1"
+                  />
+                </div>
+              </>
             )}
+
             <div>
-              <label htmlFor="auth-email" className="text-xs font-medium">
-                Email
+              <label htmlFor="auth-email" className="text-xs font-medium text-[var(--color-ink)]">
+                Email Address *
               </label>
               <Input
                 id="auth-email"
                 type="email"
                 required
+                autoComplete="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="you@example.com"
                 className="mt-1"
               />
             </div>
-            <div>
-              <label htmlFor="auth-password" className="text-xs font-medium">
-                Password
-              </label>
-              <Input
-                id="auth-password"
-                type="password"
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
-                className="mt-1"
-              />
-            </div>
+
+            {mode !== 'magic' && (
+              <div>
+                <div className="flex items-center justify-between">
+                  <label
+                    htmlFor="auth-password"
+                    className="text-xs font-medium text-[var(--color-ink)]"
+                  >
+                    Password *
+                  </label>
+                  {mode === 'login' && (
+                    <button
+                      type="button"
+                      onClick={() => void handleForgotPassword()}
+                      className="cursor-pointer text-[11px] font-medium text-[var(--color-primary)] hover:underline"
+                    >
+                      Forgot password?
+                    </button>
+                  )}
+                </div>
+                <div className="relative mt-1">
+                  <Input
+                    id="auth-password"
+                    type={showPassword ? 'text' : 'password'}
+                    required
+                    minLength={6}
+                    autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="At least 6 characters"
+                    className="pr-10"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((v) => !v)}
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    className="absolute right-2.5 top-2.5 flex h-6 w-6 cursor-pointer items-center justify-center rounded text-[var(--color-muted)] hover:text-[var(--color-ink)]"
+                  >
+                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {mode === 'signup' && (
+              <div>
+                <label
+                  htmlFor="auth-confirm-password"
+                  className="text-xs font-medium text-[var(--color-ink)]"
+                >
+                  Confirm Password *
+                </label>
+                <Input
+                  id="auth-confirm-password"
+                  type={showPassword ? 'text' : 'password'}
+                  required
+                  minLength={6}
+                  autoComplete="new-password"
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  placeholder="Re-enter your password"
+                  className="mt-1"
+                />
+              </div>
+            )}
 
             {feedback && (
-              <p className="rounded-[var(--radius-sm)] bg-[var(--color-surface-subtle)] p-2.5 text-xs text-[var(--color-ink)]">
-                {feedback}
+              <p
+                role="alert"
+                className={cn(
+                  'rounded-[var(--radius-sm)] p-3 text-xs leading-relaxed',
+                  feedback.type === 'error'
+                    ? 'bg-[var(--color-danger-bg)] text-[var(--color-danger)]'
+                    : 'bg-[var(--color-success-bg)] text-[var(--color-success)]',
+                )}
+              >
+                {feedback.text}
               </p>
             )}
 
-            <Button type="submit" size="lg" className="w-full">
-              {mode === 'login' ? 'Sign In' : 'Create Account'}
+            <Button type="submit" size="lg" disabled={authLoading} className="w-full">
+              {authLoading
+                ? 'Please wait…'
+                : mode === 'signup'
+                  ? 'Create Buyer Account'
+                  : mode === 'magic'
+                    ? 'Send Magic Sign-In Link'
+                    : 'Sign In'}
             </Button>
           </form>
 
-          <button
-            type="button"
-            onClick={() => setMode(mode === 'login' ? 'signup' : 'login')}
-            className="mt-4 w-full cursor-pointer text-center text-xs font-medium text-[var(--color-primary)] hover:underline"
-          >
-            {mode === 'login'
-              ? 'New to De Sista’s? Create an account'
-              : 'Already have an account? Sign in'}
-          </button>
+          {mode !== 'signup' && (
+            <div className="mt-4 text-center">
+              <button
+                type="button"
+                onClick={() => {
+                  setMode(mode === 'magic' ? 'login' : 'magic');
+                  setFeedback(null);
+                }}
+                className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium text-[var(--color-primary)] hover:underline"
+              >
+                <Mail className="h-3.5 w-3.5" />
+                {mode === 'magic'
+                  ? 'Use email & password instead'
+                  : 'Or sign in with a passwordless email link'}
+              </button>
+            </div>
+          )}
 
           {!isSupabaseConfigured && (
             <div className="mt-6 border-t border-[var(--color-border)] pt-5">
@@ -238,7 +483,10 @@ export function AccountPage() {
             </h1>
             {user.isAdmin && <Badge tone="accent">Owner / Admin</Badge>}
           </div>
-          <p className="mt-1 text-sm text-[var(--color-muted)]">{user.email}</p>
+          <p className="mt-1 text-sm text-[var(--color-muted)]">
+            {user.email}
+            {user.phone ? ` · ${user.phone}` : ''}
+          </p>
         </div>
 
         <div className="flex items-center gap-2.5">
@@ -289,7 +537,7 @@ export function AccountPage() {
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                      <p className="font-semibold text-sm text-[var(--color-ink)]">
+                      <p className="text-sm font-semibold text-[var(--color-ink)]">
                         {order.order_number}
                       </p>
                       <p className="text-xs text-[var(--color-muted)]">
@@ -301,7 +549,7 @@ export function AccountPage() {
                       <Badge tone="primary" className="capitalize">
                         {order.order_status.replaceAll('_', ' ')}
                       </Badge>
-                      <span className="font-semibold text-sm text-[var(--color-ink)]">
+                      <span className="text-sm font-semibold text-[var(--color-ink)]">
                         {formatMoney(order.total_pesewas)}
                       </span>
                     </div>
@@ -371,7 +619,7 @@ export function AccountPage() {
           <div className="mt-4 space-y-3">
             {addresses.length === 0 ? (
               <div className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5 text-xs text-[var(--color-muted)]">
-                No delivery addresses saved yet. Add your Accra or Ghana delivery address below.
+                No delivery addresses saved yet. Add your Greater Accra address below.
               </div>
             ) : (
               addresses.map((addr) => (
@@ -407,7 +655,7 @@ export function AccountPage() {
 
             <form
               onSubmit={(e) => void handleAddAddress(e)}
-              className="rounded-[var(--radius-lg)] border border-dashed border-[var(--color-border-strong)] bg-[var(--color-bg)] p-4 space-y-3"
+              className="space-y-3 rounded-[var(--radius-lg)] border border-dashed border-[var(--color-border-strong)] bg-[var(--color-bg)] p-4"
             >
               <p className="text-xs font-semibold uppercase tracking-wider text-[var(--color-muted)]">
                 Add Delivery Address
@@ -439,7 +687,7 @@ export function AccountPage() {
                 <Input
                   value={newCity}
                   onChange={(e) => setNewCity(e.target.value)}
-                  placeholder="City (Accra, Kumasi)"
+                  placeholder="Area (e.g. East Legon, Spintex)"
                   required
                 />
                 <Input
