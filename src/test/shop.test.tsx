@@ -1,10 +1,12 @@
-import { beforeEach, describe, expect, it } from 'vitest';
-import { render, screen } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { StrictMode } from 'react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { render, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { buildDeliveryPlatformUrl, calculateShippingPesewas } from '@/config/shop';
 import { DEMO_PRODUCTS } from '@/data/demoCatalog';
 import { translateBadge } from '@/i18n/translations';
+import * as dataService from '@/lib/dataService';
 import {
   createProductAdmin,
   deleteProductAdmin,
@@ -13,6 +15,7 @@ import {
 } from '@/lib/dataService';
 import { formatMoney, formatUnitPrice, slugify } from '@/lib/utils';
 import { checkoutFormSchema, createProductSchema } from '@/lib/validators';
+import { CheckoutPage } from '@/pages/Checkout';
 import { HomePage } from '@/pages/Home';
 import { selectCartCount, selectCartHasWine, selectCartSubtotal, useCartStore } from '@/store/cartStore';
 import { useLanguageStore } from '@/store/languageStore';
@@ -185,5 +188,74 @@ describe('Language switcher (English default + German)', () => {
     expect(useLanguageStore.getState().locale).toBe('de');
     useLanguageStore.getState().setLocale('en');
     expect(useLanguageStore.getState().locale).toBe('en');
+  });
+});
+
+describe('Paystack checkout callback verification', () => {
+  it('clears the verifying spinner and reveals confirmation + delivery modal even under StrictMode', async () => {
+    const spy = vi.spyOn(dataService, 'verifyPaystackPayment').mockResolvedValueOnce({
+      id: 'ord-test-1',
+      order_number: 'DS-2026-TEST99',
+      customer_id: null,
+      guest_email: 'buyer@example.com',
+      guest_name: 'Ama Mensah',
+      guest_phone: '0551234987',
+      shipping_zone_id: 'greater-accra-delivery',
+      shipping_address: {
+        streetLine: 'Greater Accra Delivery',
+        landmark: '',
+        city: 'Accra',
+        region: 'Greater Accra',
+        ghanaPostGps: '',
+      },
+      payment_method: 'momo_mtn',
+      payment_status: 'paid',
+      order_status: 'confirmed',
+      contains_alcohol: false,
+      age_verified_18_plus: true,
+      pickup_confirmed: false,
+      pickup_confirmed_at: null,
+      pickup_code: null,
+      subtotal_pesewas: 19500,
+      shipping_pesewas: 0,
+      total_pesewas: 19500,
+      currency: 'GHS',
+      notes: '',
+      momo_phone_masked: '0551****87',
+      items: [
+        {
+          id: 'oi-1',
+          product_id: 'prod-1',
+          product_name: 'Classic Filter Coffee',
+          product_slug: 'classic-filter-coffee',
+          unit_label: '500g',
+          quantity: 1,
+          unit_price_pesewas: 19500,
+          line_total_pesewas: 19500,
+        },
+      ],
+      created_at: new Date().toISOString(),
+    });
+
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <StrictMode>
+        <QueryClientProvider client={queryClient}>
+          <MemoryRouter initialEntries={['/checkout?reference=PAY-DS-2026-TEST99']}>
+            <Routes>
+              <Route path="/checkout" element={<CheckoutPage />} />
+            </Routes>
+          </MemoryRouter>
+        </QueryClientProvider>
+      </StrictMode>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText(/DS-2026-TEST99/i)).toBeInTheDocument();
+    });
+    expect(screen.queryByText(/Verifying your Paystack payment/i)).not.toBeInTheDocument();
+    expect(screen.getByText(/Payment Verified/i)).toBeInTheDocument();
+    expect(spy).toHaveBeenCalledTimes(1);
+    spy.mockRestore();
   });
 });

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
   Bike,
@@ -74,20 +74,30 @@ export function CheckoutPage() {
   const [submitting, setSubmitting] = useState(false);
   const [verifyingPaystack, setVerifyingPaystack] = useState(false);
   const [confirmedOrder, setConfirmedOrder] = useState<Order | null>(null);
+  const mountedRef = useRef(true);
+  const verifiedRefRef = useRef<string | null>(null);
+  const paystackRef = searchParams.get('reference') || searchParams.get('trxref');
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   // Handle Paystack redirect callback (?reference=PAY-DS-...)
   useEffect(() => {
-    const ref = searchParams.get('reference') || searchParams.get('trxref');
-    if (!ref || confirmedOrder) return;
+    if (!paystackRef || verifiedRefRef.current === paystackRef) return;
+    verifiedRefRef.current = paystackRef;
 
-    let cancelled = false;
     setVerifyingPaystack(true);
     setSubmitError(null);
 
-    void verifyPaystackPayment(ref)
+    void verifyPaystackPayment(paystackRef)
       .then((verifiedOrder) => {
-        if (cancelled) return;
+        if (!mountedRef.current) return;
         setConfirmedOrder(verifiedOrder);
+        setVerifyingPaystack(false);
         clearCart();
         setSearchParams({}, { replace: true });
         if (verifiedOrder.shipping_zone_id === 'greater-accra-delivery') {
@@ -95,22 +105,17 @@ export function CheckoutPage() {
         }
       })
       .catch((err: unknown) => {
-        if (cancelled) return;
+        if (!mountedRef.current) return;
+        verifiedRefRef.current = null;
+        setVerifyingPaystack(false);
         setSubmitError(
           err instanceof Error
             ? err.message
             : 'Payment verification did not complete. Your basket is still saved—please try again.',
         );
         setSearchParams({}, { replace: true });
-      })
-      .finally(() => {
-        if (!cancelled) setVerifyingPaystack(false);
       });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [searchParams, confirmedOrder, clearCart, setSearchParams]);
+  }, [paystackRef, clearCart, setSearchParams]);
 
   const selectedZone = getShippingZone(shippingZoneId);
   const shippingPesewas = calculateShippingPesewas(shippingZoneId, subtotal);
@@ -263,8 +268,8 @@ export function CheckoutPage() {
     }
   }
 
-  // Paystack return verification loading state
-  if (verifyingPaystack) {
+  // Paystack return verification loading state (only while order is not yet confirmed)
+  if (verifyingPaystack && !confirmedOrder) {
     return (
       <div className="mx-auto flex min-h-[55vh] max-w-md flex-col items-center justify-center px-4 text-center">
         <div className="flex h-14 w-14 items-center justify-center rounded-full bg-[var(--color-primary-soft)] text-[var(--color-primary)]">
