@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  Banknote,
   Bike,
   CheckCircle2,
   ExternalLink,
@@ -805,16 +804,16 @@ export function CheckoutPage() {
             )}
           </section>
 
-          {/* 3. Payment Method (Ghana Mobile Money & Cash) */}
+          {/* 3. Payment Method (Mobile Money Only) */}
           <section className="rounded-[var(--radius-xl)] border border-[var(--color-border)] bg-[var(--color-surface)] p-6">
             <h2 className="font-serif-editorial text-xl font-semibold">
-              3. Payment Method (GHS ₵)
+              3. Mobile Money Payment (GHS ₵)
             </h2>
             <p className="mt-1 text-xs text-[var(--color-muted)]">
-              Pay instantly via Ghana Mobile Money or in cash on delivery / pickup.
+              Choose your Mobile Money network and enter your MoMo number.
             </p>
 
-            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+            <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
               {SHOP_CONFIG.paymentMethods.map((method) => {
                 const active = paymentMethod === method.id;
                 return (
@@ -823,31 +822,19 @@ export function CheckoutPage() {
                     type="button"
                     onClick={() => setPaymentMethod(method.id)}
                     className={cn(
-                      'flex cursor-pointer flex-col items-start rounded-[var(--radius-md)] border p-4 text-left transition-all',
+                      'flex cursor-pointer items-center justify-center gap-2 rounded-[var(--radius-md)] border px-4 py-3.5 text-sm font-semibold transition-all',
                       active
-                        ? 'border-[var(--color-primary)] bg-[var(--color-primary-soft)]/50 ring-1 ring-[var(--color-primary)]'
-                        : 'border-[var(--color-border)] bg-[var(--color-bg)] hover:border-[var(--color-border-strong)]',
+                        ? 'border-[var(--color-primary)] bg-[var(--color-primary-soft)]/55 text-[var(--color-ink)] ring-1 ring-[var(--color-primary)]'
+                        : 'border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-ink)] hover:border-[var(--color-border-strong)]',
                     )}
                   >
-                    <div className="flex w-full items-center justify-between">
-                      <span
-                        className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold"
-                        style={{ backgroundColor: method.accentBg, color: method.accentText }}
-                      >
-                        {method.category === 'momo' ? (
-                          <Smartphone className="h-3 w-3" />
-                        ) : (
-                          <Banknote className="h-3 w-3" />
-                        )}
-                        {method.shortLabel}
-                      </span>
-                    </div>
-                    <p className="mt-2.5 text-sm font-semibold text-[var(--color-ink)]">
-                      {method.label}
-                    </p>
-                    <p className="mt-1 text-xs leading-relaxed text-[var(--color-muted)]">
-                      {method.description}
-                    </p>
+                    <span
+                      className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full"
+                      style={{ backgroundColor: method.accentBg, color: method.accentText }}
+                    >
+                      <Smartphone className="h-3.5 w-3.5" aria-hidden="true" />
+                    </span>
+                    <span>{method.shortLabel}</span>
                   </button>
                 );
               })}
@@ -856,34 +843,28 @@ export function CheckoutPage() {
               <p className="mt-2 text-xs text-[var(--color-danger)]">{errors.paymentMethod}</p>
             )}
 
-            {paymentMethod !== 'cash_on_delivery' && (
-              <div className="mt-5 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-bg)] p-4">
-                <label
-                  htmlFor="momoNumber"
-                  className="text-xs font-semibold text-[var(--color-ink)]"
-                >
-                  {getPaymentMethod(paymentMethod).shortLabel} Number *
-                </label>
-                <Input
-                  id="momoNumber"
-                  type="tel"
-                  value={momoNumber}
-                  onChange={(e) => setMomoNumber(e.target.value)}
-                  placeholder="024 123 4567"
-                  className="mt-1.5"
-                />
-                <p className="mt-1.5 text-xs text-[var(--color-muted)]">
-                  Keep your handset nearby—you&apos;ll receive a MoMo PIN authorization prompt once
-                  you confirm.
-                </p>
-                {errors.momoNumber && (
-                  <p className="mt-1 text-xs text-[var(--color-danger)]">{errors.momoNumber}</p>
-                )}
-              </div>
-            )}
+            <div className="mt-4">
+              <label
+                htmlFor="momoNumber"
+                className="text-xs font-semibold text-[var(--color-ink)]"
+              >
+                {getPaymentMethod(paymentMethod).shortLabel} Number *
+              </label>
+              <Input
+                id="momoNumber"
+                type="tel"
+                value={momoNumber}
+                onChange={(e) => setMomoNumber(e.target.value)}
+                placeholder="024 123 4567"
+                className="mt-1.5"
+              />
+              {errors.momoNumber && (
+                <p className="mt-1 text-xs text-[var(--color-danger)]">{errors.momoNumber}</p>
+              )}
+            </div>
 
             {/* Delivery Notes */}
-            <div className="mt-5">
+            <div className="mt-4">
               <label htmlFor="notes" className="text-xs font-medium text-[var(--color-ink)]">
                 Order Notes (optional)
               </label>
@@ -963,9 +944,7 @@ export function CheckoutPage() {
             <Button type="submit" size="lg" disabled={submitting} className="mt-6 w-full">
               {submitting
                 ? 'Placing Order…'
-                : paymentMethod === 'cash_on_delivery'
-                  ? `Place Order · ${formatMoney(totalPesewas)}`
-                  : `Pay with ${getPaymentMethod(paymentMethod).shortLabel} · ${formatMoney(totalPesewas)}`}
+                : `Pay with ${getPaymentMethod(paymentMethod).shortLabel} · ${formatMoney(totalPesewas)}`}
             </Button>
 
             <p className="mt-3 flex items-center justify-center gap-1.5 text-xs text-[var(--color-muted)]">

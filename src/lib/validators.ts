@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import { getShippingZone } from '@/config/shop';
 
 export const ghanaPhoneRegex = /^(\+233|0)[235]\d{8}$/;
 
@@ -35,36 +34,16 @@ export const checkoutFormSchema = z
     ghanaPostGps: z.string().trim().max(30).optional().default(''),
     deliveryPlatform: z.enum(['uber', 'bolt', 'yango']).nullable().optional().default(null),
     pickupConfirmed: z.boolean().optional().default(false),
-    paymentMethod: z.enum(['momo_mtn', 'momo_telecel', 'momo_airteltigo', 'cash_on_delivery']),
+    paymentMethod: z.enum(['momo_mtn', 'momo_telecel', 'momo_airteltigo']),
     momoNumber: z
       .string()
-      .optional()
-      .default('')
-      .transform((v) => normalizeGhanaPhone(v)),
+      .transform((v) => normalizeGhanaPhone(v))
+      .refine((v) => ghanaPhoneRegex.test(v), {
+        message: 'Enter a valid Ghana Mobile Money number',
+      }),
     ageVerified18Plus: z.boolean().optional().default(true),
     notes: z.string().trim().max(400).optional().default(''),
     containsAlcohol: z.boolean().optional().default(false),
-  })
-  .superRefine((data, ctx) => {
-    const zone = getShippingZone(data.shippingZoneId);
-
-    if (data.paymentMethod !== 'cash_on_delivery') {
-      if (!data.momoNumber || !ghanaPhoneRegex.test(data.momoNumber)) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          path: ['momoNumber'],
-          message: 'Enter a valid Ghana Mobile Money number for payment approval',
-        });
-      }
-    }
-
-    if (data.paymentMethod === 'cash_on_delivery' && !zone.allowsCod) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ['paymentMethod'],
-        message: 'Cash on Delivery is available only in Greater Accra or Spintex Showroom Pickup',
-      });
-    }
   });
 
 export type CheckoutFormValues = z.input<typeof checkoutFormSchema>;

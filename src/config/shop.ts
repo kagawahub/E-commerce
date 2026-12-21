@@ -115,10 +115,10 @@ export const SHOP_CONFIG = {
   paymentMethods: [
     {
       id: 'momo_mtn',
-      label: 'MTN Mobile Money (MoMo)',
+      label: 'MTN MoMo',
       shortLabel: 'MTN MoMo',
       category: 'momo',
-      description: 'Instant approval prompt sent directly to your MTN MoMo handset.',
+      description: 'MTN Mobile Money',
       prefixes: ['024', '025', '053', '054', '055', '059'],
       accentBg: '#FDF6DC',
       accentText: '#7D5C00',
@@ -128,30 +128,20 @@ export const SHOP_CONFIG = {
       label: 'Telecel Cash',
       shortLabel: 'Telecel Cash',
       category: 'momo',
-      description: 'Fast Mobile Money checkout using your Telecel (formerly Vodafone) number.',
+      description: 'Telecel Mobile Money',
       prefixes: ['020', '050'],
       accentBg: '#FBECEB',
       accentText: '#8C1D18',
     },
     {
       id: 'momo_airteltigo',
-      label: 'AirtelTigo Money (AT Money)',
+      label: 'AT Money',
       shortLabel: 'AT Money',
       category: 'momo',
-      description: 'Pay seamlessly via AirtelTigo Money wallet prompt.',
+      description: 'AirtelTigo Money',
       prefixes: ['026', '027', '056', '057'],
       accentBg: '#ECF2FA',
       accentText: '#1F4B82',
-    },
-    {
-      id: 'cash_on_delivery',
-      label: 'Cash on Delivery / Pickup',
-      shortLabel: 'Cash on Delivery',
-      category: 'cash',
-      description:
-        'Pay in Ghana Cedis (₵) cash on delivery or at our Agblezaa, Spintex pickup counter.',
-      accentBg: '#EAF5EF',
-      accentText: '#1F3A34',
     },
   ] satisfies PaymentMethodConfig[],
 } as const;
@@ -171,6 +161,17 @@ export function calculateShippingPesewas(zoneId: string, subtotalPesewas: number
 }
 
 export function getPaymentMethod(methodId: PaymentMethodId): PaymentMethodConfig {
+  if (methodId === 'cash_on_delivery') {
+    return {
+      id: 'cash_on_delivery',
+      label: 'Cash on Delivery / Pickup',
+      shortLabel: 'Cash',
+      category: 'cash',
+      description: 'Cash payment',
+      accentBg: '#EAF5EF',
+      accentText: '#1F3A34',
+    };
+  }
   return (
     SHOP_CONFIG.paymentMethods.find((m) => m.id === methodId) ?? SHOP_CONFIG.paymentMethods[0]!
   );
