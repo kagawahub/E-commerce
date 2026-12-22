@@ -262,7 +262,7 @@ export function AdminPage() {
               <Button
                 type="button"
                 size="sm"
-                variant="wine"
+                className="bg-[#DC2626] text-white hover:bg-[#B91C1C]"
                 disabled={deleting}
                 onClick={() => void confirmDeleteProduct()}
               >

@@ -337,8 +337,8 @@ export function HomePage() {
         >
           <div className="grid items-center lg:grid-cols-12">
             <div className="p-8 sm:p-12 lg:col-span-7">
-              <div className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-[#E11D48] to-[#F43F5E] px-3.5 py-1 text-xs font-semibold text-white shadow-xs">
-                <Wine className="h-3.5 w-3.5" aria-hidden="true" />
+              <div className="inline-flex items-center gap-2 rounded-full bg-[#14532D] px-3.5 py-1 text-xs font-semibold text-white shadow-xs">
+                <Wine className="h-3.5 w-3.5 text-[#22C55E]" aria-hidden="true" />
                 <span>{t.home.wineBadge}</span>
               </div>
               <h2 className="mt-5 font-serif-editorial text-3xl font-bold leading-tight text-[var(--color-ink)] sm:text-4xl">

@@ -15,7 +15,7 @@ const buttonVariants = cva(
         outline:
           'bg-white text-[#334155] border border-[#BBF7D0] hover:border-[#22C55E] hover:bg-[#F0FDF4] hover:text-[#14532D]',
         ghost: 'bg-transparent text-[#334155] hover:bg-[#DCFCE7]/60 hover:text-[#14532D] hover:translate-y-0',
-        wine: 'bg-gradient-to-r from-[#BE123C] to-[#E11D48] text-white hover:from-[#9F1239] hover:to-[#BE123C] shadow-[0_6px_18px_-6px_rgba(190,18,60,0.45)]',
+        wine: 'bg-gradient-to-r from-[#14532D] to-[#16A34A] text-white hover:from-[#166534] hover:to-[#22C55E] shadow-[0_6px_18px_-6px_rgba(20,83,45,0.5)] hover:shadow-[0_10px_24px_-6px_rgba(34,197,94,0.55)]',
         accent:
           'bg-[#22C55E] text-[#14532D] font-bold hover:bg-[#4ADE80] shadow-[0_6px_18px_-6px_rgba(34,197,94,0.55)]',
       },
@@ -51,7 +51,7 @@ const badgeVariants = cva(
       tone: {
         primary: 'bg-[#14532D] text-white shadow-xs',
         accent: 'bg-[#22C55E] text-[#14532D] font-semibold border border-[#16A34A]/30',
-        wine: 'bg-[var(--color-wine-soft)] text-[#BE123C] border border-[#FDA4AF]',
+        wine: 'bg-[#DCFCE7] text-[#14532D] border border-[#86EFAC]',
         food: 'bg-[#DCFCE7] text-[#14532D] border border-[#86EFAC]',
         laundry: 'bg-[#E0F2FE] text-[#0369A1] border border-[#7DD3FC]',
         body: 'bg-[#F0FDF4] text-[#15803D] border border-[#86EFAC]',
