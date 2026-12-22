@@ -262,11 +262,11 @@ export function Header() {
           {user?.isAdmin && (
             <Link
               to="/admin"
-              title="Owner Admin"
+              title={user.adminRole === 'manager' ? 'Manager Portal' : 'Owner Admin'}
               className="hidden h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-[#86EFAC] bg-[#DCFCE7] px-3 text-xs font-semibold text-[#14532D] transition-colors hover:bg-[#BBF7D0] xl:inline-flex"
             >
               <ShieldCheck className="h-4 w-4 text-[#15803D]" aria-hidden="true" />
-              {t.nav.admin}
+              {user.adminRole === 'manager' ? 'Manager' : t.nav.admin}
             </Link>
           )}
 
@@ -319,7 +319,7 @@ export function Header() {
                           className="flex items-center gap-2.5 rounded-[var(--radius-sm)] px-3 py-2 text-xs font-semibold text-[var(--color-ink)] transition-colors hover:bg-[var(--color-primary-soft)]/60 hover:text-[var(--color-primary)]"
                         >
                           <ShieldCheck className="h-4 w-4 text-[var(--color-primary)]" />
-                          {t.nav.ownerAdmin}
+                          {user.adminRole === 'manager' ? 'Manager Portal' : t.nav.ownerAdmin}
                         </Link>
                       ) : (
                         <>
@@ -544,7 +544,7 @@ export function Header() {
                     <Link to="/admin" onClick={() => setMobileMenuOpen(false)} className="block">
                       <Button variant="outline" className="w-full justify-start">
                         <ShieldCheck className="h-4 w-4" />
-                        {t.nav.ownerAdmin}
+                        {user.adminRole === 'manager' ? 'Manager Portal' : t.nav.ownerAdmin}
                       </Button>
                     </Link>
                   )}
