@@ -19,7 +19,7 @@ export const TRANSLATIONS = {
       allGoods: 'All Goods',
       allGermanGoods: 'All German Goods',
       searchShort: 'Search…',
-      searchPlaceholder: 'Search wine, rye bread, Persil, Weleda…',
+      searchPlaceholder: 'Search rice, oil, sardines, wine, Persil…',
       searchPopular: "Popular at De Sista's",
       searchMatches: 'Matches',
       searchEmpty: 'No goods found. Try searching for wine, coffee, detergent, or soap.',
@@ -32,9 +32,9 @@ export const TRANSLATIONS = {
     categories: {
       food: {
         name: 'Food & Pantry',
-        subtitle: 'Bread, Coffee & Pantry',
+        subtitle: 'Oil, Rice, Coffee & Pantry',
         description:
-          'Hearty German wholegrain loaves, heritage fruit preserves, roasted filter coffees, marzipan confections, and everyday pantry staples.',
+          'Everyday European pantry staples including sunflower cooking oil, long-grain parboiled rice, sardines, corned beef, filter coffee, and fruit preserves.',
       },
       wine: {
         name: 'German Wine',
@@ -65,7 +65,7 @@ export const TRANSLATIONS = {
       heroBadge: 'German Quality · Delivered Across Ghana',
       heroTitle: 'Everyday German craftsmanship, thoughtfully curated for home.',
       heroSubtitle:
-        'From crusty wholegrain rye bread and Mosel estate Rieslings to trusted German laundry care and botanical body essentials—imported directly and delivered to your door in Ghana.',
+        'From pure German cooking oil, rice, sardines, and Mosel Rieslings to trusted laundry care and botanical body essentials—imported directly and delivered to your door in Accra.',
       heroCta: 'Shop All Goods',
       heroWineLink: 'Explore German Wine Cellar',
       trustAccra: 'Same-day Accra delivery',
@@ -300,7 +300,7 @@ export const TRANSLATIONS = {
       allGoods: 'Alle Waren',
       allGermanGoods: 'Alle deutschen Waren',
       searchShort: 'Suchen…',
-      searchPlaceholder: 'Riesling, Roggenbrot, Persil, Weleda suchen…',
+      searchPlaceholder: 'Reis, Öl, Sardinen, Wein, Persil suchen…',
       searchPopular: "Beliebt bei De Sista's",
       searchMatches: 'Treffer',
       searchEmpty: 'Keine Produkte gefunden. Suchen Sie nach Wein, Kaffee, Waschmittel oder Seife.',
@@ -313,9 +313,9 @@ export const TRANSLATIONS = {
     categories: {
       food: {
         name: 'Lebensmittel & Vorrat',
-        subtitle: 'Brot, Kaffee & Feinkost',
+        subtitle: 'Öl, Reis, Kaffee & Vorrat',
         description:
-          'Kräftiges deutsches Vollkornbrot, traditionelle Konfitüren, aromatischer Filterkaffee, Lübecker Marzipan und Vorratsklassiker.',
+          'Alltägliche Vorratsklassiker wie Sonnenblumenöl, Langkorn-Parboiled-Reis, Sardinen, Corned Beef, Filterkaffee und Konfitüren.',
       },
       wine: {
         name: 'Deutscher Wein',
@@ -346,7 +346,7 @@ export const TRANSLATIONS = {
       heroBadge: 'Deutsche Qualität · Lieferung in ganz Ghana',
       heroTitle: 'Deutsche Handwerkskunst für den Alltag – sorgfältig ausgewählt für Ihr Zuhause.',
       heroSubtitle:
-        'Von herzhaftem Vollkorn-Roggenbrot und Mosel-Riesling bis zu bewährter deutscher Wäsche- und Körperpflege – direkt importiert und zuverlässig in Ghana geliefert.',
+        'Von feinem Sonnenblumenöl, Reis, Sardinen und Mosel-Riesling bis zu bewährter deutscher Wäsche- und Körperpflege – direkt importiert und zuverlässig in Accra geliefert.',
       heroCta: 'Alle Waren entdecken',
       heroWineLink: 'Zum Deutschen Weinkeller',
       trustAccra: 'Lieferung am selben Tag in Accra',
