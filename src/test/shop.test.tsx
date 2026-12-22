@@ -124,7 +124,7 @@ describe('HomePage render', () => {
       }),
     ).toBeInTheDocument();
 
-    expect(await screen.findByRole('heading', { name: 'Food & Pantry' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Food & Groceries' })).toBeInTheDocument();
     expect(await screen.findByRole('heading', { name: 'German Wine' })).toBeInTheDocument();
     expect(await screen.findByRole('heading', { name: 'Laundry & Home' })).toBeInTheDocument();
     expect(await screen.findByRole('heading', { name: 'Body Essentials' })).toBeInTheDocument();

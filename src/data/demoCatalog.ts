@@ -8,12 +8,12 @@ export const DEMO_CATEGORIES: Category[] = [
   {
     id: 'cat-food',
     slug: 'food',
-    name: 'Food & Pantry',
-    subtitle: 'Oil, Rice, Coffee & Pantry',
+    name: 'Food & Groceries',
+    subtitle: 'Everyday Staples',
     description:
-      'Everyday European pantry staples including sunflower cooking oil, long-grain parboiled rice, sardines, corned beef, filter coffee, and fruit preserves.',
+      'Imported sunflower cooking oil, long-grain parboiled rice, sardines, corned beef, roasted filter coffee, and fruit preserves.',
     accent_token: 'food',
-    image_url: '/images/cat-food.jpg',
+    image_url: '/images/cat-food-groceries.jpg',
     parent_id: null,
     sort_order: 1,
   },

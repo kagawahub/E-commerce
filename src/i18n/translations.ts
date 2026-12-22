@@ -31,10 +31,10 @@ export const TRANSLATIONS = {
     },
     categories: {
       food: {
-        name: 'Food & Pantry',
-        subtitle: 'Oil, Rice, Coffee & Pantry',
+        name: 'Food & Groceries',
+        subtitle: 'Everyday Staples',
         description:
-          'Everyday European pantry staples including sunflower cooking oil, long-grain parboiled rice, sardines, corned beef, filter coffee, and fruit preserves.',
+          'Imported sunflower cooking oil, long-grain parboiled rice, sardines, corned beef, roasted filter coffee, and fruit preserves.',
       },
       wine: {
         name: 'German Wine',
@@ -313,9 +313,9 @@ export const TRANSLATIONS = {
     categories: {
       food: {
         name: 'Lebensmittel & Vorrat',
-        subtitle: 'Öl, Reis, Kaffee & Vorrat',
+        subtitle: 'Grundnahrungsmittel',
         description:
-          'Alltägliche Vorratsklassiker wie Sonnenblumenöl, Langkorn-Parboiled-Reis, Sardinen, Corned Beef, Filterkaffee und Konfitüren.',
+          'Importiertes Sonnenblumenöl, Langkorn-Parboiled-Reis, Sardinen, Corned Beef, Filterkaffee und Konfitüren.',
       },
       wine: {
         name: 'Deutscher Wein',
