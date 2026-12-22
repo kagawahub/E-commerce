@@ -8,6 +8,9 @@ import {
   Check,
   CheckCircle2,
   Clock,
+  Eye,
+  EyeOff,
+  KeyRound,
   Loader2,
   LogOut,
   Package,
@@ -55,13 +58,25 @@ export function AdminPage() {
 
   const user = useAuthStore((s) => s.user);
   const signInDemo = useAuthStore((s) => s.signInDemo);
+  const updateOwnPassword = useAuthStore((s) => s.updateOwnPassword);
   const signOut = useAuthStore((s) => s.signOut);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
+  const isOwner = user?.adminRole === 'admin';
+
   const [tab, setTab] = useState<'products' | 'orders' | 'inventory' | 'admins' | 'settings'>(
     'products',
   );
+  const activeTab = !isOwner && tab === 'admins' ? 'products' : tab;
+
+  // Change own password modal state (available to both Owner and Manager)
+  const [pwModalOpen, setPwModalOpen] = useState(false);
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmNewPassword, setConfirmNewPassword] = useState('');
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [savingPassword, setSavingPassword] = useState(false);
+  const [pwError, setPwError] = useState<string | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
   const [productToEdit, setProductToEdit] = useState<Product | null>(null);
   const [productToDelete, setProductToDelete] = useState<Product | null>(null);
@@ -129,6 +144,33 @@ export function AdminPage() {
     showToast('Order status updated');
   }
 
+  async function handleChangeOwnPassword(e: React.FormEvent) {
+    e.preventDefault();
+    setPwError(null);
+    if (newPassword.length < 8) {
+      setPwError('New password must be at least 8 characters.');
+      return;
+    }
+    if (newPassword !== confirmNewPassword) {
+      setPwError('Passwords do not match.');
+      return;
+    }
+    setSavingPassword(true);
+    try {
+      const res = await updateOwnPassword(newPassword);
+      if (res.error) {
+        setPwError(res.error);
+      } else {
+        setPwModalOpen(false);
+        setNewPassword('');
+        setConfirmNewPassword('');
+        showToast(res.message ?? 'Password updated successfully.');
+      }
+    } finally {
+      setSavingPassword(false);
+    }
+  }
+
   function triggerPhotoUpload(product: Product) {
     pendingPhotoProductRef.current = product;
     photoInputRef.current?.click();
@@ -189,7 +231,7 @@ export function AdminPage() {
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--color-border)] pb-6">
         <div>
           <div className="flex items-center gap-2">
-            <Badge tone="accent">Owner Portal</Badge>
+            <Badge tone="accent">{isOwner ? 'Owner Portal' : 'Manager Portal'}</Badge>
             {!isSupabaseConfigured && <Badge tone="neutral">Demo Local Storage Mode</Badge>}
           </div>
           <h1 className="mt-2 font-serif-editorial text-3xl font-semibold">
@@ -203,7 +245,7 @@ export function AdminPage() {
 
         <div className="flex flex-wrap gap-2">
           <Button
-            variant={tab === 'products' ? 'primary' : 'outline'}
+            variant={activeTab === 'products' ? 'primary' : 'outline'}
             size="sm"
             onClick={() => setTab('products')}
           >
@@ -211,7 +253,7 @@ export function AdminPage() {
             Products ({products.length})
           </Button>
           <Button
-            variant={tab === 'orders' ? 'primary' : 'outline'}
+            variant={activeTab === 'orders' ? 'primary' : 'outline'}
             size="sm"
             onClick={() => setTab('orders')}
           >
@@ -219,28 +261,43 @@ export function AdminPage() {
             Orders ({orders.length})
           </Button>
           <Button
-            variant={tab === 'inventory' ? 'primary' : 'outline'}
+            variant={activeTab === 'inventory' ? 'primary' : 'outline'}
             size="sm"
             onClick={() => setTab('inventory')}
           >
             <BarChart3 className="h-4 w-4" />
             Inventory
           </Button>
+          {isOwner && (
+            <Button
+              variant={activeTab === 'admins' ? 'primary' : 'outline'}
+              size="sm"
+              onClick={() => setTab('admins')}
+            >
+              <Users className="h-4 w-4" />
+              Admins
+            </Button>
+          )}
           <Button
-            variant={tab === 'admins' ? 'primary' : 'outline'}
-            size="sm"
-            onClick={() => setTab('admins')}
-          >
-            <Users className="h-4 w-4" />
-            Admins
-          </Button>
-          <Button
-            variant={tab === 'settings' ? 'primary' : 'outline'}
+            variant={activeTab === 'settings' ? 'primary' : 'outline'}
             size="sm"
             onClick={() => setTab('settings')}
           >
             <Sliders className="h-4 w-4" />
             Site Settings
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              setPwError(null);
+              setNewPassword('');
+              setConfirmNewPassword('');
+              setPwModalOpen(true);
+            }}
+          >
+            <KeyRound className="h-4 w-4" />
+            Reset Password
           </Button>
           <Button
             variant="outline"
@@ -280,6 +337,92 @@ export function AdminPage() {
           );
         }}
       />
+
+      {/* Self-Service Password Reset Modal (for Manager & Owner) */}
+      <Dialog.Root open={pwModalOpen} onOpenChange={setPwModalOpen}>
+        <Dialog.Portal>
+          <Dialog.Overlay className="fixed inset-0 z-50 bg-[var(--color-ink)]/45 backdrop-blur-[2px]" />
+          <Dialog.Content
+            aria-describedby="change-own-pw-desc"
+            className="fixed left-1/2 top-1/2 z-50 w-[92vw] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-[var(--radius-xl)] border border-[var(--color-border)] bg-[var(--color-surface)] p-6 shadow-2xl focus:outline-none"
+          >
+            <Dialog.Title className="font-serif-editorial text-xl font-semibold text-[var(--color-heading)]">
+              Reset Your Password
+            </Dialog.Title>
+            <p id="change-own-pw-desc" className="mt-1 text-xs text-[var(--color-muted)]">
+              Set a new password for <strong>{user.email}</strong> (minimum 8 characters).
+            </p>
+
+            <form onSubmit={(e) => void handleChangeOwnPassword(e)} className="mt-5 space-y-4">
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-[var(--color-ink)]">
+                  New Password *
+                </label>
+                <div className="relative">
+                  <Input
+                    type={showNewPassword ? 'text' : 'password'}
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                    placeholder="Minimum 8 characters"
+                    className="pr-10"
+                    minLength={8}
+                    required
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowNewPassword((v) => !v)}
+                    aria-label={showNewPassword ? 'Hide password' : 'Show password'}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 cursor-pointer text-[var(--color-muted)]"
+                  >
+                    {showNewPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-[var(--color-ink)]">
+                  Confirm New Password *
+                </label>
+                <Input
+                  type={showNewPassword ? 'text' : 'password'}
+                  value={confirmNewPassword}
+                  onChange={(e) => setConfirmNewPassword(e.target.value)}
+                  placeholder="Re-enter your new password"
+                  minLength={8}
+                  required
+                />
+              </div>
+
+              {pwError && (
+                <p className="rounded-[var(--radius-sm)] bg-[var(--color-danger-bg)] px-3 py-2 text-xs text-[var(--color-danger)]">
+                  {pwError}
+                </p>
+              )}
+
+              <div className="flex justify-end gap-2 pt-1">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setPwModalOpen(false)}
+                >
+                  Cancel
+                </Button>
+                <Button type="submit" size="sm" disabled={savingPassword}>
+                  {savingPassword ? (
+                    <>
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      Updating…
+                    </>
+                  ) : (
+                    'Update Password'
+                  )}
+                </Button>
+              </div>
+            </form>
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
 
       {/* Delete Confirmation Dialog */}
       <Dialog.Root
@@ -343,7 +486,7 @@ export function AdminPage() {
         </div>
       )}
 
-      {tab === 'products' && (
+      {activeTab === 'products' && (
         <div className="mt-6 space-y-4">
           {/* Search, Department Filter & Add Product CTA */}
           <div className="flex flex-col justify-between gap-3 lg:flex-row lg:items-center">
@@ -495,7 +638,7 @@ export function AdminPage() {
         </div>
       )}
 
-      {tab === 'orders' && (
+      {activeTab === 'orders' && (
         <div className="mt-6 space-y-4">
           <div className="flex items-center justify-between">
             <p className="text-xs text-[var(--color-muted)]">
@@ -585,13 +728,13 @@ export function AdminPage() {
         </div>
       )}
 
-      {tab === 'inventory' && (
+      {activeTab === 'inventory' && (
         <AdminInventoryPanel products={products} orders={orders} onToast={showToast} />
       )}
 
-      {tab === 'admins' && <AdminAccountsPanel onToast={showToast} />}
+      {isOwner && activeTab === 'admins' && <AdminAccountsPanel onToast={showToast} />}
 
-      {tab === 'settings' && <AdminSettingsPanel onToast={showToast} />}
+      {activeTab === 'settings' && <AdminSettingsPanel onToast={showToast} />}
     </div>
   );
 }

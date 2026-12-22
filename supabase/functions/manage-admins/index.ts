@@ -78,8 +78,11 @@ Deno.serve(async (req) => {
       .eq('user_id', caller.id)
       .maybeSingle();
 
-    if (!callerAdmin) {
-      return jsonResponse({ error: 'Forbidden: Admin access required' }, 403);
+    if (!callerAdmin || callerAdmin.role !== 'admin') {
+      return jsonResponse(
+        { error: 'Forbidden: Only Owner / Admin accounts can view or manage admin accounts.' },
+        403,
+      );
     }
 
     const raw = await req.json();
@@ -143,14 +146,6 @@ Deno.serve(async (req) => {
     if (input.action === 'list') {
       const admins = await fetchAdminRoster();
       return jsonResponse({ admins, callerRole: callerAdmin.role });
-    }
-
-    // Only full 'admin' (Owner) role can create, modify, reset, or remove admin accounts
-    if (callerAdmin.role !== 'admin') {
-      return jsonResponse(
-        { error: 'Only full Admin (Owner) accounts can create or modify admin accounts.' },
-        403,
-      );
     }
 
     if (input.action === 'create') {

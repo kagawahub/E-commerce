@@ -18,6 +18,7 @@ interface AuthState {
   ) => Promise<{ error?: string; message?: string; signedIn?: boolean }>;
   signInWithMagicLink: (email: string) => Promise<{ error?: string; message?: string }>;
   resetPassword: (email: string) => Promise<{ error?: string; message?: string }>;
+  updateOwnPassword: (newPassword: string) => Promise<{ error?: string; message?: string }>;
   signInDemo: (role: 'customer' | 'admin') => void;
   signOut: () => Promise<void>;
 }
@@ -212,6 +213,18 @@ export const useAuthStore = create<AuthState>()(
         return { message: 'Password reset instructions sent to your email.' };
       },
 
+      updateOwnPassword: async (newPassword) => {
+        if (newPassword.length < 8) {
+          return { error: 'Password must be at least 8 characters.' };
+        }
+        if (!isSupabaseConfigured || !supabase) {
+          return { message: 'Password updated (demo mode).' };
+        }
+        const { error } = await supabase.auth.updateUser({ password: newPassword });
+        if (error) return { error: error.message };
+        return { message: 'Your password has been updated successfully.' };
+      },
+
       signInDemo: (role) => {
         set({
           user:
@@ -222,6 +235,7 @@ export const useAuthStore = create<AuthState>()(
                   fullName: "De Sista's Owner (Demo)",
                   phone: '0557372750',
                   isAdmin: true,
+                  adminRole: 'admin',
                   isDemo: true,
                 }
               : {
