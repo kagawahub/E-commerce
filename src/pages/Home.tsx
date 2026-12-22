@@ -69,27 +69,27 @@ export function HomePage() {
           className="orb-float-delayed pointer-events-none absolute -right-24 top-10 h-96 w-96 rounded-full bg-[#86EFAC]/30 blur-3xl"
         />
 
-        <div className="relative mx-auto grid max-w-7xl items-center gap-10 px-4 py-12 sm:px-6 md:py-16 lg:grid-cols-12 lg:gap-12 lg:px-8 lg:py-20">
+        <div className="relative mx-auto grid max-w-7xl items-center gap-10 px-4 py-10 sm:px-6 md:py-14 lg:grid-cols-12 lg:gap-10 lg:px-8 lg:py-16">
           <motion.div
             initial={{ opacity: 0, y: 18 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-            className="lg:col-span-6"
+            className="lg:col-span-5"
           >
             <div className="inline-flex items-center gap-2 rounded-full border border-[#86EFAC] bg-white px-4 py-1.5 text-xs font-semibold text-[#14532D] shadow-xs">
               <Sparkles className="h-3.5 w-3.5 text-[#22C55E]" aria-hidden="true" />
               <span>{t.home.heroBadge}</span>
             </div>
 
-            <h1 className="mt-6 font-serif-editorial text-4xl font-bold leading-[1.06] tracking-tight text-[#14532D] sm:text-5xl lg:text-[3.5rem]">
+            <h1 className="mt-6 font-serif-editorial text-4xl font-bold leading-[1.06] tracking-tight text-[#14532D] sm:text-5xl lg:text-[3.25rem]">
               {t.home.heroTitle}
             </h1>
 
-            <p className="mt-5 max-w-xl text-base leading-relaxed text-[#334155] sm:text-lg">
+            <p className="mt-5 max-w-lg text-base leading-relaxed text-[#334155] sm:text-lg">
               {t.home.heroSubtitle}
             </p>
 
-            <div className="mt-8 flex flex-wrap items-center gap-4">
+            <div className="mt-8 flex flex-wrap items-center gap-3.5">
               <Link to="/shop">
                 <Button size="lg" className="rounded-full px-8">
                   {t.home.heroCta}
@@ -106,7 +106,7 @@ export function HomePage() {
             </div>
 
             {/* Fresh trust indicators */}
-            <div className="mt-10 grid grid-cols-1 gap-3 border-t border-[var(--color-border)] pt-6 text-xs font-medium text-[#334155] sm:grid-cols-3">
+            <div className="mt-9 grid grid-cols-1 gap-3 border-t border-[var(--color-border)] pt-6 text-xs font-medium text-[#334155] sm:grid-cols-3">
               <div className="flex items-center gap-2">
                 <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#DCFCE7] text-[#14532D]">
                   <Truck className="h-3.5 w-3.5" aria-hidden="true" />
@@ -128,32 +128,40 @@ export function HomePage() {
             </div>
           </motion.div>
 
-          {/* Editorial Hero Visual */}
+          {/* Expanded Modern Hero Showcase */}
           <motion.div
             initial={{ opacity: 0, scale: 0.96, y: 12 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             transition={{ duration: 0.65, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
-            className="lg:col-span-6"
+            className="lg:col-span-7"
           >
-            <div className="group relative overflow-hidden rounded-[var(--radius-xl)] border border-white bg-white p-1.5 shadow-[0_24px_56px_-16px_rgba(20,83,45,0.22)] ring-1 ring-[#22C55E]/25">
-              <div className="relative overflow-hidden rounded-[20px]">
+            <div className="group relative overflow-hidden rounded-[28px] border border-white bg-white p-2 shadow-[0_28px_64px_-16px_rgba(20,83,45,0.26)] ring-1 ring-[#22C55E]/25">
+              <div className="relative overflow-hidden rounded-[22px]">
                 <img
-                  src="/images/hero-editorial.jpg"
-                  alt="Curated German food staples, Mosel Riesling wine, botanical laundry bottle, and amber apothecary body wash arranged on warm limestone"
-                  className="aspect-[16/11] w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03] sm:aspect-[16/10]"
+                  src="/images/hero-modern.jpg"
+                  alt="Sunlit showcase of De Sista's five German departments: sunflower cooking oil, strawberry preserve, emerald Riesling wine, laundry detergent, botanical body wash, and sleek electric kettle"
+                  className="aspect-[4/3] w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04] lg:min-h-[500px]"
                   fetchPriority="high"
                 />
-                <div className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#14532D]/40 via-transparent to-transparent" />
-                <div className="absolute bottom-3.5 left-3.5 right-3.5 flex items-center justify-between gap-3 rounded-[var(--radius-md)] border border-white/80 bg-white/95 px-4 py-3 shadow-lg backdrop-blur-md">
+                <div className="pointer-events-none absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-[#14532D]/50 via-[#14532D]/15 to-transparent" />
+
+                {/* Floating live highlight badge */}
+                <div className="absolute right-4 top-4 hidden items-center gap-2 rounded-full border border-white/80 bg-white/92 px-3.5 py-1.5 text-xs font-semibold text-[#14532D] shadow-md backdrop-blur-md sm:inline-flex">
+                  <span className="h-2 w-2 rounded-full bg-[#22C55E]" />
+                  <span>Fresh Arrivals · Greater Accra</span>
+                </div>
+
+                {/* Bottom glass department card */}
+                <div className="absolute bottom-4 left-4 right-4 flex items-center justify-between gap-3 rounded-[18px] border border-white/80 bg-white/95 px-5 py-3.5 shadow-xl backdrop-blur-md">
                   <div>
                     <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#15803D]">
                       {t.home.heroCardTitle}
                     </p>
-                    <p className="text-sm font-semibold text-[#334155]">
+                    <p className="text-sm font-semibold text-[#334155] sm:text-[15px]">
                       {t.home.heroCardItems}
                     </p>
                   </div>
-                  <span className="hidden rounded-full bg-[#22C55E] px-3.5 py-1 text-xs font-bold text-[#14532D] shadow-xs sm:inline-block">
+                  <span className="hidden rounded-full bg-[#22C55E] px-4 py-1.5 text-xs font-bold text-[#14532D] shadow-xs sm:inline-block">
                     {t.home.heroCardPrice}
                   </span>
                 </div>
