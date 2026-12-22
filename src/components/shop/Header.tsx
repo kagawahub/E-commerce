@@ -1,10 +1,12 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import * as Dialog from '@radix-ui/react-dialog';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   ChevronDown,
+  LogOut,
   Menu,
+  Package,
   Search,
   ShieldCheck,
   ShoppingBag,
@@ -29,11 +31,14 @@ export function Header() {
   const items = useCartStore((s) => s.items);
   const openCart = useCartStore((s) => s.openCart);
   const user = useAuthStore((s) => s.user);
+  const signOut = useAuthStore((s) => s.signOut);
 
   const [megaOpen, setMegaOpen] = useState(false);
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [query, setQuery] = useState('');
+  const profileMenuRef = useRef<HTMLDivElement | null>(null);
   const navigate = useNavigate();
 
   const cartCount = selectCartCount(items);
@@ -52,10 +57,32 @@ export function Header() {
         e.preventDefault();
         setSearchOpen((prev) => !prev);
       }
+      if (e.key === 'Escape') {
+        setProfileMenuOpen(false);
+      }
+    }
+    function onPointerDown(e: MouseEvent) {
+      if (
+        profileMenuRef.current &&
+        !profileMenuRef.current.contains(e.target as Node)
+      ) {
+        setProfileMenuOpen(false);
+      }
     }
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    document.addEventListener('mousedown', onPointerDown);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('mousedown', onPointerDown);
+    };
   }, []);
+
+  async function handleSignOut() {
+    setProfileMenuOpen(false);
+    setMobileMenuOpen(false);
+    await signOut();
+    navigate('/', { replace: true });
+  }
 
   const searchResults = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -243,20 +270,108 @@ export function Header() {
             </Link>
           )}
 
-          <Link
-            to={user ? (user.isAdmin ? '/admin' : '/account') : '/login'}
-            aria-label={user ? (user.isAdmin ? 'Owner Admin Portal' : 'My account') : 'Sign in or create account'}
-            className="inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-xs font-medium text-[var(--color-ink)] transition-colors hover:border-[var(--color-primary)] hover:text-[var(--color-primary)]"
-          >
-            <User className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span className="hidden sm:inline">
-              {user
-                ? (user.fullName || user.email).split(' ')[0]
-                : locale === 'de'
-                  ? 'Anmelden'
-                  : 'Sign In'}
-            </span>
-          </Link>
+          {user ? (
+            <div ref={profileMenuRef} className="relative">
+              <button
+                type="button"
+                aria-expanded={profileMenuOpen}
+                aria-haspopup="menu"
+                aria-label="Account menu"
+                onClick={() => setProfileMenuOpen((open) => !open)}
+                className="inline-flex h-10 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-xs font-medium text-[var(--color-ink)] transition-colors hover:border-[var(--color-primary)] hover:text-[var(--color-primary)]"
+              >
+                <User className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span className="hidden sm:inline">
+                  {(user.fullName || user.email).split(' ')[0]}
+                </span>
+                <ChevronDown
+                  className={cn(
+                    'h-3.5 w-3.5 text-[var(--color-muted)] transition-transform duration-200',
+                    profileMenuOpen && 'rotate-180',
+                  )}
+                  aria-hidden="true"
+                />
+              </button>
+
+              <AnimatePresence>
+                {profileMenuOpen && (
+                  <motion.div
+                    role="menu"
+                    initial={{ opacity: 0, y: 6, scale: 0.97 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: 4, scale: 0.97 }}
+                    transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+                    className="absolute right-0 top-full z-50 mt-2 w-60 overflow-hidden rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-white p-1.5 shadow-[var(--shadow-card-hover)]"
+                  >
+                    <div className="border-b border-[var(--color-border)] px-3 py-2.5">
+                      <p className="truncate text-sm font-semibold text-[var(--color-heading)]">
+                        {user.fullName || (user.email.split('@')[0] ?? 'Account')}
+                      </p>
+                      <p className="truncate text-xs text-[var(--color-muted)]">{user.email}</p>
+                    </div>
+
+                    <div className="py-1">
+                      {user.isAdmin ? (
+                        <Link
+                          to="/admin"
+                          role="menuitem"
+                          onClick={() => setProfileMenuOpen(false)}
+                          className="flex items-center gap-2.5 rounded-[var(--radius-sm)] px-3 py-2 text-xs font-semibold text-[var(--color-ink)] transition-colors hover:bg-[var(--color-primary-soft)]/60 hover:text-[var(--color-primary)]"
+                        >
+                          <ShieldCheck className="h-4 w-4 text-[var(--color-primary)]" />
+                          {t.nav.ownerAdmin}
+                        </Link>
+                      ) : (
+                        <>
+                          <Link
+                            to="/account"
+                            role="menuitem"
+                            onClick={() => setProfileMenuOpen(false)}
+                            className="flex items-center gap-2.5 rounded-[var(--radius-sm)] px-3 py-2 text-xs font-semibold text-[var(--color-ink)] transition-colors hover:bg-[var(--color-primary-soft)]/60 hover:text-[var(--color-primary)]"
+                          >
+                            <User className="h-4 w-4 text-[var(--color-primary)]" />
+                            {locale === 'de' ? 'Mein Konto & Bestellungen' : 'My Account & Orders'}
+                          </Link>
+                          <Link
+                            to="/pickup"
+                            role="menuitem"
+                            onClick={() => setProfileMenuOpen(false)}
+                            className="flex items-center gap-2.5 rounded-[var(--radius-sm)] px-3 py-2 text-xs font-semibold text-[var(--color-ink)] transition-colors hover:bg-[var(--color-primary-soft)]/60 hover:text-[var(--color-primary)]"
+                          >
+                            <Package className="h-4 w-4 text-[var(--color-primary)]" />
+                            {locale === 'de' ? 'Abholung bestätigen' : 'Confirm Pickup'}
+                          </Link>
+                        </>
+                      )}
+                    </div>
+
+                    <div className="border-t border-[var(--color-border)] pt-1">
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => void handleSignOut()}
+                        className="flex w-full cursor-pointer items-center gap-2.5 rounded-[var(--radius-sm)] px-3 py-2 text-left text-xs font-semibold text-[#DC2626] transition-colors hover:bg-[#FEE2E2]"
+                      >
+                        <LogOut className="h-4 w-4" />
+                        {locale === 'de' ? 'Abmelden' : 'Sign Out'}
+                      </button>
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+          ) : (
+            <Link
+              to="/login"
+              aria-label="Sign in or create account"
+              className="inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-xs font-medium text-[var(--color-ink)] transition-colors hover:border-[var(--color-primary)] hover:text-[var(--color-primary)]"
+            >
+              <User className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span className="hidden sm:inline">
+                {locale === 'de' ? 'Anmelden' : 'Sign In'}
+              </span>
+            </Link>
+          )}
 
           <button
             type="button"
@@ -380,12 +495,14 @@ export function Header() {
               </Dialog.Close>
             </div>
 
-            <div className="mt-4 flex items-center justify-between rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2">
-              <span className="text-xs font-medium text-[var(--color-muted)]">
-                {t.nav.languageLabel}
-              </span>
-              <LanguageSwitcher />
-            </div>
+            {siteSettings.language_switcher_enabled && (
+              <div className="mt-4 flex items-center justify-between rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2">
+                <span className="text-xs font-medium text-[var(--color-muted)]">
+                  {t.nav.languageLabel}
+                </span>
+                <LanguageSwitcher />
+              </div>
+            )}
 
             <nav className="mt-4 flex flex-col gap-1.5">
               <Link
@@ -412,12 +529,35 @@ export function Header() {
 
             <div className="mt-auto space-y-2 border-t border-[var(--color-border)] pt-4">
               {user ? (
-                <Link to="/account" onClick={() => setMobileMenuOpen(false)} className="block">
-                  <Button variant="secondary" className="w-full justify-start">
-                    <User className="h-4 w-4" />
-                    {user.fullName || user.email}
+                <>
+                  <Link
+                    to={user.isAdmin ? '/admin' : '/account'}
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="block"
+                  >
+                    <Button variant="secondary" className="w-full justify-start">
+                      <User className="h-4 w-4" />
+                      {user.fullName || user.email}
+                    </Button>
+                  </Link>
+                  {user.isAdmin && (
+                    <Link to="/admin" onClick={() => setMobileMenuOpen(false)} className="block">
+                      <Button variant="outline" className="w-full justify-start">
+                        <ShieldCheck className="h-4 w-4" />
+                        {t.nav.ownerAdmin}
+                      </Button>
+                    </Link>
+                  )}
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => void handleSignOut()}
+                    className="w-full justify-start border-[#FCA5A5] text-[#DC2626] hover:bg-[#FEE2E2] hover:text-[#DC2626]"
+                  >
+                    <LogOut className="h-4 w-4" />
+                    {locale === 'de' ? 'Abmelden' : 'Sign Out'}
                   </Button>
-                </Link>
+                </>
               ) : (
                 <div className="grid grid-cols-2 gap-2">
                   <Link to="/login" onClick={() => setMobileMenuOpen(false)} className="block">
@@ -431,14 +571,6 @@ export function Header() {
                     </Button>
                   </Link>
                 </div>
-              )}
-              {user?.isAdmin && (
-                <Link to="/admin" onClick={() => setMobileMenuOpen(false)} className="block">
-                  <Button variant="outline" className="w-full justify-start">
-                    <ShieldCheck className="h-4 w-4" />
-                    {t.nav.ownerAdmin}
-                  </Button>
-                </Link>
               )}
             </div>
           </Dialog.Content>
