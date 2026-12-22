@@ -44,11 +44,11 @@
   h4 {
     font-family: var(--font-serif);
     letter-spacing: -0.025em;
-    color: var(--color-ink);
+    color: var(--color-heading);
   }
 
   :focus-visible {
-    outline: 2px solid var(--color-primary);
+    outline: 2px solid var(--color-accent);
     outline-offset: 2px;
   }
 }
@@ -69,17 +69,17 @@
   letter-spacing: -0.025em;
 }
 
-/* Vibrant luminous hero gradient canvas */
+/* Fresh & Friendly luminous hero backdrop (#F0FDF4 + #FFFFFF + #22C55E soft glow) */
 .hero-mesh-bg {
   background:
-    radial-gradient(620px circle at 8% 12%, rgba(20, 184, 166, 0.16), transparent 58%),
-    radial-gradient(540px circle at 92% 18%, rgba(245, 158, 11, 0.16), transparent 58%),
-    radial-gradient(480px circle at 60% 95%, rgba(225, 29, 72, 0.1), transparent 55%),
-    linear-gradient(180deg, #ffffff 0%, #f5fbff 100%);
+    radial-gradient(620px circle at 8% 12%, rgba(34, 197, 94, 0.2), transparent 58%),
+    radial-gradient(540px circle at 92% 18%, rgba(20, 83, 45, 0.1), transparent 58%),
+    radial-gradient(480px circle at 60% 95%, rgba(134, 239, 172, 0.24), transparent 55%),
+    linear-gradient(180deg, #ffffff 0%, #f0fdf4 100%);
 }
 
 .gradient-text-brand {
-  background: linear-gradient(110deg, #0d9488 0%, #0284c7 52%, #e11d48 100%);
+  background: linear-gradient(110deg, #14532d 0%, #16a34a 55%, #22c55e 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -99,7 +99,7 @@
 .card-elevated:hover {
   transform: translateY(-5px);
   box-shadow: var(--shadow-card-hover);
-  border-color: rgba(13, 148, 136, 0.35);
+  border-color: #22c55e;
 }
 
 .orb-float {
@@ -122,9 +122,9 @@
 .skeleton-shimmer {
   background: linear-gradient(
     90deg,
-    var(--color-surface-subtle) 0%,
-    #dcecf8 50%,
-    var(--color-surface-subtle) 100%
+    #f0fdf4 0%,
+    #dcfce7 50%,
+    #f0fdf4 100%
   );
   background-size: 200% 100%;
   animation: shimmer 1.4s ease-in-out infinite;

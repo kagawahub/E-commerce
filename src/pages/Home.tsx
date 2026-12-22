@@ -59,14 +59,14 @@ export function HomePage() {
     <div>
       {/* HERO SECTION */}
       <section className="hero-mesh-bg relative overflow-hidden border-b border-[var(--color-border)]">
-        {/* Ambient luminous orbs */}
+        {/* Ambient luminous green orbs */}
         <div
           aria-hidden="true"
-          className="orb-float pointer-events-none absolute -left-24 -top-24 h-80 w-80 rounded-full bg-[#14B8A6]/18 blur-3xl"
+          className="orb-float pointer-events-none absolute -left-24 -top-24 h-80 w-80 rounded-full bg-[#22C55E]/22 blur-3xl"
         />
         <div
           aria-hidden="true"
-          className="orb-float-delayed pointer-events-none absolute -right-24 top-10 h-96 w-96 rounded-full bg-[#F59E0B]/18 blur-3xl"
+          className="orb-float-delayed pointer-events-none absolute -right-24 top-10 h-96 w-96 rounded-full bg-[#86EFAC]/30 blur-3xl"
         />
 
         <div className="relative mx-auto grid max-w-7xl items-center gap-10 px-4 py-12 sm:px-6 md:py-16 lg:grid-cols-12 lg:gap-12 lg:px-8 lg:py-20">
@@ -76,16 +76,16 @@ export function HomePage() {
             transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
             className="lg:col-span-6"
           >
-            <div className="inline-flex items-center gap-2 rounded-full border border-[#99F6E4] bg-white/90 px-4 py-1.5 text-xs font-semibold text-[#0F766E] shadow-xs backdrop-blur-sm">
-              <Sparkles className="h-3.5 w-3.5 text-[#F59E0B]" aria-hidden="true" />
+            <div className="inline-flex items-center gap-2 rounded-full border border-[#86EFAC] bg-white px-4 py-1.5 text-xs font-semibold text-[#14532D] shadow-xs">
+              <Sparkles className="h-3.5 w-3.5 text-[#22C55E]" aria-hidden="true" />
               <span>{t.home.heroBadge}</span>
             </div>
 
-            <h1 className="mt-6 font-serif-editorial text-4xl font-bold leading-[1.06] tracking-tight text-[var(--color-ink)] sm:text-5xl lg:text-[3.5rem]">
+            <h1 className="mt-6 font-serif-editorial text-4xl font-bold leading-[1.06] tracking-tight text-[#14532D] sm:text-5xl lg:text-[3.5rem]">
               {t.home.heroTitle}
             </h1>
 
-            <p className="mt-5 max-w-xl text-base leading-relaxed text-[var(--color-muted)] sm:text-lg">
+            <p className="mt-5 max-w-xl text-base leading-relaxed text-[#334155] sm:text-lg">
               {t.home.heroSubtitle}
             </p>
 
@@ -98,29 +98,29 @@ export function HomePage() {
               </Link>
               <Link
                 to="/category/wine"
-                className="inline-flex items-center gap-1.5 rounded-full bg-[var(--color-wine-soft)] px-5 py-3 text-sm font-semibold text-[#BE123C] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#FECDD3]"
+                className="inline-flex items-center gap-1.5 rounded-full border border-[#BBF7D0] bg-white px-5 py-3 text-sm font-semibold text-[#14532D] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#22C55E] hover:bg-[#DCFCE7]"
               >
                 {t.home.heroWineLink}
-                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                <ArrowRight className="h-3.5 w-3.5 text-[#22C55E]" aria-hidden="true" />
               </Link>
             </div>
 
-            {/* Bright trust indicators */}
-            <div className="mt-10 grid grid-cols-1 gap-3 border-t border-[var(--color-border)] pt-6 text-xs font-medium text-[var(--color-muted)] sm:grid-cols-3">
+            {/* Fresh trust indicators */}
+            <div className="mt-10 grid grid-cols-1 gap-3 border-t border-[var(--color-border)] pt-6 text-xs font-medium text-[#334155] sm:grid-cols-3">
               <div className="flex items-center gap-2">
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#CCFBF1] text-[#0D9488]">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#DCFCE7] text-[#14532D]">
                   <Truck className="h-3.5 w-3.5" aria-hidden="true" />
                 </span>
                 <span>{t.home.trustAccra}</span>
               </div>
               <div className="flex items-center gap-2">
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#FEF3C7] text-[#D97706]">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#22C55E]/20 text-[#14532D]">
                   <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
                 </span>
                 <span>{t.home.trustPayments}</span>
               </div>
               <div className="flex items-center gap-2">
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#E0F2FE] text-[#0284C7]">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#DCFCE7] text-[#14532D]">
                   <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
                 </span>
                 <span>{t.home.trustAuthentic}</span>
@@ -135,25 +135,25 @@ export function HomePage() {
             transition={{ duration: 0.65, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
             className="lg:col-span-6"
           >
-            <div className="group relative overflow-hidden rounded-[var(--radius-xl)] border border-white/80 bg-[var(--color-surface-subtle)] p-1.5 shadow-[0_24px_56px_-16px_rgba(13,148,136,0.28)] ring-1 ring-[#0D9488]/15">
+            <div className="group relative overflow-hidden rounded-[var(--radius-xl)] border border-white bg-white p-1.5 shadow-[0_24px_56px_-16px_rgba(20,83,45,0.22)] ring-1 ring-[#22C55E]/25">
               <div className="relative overflow-hidden rounded-[20px]">
                 <img
                   src="/images/hero-editorial.jpg"
-                  alt="Curated German sourdough bread, Mosel Riesling wine, botanical laundry bottle, and amber apothecary body wash arranged on warm limestone"
+                  alt="Curated German food staples, Mosel Riesling wine, botanical laundry bottle, and amber apothecary body wash arranged on warm limestone"
                   className="aspect-[16/11] w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03] sm:aspect-[16/10]"
                   fetchPriority="high"
                 />
-                <div className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-slate-900/35 via-transparent to-transparent" />
-                <div className="absolute bottom-3.5 left-3.5 right-3.5 flex items-center justify-between gap-3 rounded-[var(--radius-md)] border border-white/70 bg-white/92 px-4 py-3 shadow-lg backdrop-blur-md">
+                <div className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#14532D]/40 via-transparent to-transparent" />
+                <div className="absolute bottom-3.5 left-3.5 right-3.5 flex items-center justify-between gap-3 rounded-[var(--radius-md)] border border-white/80 bg-white/95 px-4 py-3 shadow-lg backdrop-blur-md">
                   <div>
-                    <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#0D9488]">
+                    <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#15803D]">
                       {t.home.heroCardTitle}
                     </p>
-                    <p className="text-sm font-semibold text-[var(--color-ink)]">
+                    <p className="text-sm font-semibold text-[#334155]">
                       {t.home.heroCardItems}
                     </p>
                   </div>
-                  <span className="hidden rounded-full bg-gradient-to-r from-[#F59E0B] to-[#F97316] px-3.5 py-1 text-xs font-bold text-white shadow-xs sm:inline-block">
+                  <span className="hidden rounded-full bg-[#22C55E] px-3.5 py-1 text-xs font-bold text-[#14532D] shadow-xs sm:inline-block">
                     {t.home.heroCardPrice}
                   </span>
                 </div>
@@ -281,7 +281,7 @@ export function HomePage() {
                     <motion.span
                       layoutId="home-filter-pill"
                       transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                      className="absolute inset-0 -z-0 rounded-full bg-gradient-to-r from-[#0D9488] to-[#059669] shadow-sm"
+                      className="absolute inset-0 -z-0 rounded-full bg-gradient-to-r from-[#14532D] to-[#16A34A] shadow-sm"
                     />
                   )}
                   <span className="relative z-10">{tab.label}</span>
@@ -325,7 +325,7 @@ export function HomePage() {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.2 }}
           transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-          className="group overflow-hidden rounded-[var(--radius-xl)] border border-[#FDA4AF] bg-gradient-to-br from-[#FFF1F2] via-[#FFE4E6] to-[#FEF3C7] shadow-[0_20px_50px_-20px_rgba(225,29,72,0.25)]"
+          className="group overflow-hidden rounded-[var(--radius-xl)] border border-[#BBF7D0] bg-gradient-to-br from-white via-[#F0FDF4] to-[#DCFCE7] shadow-[0_20px_50px_-20px_rgba(20,83,45,0.2)]"
         >
           <div className="grid items-center lg:grid-cols-12">
             <div className="p-8 sm:p-12 lg:col-span-7">
@@ -365,9 +365,9 @@ export function HomePage() {
         <div className="grid gap-6 md:grid-cols-3">
           {t.home.pillars.map((pillar, idx) => {
             const topBars = [
-              'from-[#0D9488] to-[#14B8A6]',
-              'from-[#F59E0B] to-[#F97316]',
-              'from-[#0284C7] to-[#4F46E5]',
+              'from-[#14532D] to-[#22C55E]',
+              'from-[#22C55E] to-[#4ADE80]',
+              'from-[#334155] to-[#14532D]',
             ];
             return (
               <motion.div
@@ -405,27 +405,27 @@ export function HomePage() {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.2 }}
           transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-          className="relative mt-14 overflow-hidden rounded-[var(--radius-xl)] bg-gradient-to-r from-[#0F766E] via-[#0D9488] to-[#0284C7] px-6 py-10 text-white shadow-[0_24px_54px_-18px_rgba(13,148,136,0.55)] sm:px-12 sm:py-14"
+          className="relative mt-14 overflow-hidden rounded-[var(--radius-xl)] bg-gradient-to-r from-[#14532D] via-[#166534] to-[#15803D] px-6 py-10 text-white shadow-[0_24px_54px_-18px_rgba(20,83,45,0.55)] sm:px-12 sm:py-14"
         >
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full bg-[#FBBF24]/25 blur-3xl"
+            className="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full bg-[#22C55E]/30 blur-3xl"
           />
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute -bottom-24 -left-16 h-64 w-64 rounded-full bg-white/15 blur-3xl"
+            className="pointer-events-none absolute -bottom-24 -left-16 h-64 w-64 rounded-full bg-[#86EFAC]/20 blur-3xl"
           />
           <div className="relative mx-auto flex max-w-3xl flex-col items-center text-center">
-            <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#FDE68A]">
+            <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#86EFAC]">
               {t.home.newsletterEyebrow}
             </p>
             <h2 className="mt-2 font-serif-editorial text-3xl font-bold text-white sm:text-4xl">
               {t.home.newsletterHeading}
             </h2>
-            <p className="mt-3 max-w-lg text-sm text-white/90">{t.home.newsletterBody}</p>
+            <p className="mt-3 max-w-lg text-sm text-[#DCFCE7]">{t.home.newsletterBody}</p>
             {newsletterSaved ? (
-              <div className="mt-6 inline-flex items-center gap-2 rounded-full bg-white/20 px-5 py-2.5 text-sm font-semibold text-white backdrop-blur-sm">
-                <CheckCircle2 className="h-4 w-4 text-[#FDE68A]" />
+              <div className="mt-6 inline-flex items-center gap-2 rounded-full bg-white/15 px-5 py-2.5 text-sm font-semibold text-white backdrop-blur-sm">
+                <CheckCircle2 className="h-4 w-4 text-[#22C55E]" />
                 {t.home.newsletterSuccess}
               </div>
             ) : (
@@ -443,7 +443,7 @@ export function HomePage() {
                   value={newsletterEmail}
                   onChange={(e) => setNewsletterEmail(e.target.value)}
                   placeholder={t.home.newsletterPlaceholder}
-                  className="border-white/40 bg-white text-[var(--color-ink)] shadow-sm"
+                  className="border-white/50 bg-white text-[#334155] shadow-sm"
                 />
                 <Button type="submit" variant="accent" className="shrink-0 rounded-full px-6">
                   {t.home.newsletterCta}

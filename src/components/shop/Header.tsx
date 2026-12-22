@@ -77,14 +77,14 @@ export function Header() {
   }, [products, query]);
 
   return (
-    <header className="sticky top-0 z-40 border-b border-[var(--color-border)] bg-white/90 backdrop-blur-md">
-      {/* Top vibrant gradient trust strip */}
-      <div className="bg-gradient-to-r from-[#0F766E] via-[#0D9488] to-[#0284C7] px-4 py-2 text-center text-xs font-medium text-white">
+    <header className="sticky top-0 z-40 border-b border-[var(--color-border)] bg-white/95 backdrop-blur-md">
+      {/* Top Fresh & Friendly dark-green trust strip */}
+      <div className="bg-gradient-to-r from-[#14532D] via-[#166534] to-[#14532D] px-4 py-2 text-center text-xs font-medium text-white">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-center gap-x-4 gap-y-1">
           <span>{t.announcement.imports}</span>
-          <span className="hidden opacity-50 sm:inline">•</span>
+          <span className="hidden text-[#22C55E] sm:inline">•</span>
           <span>{t.announcement.freeDelivery}</span>
-          <span className="hidden opacity-50 md:inline">•</span>
+          <span className="hidden text-[#22C55E] md:inline">•</span>
           <span className="hidden md:inline">{t.announcement.payments}</span>
         </div>
       </div>

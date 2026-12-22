@@ -1,40 +1,43 @@
-/* De Sista's Bright Modern Design Tokens — Vibrant, Luminous & High-Contrast */
+/* De Sista's — Option 3: Fresh & Friendly Brand Palette
+ * Dark Green: #14532D · Green: #22C55E · Pale Green: #F0FDF4 · White: #FFFFFF · Slate: #334155
+ */
 :root {
-  /* Crisp sunlit surfaces */
-  --color-bg: #fafcff;
+  /* Core surfaces & typography */
+  --color-bg: #f0fdf4;
   --color-surface: #ffffff;
-  --color-surface-subtle: #f0f6fa;
+  --color-surface-subtle: #dcfce7;
   --color-surface-elevated: #ffffff;
-  --color-border: #e2eaf2;
-  --color-border-strong: #c7d6e6;
-  --color-ink: #0f172a;
-  --color-muted: #526075;
+  --color-border: #d1f2dc;
+  --color-border-strong: #86efac;
+  --color-ink: #334155;
+  --color-heading: #14532d;
+  --color-muted: #52647a;
 
-  /* Bright vibrant brand palette: Emerald Teal + Sunlit Gold + Ruby Rose */
-  --color-primary: #0d9488;
-  --color-primary-hover: #0f766e;
-  --color-primary-soft: #ccfbf1;
-  --color-accent: #f59e0b;
-  --color-accent-soft: #fef3c7;
-  --color-wine: #e11d48;
-  --color-wine-soft: #ffe4e6;
+  /* Fresh & Friendly brand accents */
+  --color-primary: #14532d;
+  --color-primary-hover: #166534;
+  --color-primary-soft: #dcfce7;
+  --color-accent: #22c55e;
+  --color-accent-soft: #dcfce7;
+  --color-wine: #be123c;
+  --color-wine-soft: #fff1f2;
 
-  /* Vibrant department accents */
-  --color-cat-food: #ea580c;
-  --color-cat-food-bg: #ffedd5;
-  --color-cat-wine: #e11d48;
+  /* Harmonious department accents */
+  --color-cat-food: #15803d;
+  --color-cat-food-bg: #dcfce7;
+  --color-cat-wine: #be123c;
   --color-cat-wine-bg: #ffe4e6;
-  --color-cat-laundry: #0284c7;
+  --color-cat-laundry: #0369a1;
   --color-cat-laundry-bg: #e0f2fe;
-  --color-cat-body: #059669;
-  --color-cat-body-bg: #d1fae5;
-  --color-cat-gadgets: #4f46e5;
-  --color-cat-gadgets-bg: #e0e7ff;
+  --color-cat-body: #14532d;
+  --color-cat-body-bg: #dcfce7;
+  --color-cat-gadgets: #334155;
+  --color-cat-gadgets-bg: #e2e8f0;
 
   /* Status tokens */
-  --color-success: #059669;
-  --color-success-bg: #d1fae5;
-  --color-warning: #d97706;
+  --color-success: #15803d;
+  --color-success-bg: #dcfce7;
+  --color-warning: #b45309;
   --color-warning-bg: #fef3c7;
   --color-danger: #dc2626;
   --color-danger-bg: #fee2e2;
@@ -50,11 +53,11 @@
   --radius-xl: 26px;
   --radius-pill: 9999px;
 
-  /* Luminous, color-tinted tactile shadows */
-  --shadow-card: 0 2px 6px rgba(15, 23, 42, 0.04), 0 12px 28px -12px rgba(13, 148, 136, 0.14);
+  /* Crisp fresh-green tinted tactile shadows */
+  --shadow-card: 0 2px 6px rgba(20, 83, 45, 0.05), 0 12px 28px -12px rgba(34, 197, 94, 0.16);
   --shadow-card-hover:
-    0 10px 24px rgba(15, 23, 42, 0.08), 0 24px 48px -14px rgba(13, 148, 136, 0.24);
-  --shadow-drawer: -12px 0 42px rgba(15, 23, 42, 0.16);
+    0 10px 24px rgba(20, 83, 45, 0.09), 0 24px 48px -14px rgba(34, 197, 94, 0.28);
+  --shadow-drawer: -12px 0 42px rgba(20, 83, 45, 0.16);
 
   /* Motion */
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);

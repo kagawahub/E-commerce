@@ -8,7 +8,7 @@ export function Footer() {
   const { t } = useI18n();
 
   return (
-    <footer className="mt-24 border-t border-[var(--color-border)] bg-gradient-to-b from-white to-[#F0F9FF]">
+    <footer className="mt-24 border-t border-[var(--color-border)] bg-gradient-to-b from-white to-[#F0FDF4]">
       <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
         <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-4">
           {/* Brand column */}
@@ -18,16 +18,16 @@ export function Footer() {
               {t.footer.blurb}
             </p>
             <div className="flex flex-wrap items-center gap-2 pt-1 text-xs font-semibold">
-              <span className="rounded-full bg-[#FEF3C7] px-3 py-1 text-[#B45309]">
+              <span className="rounded-full border border-[#BBF7D0] bg-[#F0FDF4] px-3 py-1 text-[#14532D]">
                 MTN MoMo
               </span>
-              <span className="rounded-full bg-[#FFE4E6] px-3 py-1 text-[#BE123C]">
+              <span className="rounded-full border border-[#BBF7D0] bg-[#F0FDF4] px-3 py-1 text-[#14532D]">
                 Telecel Cash
               </span>
-              <span className="rounded-full bg-[#E0F2FE] px-3 py-1 text-[#0369A1]">
+              <span className="rounded-full border border-[#BBF7D0] bg-[#F0FDF4] px-3 py-1 text-[#14532D]">
                 AT Money
               </span>
-              <span className="rounded-full bg-[#D1FAE5] px-3 py-1 text-[#047857]">
+              <span className="rounded-full bg-[#22C55E] px-3 py-1 font-bold text-[#14532D]">
                 Paystack
               </span>
             </div>

@@ -9,15 +9,15 @@ const buttonVariants = cva(
     variants: {
       variant: {
         primary:
-          'bg-gradient-to-r from-[#0D9488] to-[#059669] text-white hover:from-[#0F766E] hover:to-[#047857] shadow-[0_6px_18px_-6px_rgba(13,148,136,0.55)] hover:shadow-[0_10px_24px_-6px_rgba(13,148,136,0.65)]',
+          'bg-gradient-to-r from-[#14532D] to-[#16A34A] text-white hover:from-[#166534] hover:to-[#22C55E] shadow-[0_6px_18px_-6px_rgba(20,83,45,0.5)] hover:shadow-[0_10px_24px_-6px_rgba(34,197,94,0.55)]',
         secondary:
-          'bg-[var(--color-surface-subtle)] text-[var(--color-ink)] hover:bg-[#E1EFF9] border border-[var(--color-border)]',
+          'bg-[#F0FDF4] text-[#14532D] hover:bg-[#DCFCE7] border border-[#BBF7D0]',
         outline:
-          'bg-white/90 text-[var(--color-ink)] border border-[var(--color-border-strong)] hover:border-[var(--color-primary)] hover:bg-[var(--color-primary-soft)]/35 hover:text-[var(--color-primary-hover)]',
-        ghost: 'bg-transparent text-[var(--color-ink)] hover:bg-[var(--color-surface-subtle)] hover:translate-y-0',
-        wine: 'bg-gradient-to-r from-[#E11D48] to-[#BE123C] text-white hover:from-[#BE123C] hover:to-[#9F1239] shadow-[0_6px_18px_-6px_rgba(225,29,72,0.5)]',
+          'bg-white text-[#334155] border border-[#BBF7D0] hover:border-[#22C55E] hover:bg-[#F0FDF4] hover:text-[#14532D]',
+        ghost: 'bg-transparent text-[#334155] hover:bg-[#DCFCE7]/60 hover:text-[#14532D] hover:translate-y-0',
+        wine: 'bg-gradient-to-r from-[#BE123C] to-[#E11D48] text-white hover:from-[#9F1239] hover:to-[#BE123C] shadow-[0_6px_18px_-6px_rgba(190,18,60,0.45)]',
         accent:
-          'bg-gradient-to-r from-[#F59E0B] to-[#F97316] text-white hover:from-[#D97706] hover:to-[#EA580C] shadow-[0_6px_18px_-6px_rgba(245,158,11,0.55)]',
+          'bg-[#22C55E] text-[#14532D] font-bold hover:bg-[#4ADE80] shadow-[0_6px_18px_-6px_rgba(34,197,94,0.55)]',
       },
       size: {
         sm: 'h-9 px-3.5 text-sm rounded-[var(--radius-sm)]',
@@ -49,19 +49,16 @@ const badgeVariants = cva(
   {
     variants: {
       tone: {
-        primary: 'bg-gradient-to-r from-[#0D9488] to-[#059669] text-white shadow-xs',
-        accent: 'bg-[var(--color-accent-soft)] text-[#B45309] border border-[#FCD34D]',
+        primary: 'bg-[#14532D] text-white shadow-xs',
+        accent: 'bg-[#22C55E] text-[#14532D] font-semibold border border-[#16A34A]/30',
         wine: 'bg-[var(--color-wine-soft)] text-[#BE123C] border border-[#FDA4AF]',
-        food: 'bg-[var(--color-cat-food-bg)] text-[var(--color-cat-food)] border border-[#FDBA74]',
-        laundry:
-          'bg-[var(--color-cat-laundry-bg)] text-[var(--color-cat-laundry)] border border-[#7DD3FC]',
-        body: 'bg-[var(--color-cat-body-bg)] text-[var(--color-cat-body)] border border-[#6EE7B7]',
-        gadgets:
-          'bg-[var(--color-cat-gadgets-bg)] text-[var(--color-cat-gadgets)] border border-[#A5B4FC]',
-        neutral:
-          'bg-[var(--color-surface-subtle)] text-[var(--color-muted)] border border-[var(--color-border)]',
-        success: 'bg-[var(--color-success-bg)] text-[var(--color-success)] border border-[#6EE7B7]',
-        warning: 'bg-[var(--color-warning-bg)] text-[var(--color-warning)] border border-[#FCD34D]',
+        food: 'bg-[#DCFCE7] text-[#14532D] border border-[#86EFAC]',
+        laundry: 'bg-[#E0F2FE] text-[#0369A1] border border-[#7DD3FC]',
+        body: 'bg-[#F0FDF4] text-[#15803D] border border-[#86EFAC]',
+        gadgets: 'bg-[#E2E8F0] text-[#334155] border border-[#CBD5E1]',
+        neutral: 'bg-[#F0FDF4] text-[#334155] border border-[#D1F2DC]',
+        success: 'bg-[#DCFCE7] text-[#14532D] border border-[#86EFAC]',
+        warning: 'bg-[#FEF3C7] text-[#B45309] border border-[#FCD34D]',
       },
     },
     defaultVariants: {
@@ -106,19 +103,19 @@ export function BrandLogo({ compact = false }: { compact?: boolean }) {
     <span className="inline-flex shrink-0 items-center gap-2.5 whitespace-nowrap select-none">
       <span
         aria-hidden="true"
-        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#FCD34D] bg-gradient-to-br from-[#0D9488] via-[#059669] to-[#0284C7] text-white shadow-[0_4px_14px_-2px_rgba(13,148,136,0.55)] transition-transform duration-300 hover:scale-105"
+        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 border-[#22C55E] bg-[#14532D] text-white shadow-[0_4px_14px_-2px_rgba(34,197,94,0.45)] transition-transform duration-300 hover:scale-105"
       >
         <svg viewBox="0 0 28 28" className="h-5 w-5" fill="none">
-          <circle cx="14" cy="14" r="11.5" stroke="#FDE68A" strokeWidth="1.25" opacity="0.95" />
+          <circle cx="14" cy="14" r="11.5" stroke="#22C55E" strokeWidth="1.35" opacity="0.95" />
           <path
             d="M9.5 19V9h3.4c2.9 0 4.6 1.8 4.6 5s-1.7 5-4.6 5H9.5Zm1.7-1.4h1.6c1.9 0 2.9-1.2 2.9-3.6s-1-3.6-2.9-3.6h-1.6v7.2Z"
             fill="#FFFFFF"
           />
-          <circle cx="19.5" cy="18.2" r="1.4" fill="#FBBF24" />
+          <circle cx="19.5" cy="18.2" r="1.45" fill="#22C55E" />
         </svg>
       </span>
       <span className="flex flex-col leading-none">
-        <span className="font-serif-editorial text-xl font-semibold tracking-tight text-[var(--color-ink)] sm:text-[1.35rem]">
+        <span className="font-serif-editorial text-xl font-bold tracking-tight text-[#14532D] sm:text-[1.35rem]">
           De Sista&apos;s
         </span>
         {!compact && (
