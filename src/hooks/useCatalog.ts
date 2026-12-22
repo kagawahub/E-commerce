@@ -3,6 +3,7 @@ import {
   DEFAULT_SITE_SETTINGS,
   fetchAddresses,
   fetchCategories,
+  fetchInventoryMovements,
   fetchOrders,
   fetchProductBySlug,
   fetchProducts,
@@ -69,6 +70,14 @@ export function useAdminAccounts(enabled: boolean) {
   return useQuery({
     queryKey: ['admin-accounts'],
     queryFn: listAdminAccounts,
+    enabled,
+  });
+}
+
+export function useInventoryMovements(enabled: boolean) {
+  return useQuery({
+    queryKey: ['inventory-movements'],
+    queryFn: fetchInventoryMovements,
     enabled,
   });
 }

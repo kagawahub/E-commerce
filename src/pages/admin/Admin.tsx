@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import * as Dialog from '@radix-ui/react-dialog';
 import { useQueryClient } from '@tanstack/react-query';
 import {
+  BarChart3,
   Camera,
   Check,
   CheckCircle2,
@@ -22,6 +23,7 @@ import {
   Users,
 } from 'lucide-react';
 import { AdminAccountsPanel } from '@/components/shop/AdminAccountsPanel';
+import { AdminInventoryPanel } from '@/components/shop/AdminInventoryPanel';
 import { AdminProductModal } from '@/components/shop/AdminProductModal';
 import { AdminSettingsPanel } from '@/components/shop/AdminSettingsPanel';
 import { Badge, Button, Input } from '@/components/ui/Primitives';
@@ -57,7 +59,9 @@ export function AdminPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
-  const [tab, setTab] = useState<'products' | 'orders' | 'admins' | 'settings'>('products');
+  const [tab, setTab] = useState<'products' | 'orders' | 'inventory' | 'admins' | 'settings'>(
+    'products',
+  );
   const [modalOpen, setModalOpen] = useState(false);
   const [productToEdit, setProductToEdit] = useState<Product | null>(null);
   const [productToDelete, setProductToDelete] = useState<Product | null>(null);
@@ -217,6 +221,14 @@ export function AdminPage() {
           >
             <Package className="h-4 w-4" />
             Orders ({orders.length})
+          </Button>
+          <Button
+            variant={tab === 'inventory' ? 'primary' : 'outline'}
+            size="sm"
+            onClick={() => setTab('inventory')}
+          >
+            <BarChart3 className="h-4 w-4" />
+            Inventory
           </Button>
           <Button
             variant={tab === 'admins' ? 'primary' : 'outline'}
@@ -563,6 +575,10 @@ export function AdminPage() {
             ))
           )}
         </div>
+      )}
+
+      {tab === 'inventory' && (
+        <AdminInventoryPanel products={products} orders={orders} onToast={showToast} />
       )}
 
       {tab === 'admins' && <AdminAccountsPanel onToast={showToast} />}

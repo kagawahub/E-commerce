@@ -8,6 +8,9 @@ import type {
   AdminRole,
   Category,
   CategorySlug,
+  InventoryMovement,
+  InventoryMovementType,
+  InventoryPaymentMethod,
   Order,
   OrderStatus,
   Product,
@@ -1086,4 +1089,216 @@ export async function resetAdminPassword(
     });
   }
   return { message: 'Demo admin password updated.' };
+}
+
+// ---------------------------------------------------------------------------
+// Inventory Movements & Walk-in Shop Sales (public.inventory_movements)
+// ---------------------------------------------------------------------------
+
+const DEMO_INVENTORY_MOVEMENTS_KEY = 'de_sistas_demo_inventory_movements_v1';
+
+function readDemoInventoryMovements(): InventoryMovement[] {
+  try {
+    const raw = localStorage.getItem(DEMO_INVENTORY_MOVEMENTS_KEY);
+    if (raw) return JSON.parse(raw) as InventoryMovement[];
+  } catch {
+    // Ignore
+  }
+  return [];
+}
+
+function writeDemoInventoryMovements(rows: InventoryMovement[]) {
+  try {
+    localStorage.setItem(DEMO_INVENTORY_MOVEMENTS_KEY, JSON.stringify(rows));
+  } catch {
+    // Ignore
+  }
+}
+
+export async function fetchInventoryMovements(): Promise<InventoryMovement[]> {
+  if (isSupabaseConfigured && supabase) {
+    const { data, error } = await supabase
+      .from('inventory_movements')
+      .select('*')
+      .order('created_at', { ascending: false })
+      .limit(500);
+
+    if (!error && data) {
+      return data as InventoryMovement[];
+    }
+  }
+  return readDemoInventoryMovements();
+}
+
+export interface RecordInventoryMovementInput {
+  productId: string;
+  movementType: InventoryMovementType;
+  quantity: number;
+  unitPricePesewas?: number;
+  paymentMethod?: InventoryPaymentMethod;
+  buyerName?: string;
+  notes?: string;
+  recordedBy?: string | null;
+  recordedByName?: string;
+}
+
+export async function recordInventoryMovement(
+  input: RecordInventoryMovementInput,
+): Promise<{ movement: InventoryMovement; nextStock: number }> {
+  const qty = Math.floor(Math.abs(input.quantity));
+  if (!Number.isFinite(qty) || qty < 1) {
+    throw new Error('Quantity must be at least 1.');
+  }
+
+  const quantityDelta = input.movementType === 'restock' ? qty : -qty;
+
+  if (isSupabaseConfigured && supabase) {
+    const { data: product, error: prodErr } = await supabase
+      .from('products')
+      .select('id, name, stock, price_pesewas')
+      .eq('id', input.productId)
+      .single();
+
+    if (prodErr || !product) {
+      throw new Error('Selected product could not be found.');
+    }
+
+    const currentStock = Number(product.stock ?? 0);
+    const nextStock = currentStock + quantityDelta;
+    if (nextStock < 0) {
+      throw new Error(
+        `Cannot subtract ${qty} units — only ${currentStock} currently in stock for ${product.name}.`,
+      );
+    }
+
+    const unitPrice =
+      input.movementType === 'walk_in_sale'
+        ? Math.max(0, Math.round(input.unitPricePesewas ?? Number(product.price_pesewas ?? 0)))
+        : 0;
+    const totalPesewas = input.movementType === 'walk_in_sale' ? unitPrice * qty : 0;
+
+    const { error: stockErr } = await supabase
+      .from('products')
+      .update({ stock: nextStock })
+      .eq('id', product.id);
+
+    if (stockErr) {
+      throw new Error(stockErr.message || 'Could not update product stock.');
+    }
+
+    const { data: movement, error: moveErr } = await supabase
+      .from('inventory_movements')
+      .insert({
+        product_id: product.id,
+        product_name: product.name,
+        movement_type: input.movementType,
+        quantity_delta: quantityDelta,
+        unit_price_pesewas: unitPrice,
+        total_pesewas: totalPesewas,
+        payment_method:
+          input.movementType === 'walk_in_sale' ? (input.paymentMethod ?? 'cash') : 'none',
+        buyer_name:
+          input.movementType === 'walk_in_sale'
+            ? input.buyerName?.trim() || 'Walk-in Buyer'
+            : '',
+        notes: input.notes?.trim() ?? '',
+        recorded_by: input.recordedBy ?? null,
+        recorded_by_name: input.recordedByName?.trim() || 'Admin',
+      })
+      .select('*')
+      .single();
+
+    if (moveErr || !movement) {
+      // Roll back stock update if movement logging failed
+      await supabase.from('products').update({ stock: currentStock }).eq('id', product.id);
+      throw new Error(moveErr?.message || 'Could not save inventory movement.');
+    }
+
+    return { movement: movement as InventoryMovement, nextStock };
+  }
+
+  // Demo / offline fallback
+  const demoProducts = readDemoProducts();
+  const product = demoProducts.find((p) => p.id === input.productId);
+  if (!product) throw new Error('Selected product could not be found.');
+
+  const nextStock = product.stock + quantityDelta;
+  if (nextStock < 0) {
+    throw new Error(
+      `Cannot subtract ${qty} units — only ${product.stock} currently in stock for ${product.name}.`,
+    );
+  }
+
+  const unitPrice =
+    input.movementType === 'walk_in_sale'
+      ? Math.max(0, Math.round(input.unitPricePesewas ?? product.price_pesewas))
+      : 0;
+  const totalPesewas = input.movementType === 'walk_in_sale' ? unitPrice * qty : 0;
+
+  writeDemoProducts(
+    demoProducts.map((p) => (p.id === product.id ? { ...p, stock: nextStock } : p)),
+  );
+
+  const movement: InventoryMovement = {
+    id: `inv-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    product_id: product.id,
+    product_name: product.name,
+    movement_type: input.movementType,
+    quantity_delta: quantityDelta,
+    unit_price_pesewas: unitPrice,
+    total_pesewas: totalPesewas,
+    payment_method:
+      input.movementType === 'walk_in_sale' ? (input.paymentMethod ?? 'cash') : 'none',
+    buyer_name:
+      input.movementType === 'walk_in_sale' ? input.buyerName?.trim() || 'Walk-in Buyer' : '',
+    notes: input.notes?.trim() ?? '',
+    recorded_by: input.recordedBy ?? null,
+    recorded_by_name: input.recordedByName?.trim() || 'Admin',
+    created_at: new Date().toISOString(),
+  };
+
+  writeDemoInventoryMovements([movement, ...readDemoInventoryMovements()]);
+  return { movement, nextStock };
+}
+
+export async function revertInventoryMovement(movement: InventoryMovement): Promise<void> {
+  if (isSupabaseConfigured && supabase) {
+    const { error: delErr } = await supabase
+      .from('inventory_movements')
+      .delete()
+      .eq('id', movement.id);
+    if (delErr) {
+      throw new Error(delErr.message || 'Could not undo inventory entry.');
+    }
+
+    if (movement.product_id) {
+      const { data: prod } = await supabase
+        .from('products')
+        .select('stock')
+        .eq('id', movement.product_id)
+        .maybeSingle();
+
+      if (prod && typeof prod.stock === 'number') {
+        const restored = Math.max(0, prod.stock - movement.quantity_delta);
+        await supabase
+          .from('products')
+          .update({ stock: restored })
+          .eq('id', movement.product_id);
+      }
+    }
+    return;
+  }
+
+  writeDemoInventoryMovements(
+    readDemoInventoryMovements().filter((row) => row.id !== movement.id),
+  );
+  if (movement.product_id) {
+    writeDemoProducts(
+      readDemoProducts().map((p) =>
+        p.id === movement.product_id
+          ? { ...p, stock: Math.max(0, p.stock - movement.quantity_delta) }
+          : p,
+      ),
+    );
+  }
 }

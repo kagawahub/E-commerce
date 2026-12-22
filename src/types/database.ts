@@ -221,3 +221,29 @@ export interface SiteSettings {
   language_switcher_enabled: boolean;
   updated_at?: string;
 }
+
+export type InventoryMovementType = 'walk_in_sale' | 'restock' | 'adjustment_out';
+
+export type InventoryPaymentMethod =
+  | 'cash'
+  | 'momo_mtn'
+  | 'momo_telecel'
+  | 'momo_airteltigo'
+  | 'card'
+  | 'none';
+
+export interface InventoryMovement {
+  id: string;
+  product_id: string | null;
+  product_name: string;
+  movement_type: InventoryMovementType;
+  quantity_delta: number;
+  unit_price_pesewas: number;
+  total_pesewas: number;
+  payment_method: InventoryPaymentMethod;
+  buyer_name: string;
+  notes: string;
+  recorded_by: string | null;
+  recorded_by_name: string;
+  created_at: string;
+}

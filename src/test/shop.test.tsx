@@ -16,9 +16,12 @@ import {
   createAdminAccount,
   createProductAdmin,
   deleteProductAdmin,
+  fetchInventoryMovements,
   fetchProducts,
   fetchSiteSettings,
+  recordInventoryMovement,
   removeAdminAccount,
+  revertInventoryMovement,
   updateAdminRole,
   updateFullProductAdmin,
   updateSiteSettingsAdmin,
@@ -352,5 +355,44 @@ describe('Admin redirect, admin accounts, and site settings controls', () => {
     const reloaded = await fetchSiteSettings();
     expect(reloaded.announcement_text).toBe('Fresh shipment arrived!');
     await updateSiteSettingsAdmin({ announcement_text: '', maintenance_mode: false });
+  });
+
+  it('logs walk-in sales, adjusts stock up/down, and reverts stock cleanly on undo', async () => {
+    const products = await fetchProducts({ includeInactive: true });
+    const target = products[0]!;
+    const initialStock = target.stock;
+
+    // Walk-in sale deducts stock and calculates GHS total
+    const sale = await recordInventoryMovement({
+      productId: target.id,
+      movementType: 'walk_in_sale',
+      quantity: 2,
+      paymentMethod: 'cash',
+      buyerName: 'Walk-in Test',
+    });
+    expect(sale.nextStock).toBe(initialStock - 2);
+    expect(sale.movement.quantity_delta).toBe(-2);
+    expect(sale.movement.total_pesewas).toBe(target.price_pesewas * 2);
+
+    // Restock adds stock
+    const restock = await recordInventoryMovement({
+      productId: target.id,
+      movementType: 'restock',
+      quantity: 5,
+      notes: 'Restock test',
+    });
+    expect(restock.nextStock).toBe(initialStock + 3);
+
+    const ledger = await fetchInventoryMovements();
+    expect(ledger.some((m) => m.id === sale.movement.id)).toBe(true);
+    expect(ledger.some((m) => m.id === restock.movement.id)).toBe(true);
+
+    // Undo both movements and confirm exact stock restoration
+    await revertInventoryMovement(restock.movement);
+    await revertInventoryMovement(sale.movement);
+    const restored = (await fetchProducts({ includeInactive: true })).find(
+      (p) => p.id === target.id,
+    );
+    expect(restored?.stock).toBe(initialStock);
   });
 });
