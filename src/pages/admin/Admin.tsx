@@ -335,7 +335,7 @@ export function AdminPage() {
         </div>
       )}
 
-      {tab === 'products' ? (
+      {tab === 'products' && (
         <div className="mt-6 space-y-4">
           {/* Search & Department Filter */}
           <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
@@ -473,7 +473,9 @@ export function AdminPage() {
             </table>
           </div>
         </div>
-      ) : (
+      )}
+
+      {tab === 'orders' && (
         <div className="mt-6 space-y-4">
           <div className="flex items-center justify-between">
             <p className="text-xs text-[var(--color-muted)]">
