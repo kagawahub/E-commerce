@@ -202,10 +202,6 @@ export function AdminPage() {
         </div>
 
         <div className="flex flex-wrap gap-2">
-          <Button size="sm" variant="accent" onClick={openCreateModal}>
-            <Plus className="h-4 w-4" />
-            Add Product
-          </Button>
           <Button
             variant={tab === 'products' ? 'primary' : 'outline'}
             size="sm"
@@ -349,45 +345,57 @@ export function AdminPage() {
 
       {tab === 'products' && (
         <div className="mt-6 space-y-4">
-          {/* Search & Department Filter */}
-          <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-            <div className="relative w-full sm:max-w-xs">
-              <Search className="pointer-events-none absolute left-3 top-3.5 h-4 w-4 text-[var(--color-muted)]" />
-              <Input
-                type="search"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search products or brands…"
-                className="pl-9"
-              />
+          {/* Search, Department Filter & Add Product CTA */}
+          <div className="flex flex-col justify-between gap-3 lg:flex-row lg:items-center">
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="relative w-full sm:w-72">
+                <Search className="pointer-events-none absolute left-3 top-3.5 h-4 w-4 text-[var(--color-muted)]" />
+                <Input
+                  type="search"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search products or brands…"
+                  className="pl-9"
+                />
+              </div>
+
+              <div className="flex flex-wrap gap-1.5">
+                {(
+                  [
+                    { id: 'all', label: 'All' },
+                    { id: 'food', label: 'Food' },
+                    { id: 'wine', label: 'Wine' },
+                    { id: 'laundry', label: 'Laundry' },
+                    { id: 'body-essentials', label: 'Body' },
+                    { id: 'gadgets', label: 'Gadgets' },
+                  ] as const
+                ).map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => setDeptFilter(item.id)}
+                    className={cn(
+                      'cursor-pointer rounded-full px-3 py-1.5 text-xs font-medium transition-colors',
+                      deptFilter === item.id
+                        ? 'bg-[var(--color-primary)] text-white'
+                        : 'border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-ink)] hover:border-[var(--color-primary)]',
+                    )}
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
             </div>
 
-            <div className="flex flex-wrap gap-1.5">
-              {(
-                [
-                  { id: 'all', label: 'All' },
-                  { id: 'food', label: 'Food' },
-                  { id: 'wine', label: 'Wine' },
-                  { id: 'laundry', label: 'Laundry' },
-                  { id: 'body-essentials', label: 'Body' },
-                  { id: 'gadgets', label: 'Gadgets' },
-                ] as const
-              ).map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => setDeptFilter(item.id)}
-                  className={cn(
-                    'cursor-pointer rounded-full px-3 py-1.5 text-xs font-medium transition-colors',
-                    deptFilter === item.id
-                      ? 'bg-[var(--color-primary)] text-white'
-                      : 'border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-ink)] hover:border-[var(--color-primary)]',
-                  )}
-                >
-                  {item.label}
-                </button>
-              ))}
-            </div>
+            <Button
+              size="sm"
+              variant="accent"
+              onClick={openCreateModal}
+              className="shrink-0 rounded-full px-5"
+            >
+              <Plus className="h-4 w-4" />
+              Add Product
+            </Button>
           </div>
 
           {/* Product Table */}
