@@ -41,5 +41,8 @@ verify_jwt = false
 [functions.yango-delivery]
 verify_jwt = false
 
+[functions.manage-admins]
+verify_jwt = false
+
 [functions.send-order-email]
 verify_jwt = true

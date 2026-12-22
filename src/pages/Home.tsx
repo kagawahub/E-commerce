@@ -11,7 +11,7 @@ import {
 } from 'lucide-react';
 import { ProductCard, ProductCardSkeleton } from '@/components/shop/ProductCard';
 import { Badge, Button, Input } from '@/components/ui/Primitives';
-import { useCategories, useProducts } from '@/hooks/useCatalog';
+import { useCategories, useProducts, useSiteSettings } from '@/hooks/useCatalog';
 import { useDocumentMeta } from '@/hooks/useDocumentMeta';
 import { translateCategory } from '@/i18n/translations';
 import { useI18n } from '@/i18n/useI18n';
@@ -37,6 +37,7 @@ export function HomePage() {
 
   const { data: categories = [], isLoading: catsLoading } = useCategories();
   const { data: products = [], isLoading: productsLoading } = useProducts();
+  const { data: siteSettings } = useSiteSettings();
   const [activeFilter, setActiveFilter] = useState<'featured' | CategorySlug>('featured');
   const [newsletterEmail, setNewsletterEmail] = useState('');
   const [newsletterSaved, setNewsletterSaved] = useState(false);
@@ -82,11 +83,11 @@ export function HomePage() {
             </div>
 
             <h1 className="mt-6 font-serif-editorial text-4xl font-bold leading-[1.06] tracking-tight text-[#14532D] sm:text-5xl lg:text-[3.25rem]">
-              {t.home.heroTitle}
+              {siteSettings.hero_title || t.home.heroTitle}
             </h1>
 
             <p className="mt-5 max-w-lg text-base leading-relaxed text-[#334155] sm:text-lg">
-              {t.home.heroSubtitle}
+              {siteSettings.hero_subtitle || t.home.heroSubtitle}
             </p>
 
             <div className="mt-8 flex flex-wrap items-center gap-3.5">

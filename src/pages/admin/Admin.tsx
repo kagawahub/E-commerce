@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import * as Dialog from '@radix-ui/react-dialog';
 import { useQueryClient } from '@tanstack/react-query';
 import {
@@ -7,6 +8,7 @@ import {
   CheckCircle2,
   Clock,
   Loader2,
+  LogOut,
   Package,
   Pencil,
   Plus,
@@ -14,10 +16,14 @@ import {
   Search,
   ShieldAlert,
   ShieldCheck,
+  Sliders,
   Store,
   Trash2,
+  Users,
 } from 'lucide-react';
+import { AdminAccountsPanel } from '@/components/shop/AdminAccountsPanel';
 import { AdminProductModal } from '@/components/shop/AdminProductModal';
+import { AdminSettingsPanel } from '@/components/shop/AdminSettingsPanel';
 import { Badge, Button, Input } from '@/components/ui/Primitives';
 import { getPaymentMethod } from '@/config/shop';
 import { useOrders, useProducts } from '@/hooks/useCatalog';
@@ -47,9 +53,11 @@ export function AdminPage() {
 
   const user = useAuthStore((s) => s.user);
   const signInDemo = useAuthStore((s) => s.signInDemo);
+  const signOut = useAuthStore((s) => s.signOut);
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
 
-  const [tab, setTab] = useState<'products' | 'orders'>('products');
+  const [tab, setTab] = useState<'products' | 'orders' | 'admins' | 'settings'>('products');
   const [modalOpen, setModalOpen] = useState(false);
   const [productToEdit, setProductToEdit] = useState<Product | null>(null);
   const [productToDelete, setProductToDelete] = useState<Product | null>(null);
@@ -144,7 +152,7 @@ export function AdminPage() {
   if (!user?.isAdmin) {
     return (
       <div className="mx-auto max-w-lg px-4 py-16 text-center">
-        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[var(--color-accent-soft)] text-[#7C5F17]">
+        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[var(--color-accent-soft)] text-[var(--color-primary)]">
           <ShieldAlert className="h-7 w-7" />
         </div>
         <h1 className="mt-4 font-serif-editorial text-3xl font-semibold">Owner Access Required</h1>
@@ -152,14 +160,22 @@ export function AdminPage() {
           Product and order management is protected by Supabase Row Level Security (
           <code>admin_users</code> table). Sign in with an admin account to manage De Sista&apos;s.
         </p>
-        {!isSupabaseConfigured && (
-          <div className="mt-6">
-            <Button onClick={() => signInDemo('admin')}>
+        <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+          {!user && (
+            <Link to="/login?redirect=/admin">
+              <Button>
+                <ShieldCheck className="h-4 w-4" />
+                Sign In as Admin
+              </Button>
+            </Link>
+          )}
+          {!isSupabaseConfigured && (
+            <Button variant="outline" onClick={() => signInDemo('admin')}>
               <ShieldCheck className="h-4 w-4" />
               Enter Demo Owner Mode
             </Button>
-          </div>
-        )}
+          )}
+        </div>
       </div>
     );
   }
@@ -201,6 +217,32 @@ export function AdminPage() {
           >
             <Package className="h-4 w-4" />
             Orders ({orders.length})
+          </Button>
+          <Button
+            variant={tab === 'admins' ? 'primary' : 'outline'}
+            size="sm"
+            onClick={() => setTab('admins')}
+          >
+            <Users className="h-4 w-4" />
+            Admins
+          </Button>
+          <Button
+            variant={tab === 'settings' ? 'primary' : 'outline'}
+            size="sm"
+            onClick={() => setTab('settings')}
+          >
+            <Sliders className="h-4 w-4" />
+            Site Settings
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              void signOut().then(() => navigate('/login', { replace: true }));
+            }}
+          >
+            <LogOut className="h-4 w-4" />
+            Sign Out
           </Button>
         </div>
       </div>
@@ -520,6 +562,10 @@ export function AdminPage() {
           )}
         </div>
       )}
+
+      {tab === 'admins' && <AdminAccountsPanel onToast={showToast} />}
+
+      {tab === 'settings' && <AdminSettingsPanel onToast={showToast} />}
     </div>
   );
 }

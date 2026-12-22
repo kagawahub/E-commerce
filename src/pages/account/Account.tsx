@@ -78,8 +78,13 @@ export function AccountPage({ defaultMode = 'login' }: AccountPageProps) {
   }, [defaultMode]);
 
   useEffect(() => {
-    if (user && redirectTarget && redirectTarget.startsWith('/')) {
+    if (!user) return;
+    if (redirectTarget && redirectTarget.startsWith('/')) {
       navigate(redirectTarget, { replace: true });
+      return;
+    }
+    if (user.isAdmin) {
+      navigate('/admin', { replace: true });
     }
   }, [user, redirectTarget, navigate]);
 
@@ -216,6 +221,11 @@ export function AccountPage({ defaultMode = 'login' }: AccountPageProps) {
     } finally {
       setConfirmingOrderNum(null);
     }
+  }
+
+  // Admin accounts go straight to the Owner Admin Portal (no customer account screen flash)
+  if (user?.isAdmin && (!redirectTarget || redirectTarget === '/admin')) {
+    return null;
   }
 
   if (!user) {

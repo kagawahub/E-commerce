@@ -1,9 +1,11 @@
 import { DEMO_CATEGORIES, DEMO_PRODUCTS } from '@/data/demoCatalog';
-import { calculateShippingPesewas } from '@/config/shop';
+import { calculateShippingPesewas, SHOP_CONFIG } from '@/config/shop';
 import { isSupabaseConfigured, supabase } from '@/lib/supabase';
 import { maskPhoneNumber, slugify } from '@/lib/utils';
 import type { CheckoutPayload, CreateProductFormValues } from '@/lib/validators';
 import type {
+  AdminAccount,
+  AdminRole,
   Category,
   CategorySlug,
   Order,
@@ -11,6 +13,7 @@ import type {
   Product,
   ProductAttributes,
   SavedAddress,
+  SiteSettings,
 } from '@/types/database';
 
 const DEMO_PRODUCTS_KEY = 'de_sistas_demo_products_v1';
@@ -863,4 +866,224 @@ export function saveDemoAddress(address: Omit<SavedAddress, 'id'>): SavedAddress
     // Ignore
   }
   return next;
+}
+
+// ---------------------------------------------------------------------------
+// Site Control Settings (public.site_settings) + Admin Accounts (manage-admins)
+// ---------------------------------------------------------------------------
+
+const DEMO_SITE_SETTINGS_KEY = 'de_sistas_demo_site_settings_v1';
+const DEMO_ADMINS_KEY = 'de_sistas_demo_admins_v1';
+
+export const DEFAULT_SITE_SETTINGS: SiteSettings = {
+  id: 'default',
+  store_name: SHOP_CONFIG.brandName,
+  announcement_text: '',
+  hero_title: '',
+  hero_subtitle: '',
+  contact_phone: SHOP_CONFIG.contact.phone,
+  whatsapp_digits: SHOP_CONFIG.contact.whatsappDigits,
+  contact_email: 'ghowusuboss@gmail.com',
+  pickup_address: SHOP_CONFIG.contact.location,
+  opening_hours: SHOP_CONFIG.contact.hours,
+  maintenance_mode: false,
+  maintenance_message:
+    'We are currently restocking fresh German goods. Please check back shortly or message us on WhatsApp.',
+  delivery_enabled: true,
+  pickup_enabled: true,
+  momo_mtn_enabled: true,
+  momo_telecel_enabled: true,
+  momo_airteltigo_enabled: true,
+  whatsapp_button_enabled: true,
+  language_switcher_enabled: true,
+};
+
+function readDemoSiteSettings(): SiteSettings {
+  try {
+    const raw = localStorage.getItem(DEMO_SITE_SETTINGS_KEY);
+    if (raw) return { ...DEFAULT_SITE_SETTINGS, ...(JSON.parse(raw) as Partial<SiteSettings>) };
+  } catch {
+    // Ignore
+  }
+  return DEFAULT_SITE_SETTINGS;
+}
+
+export async function fetchSiteSettings(): Promise<SiteSettings> {
+  if (isSupabaseConfigured && supabase) {
+    const { data, error } = await supabase
+      .from('site_settings')
+      .select('*')
+      .eq('id', 'default')
+      .maybeSingle();
+
+    if (!error && data) {
+      return { ...DEFAULT_SITE_SETTINGS, ...(data as Partial<SiteSettings>) };
+    }
+  }
+  return readDemoSiteSettings();
+}
+
+export async function updateSiteSettingsAdmin(
+  patch: Partial<Omit<SiteSettings, 'id'>>,
+): Promise<SiteSettings> {
+  const next: SiteSettings = {
+    ...readDemoSiteSettings(),
+    ...patch,
+    id: 'default',
+    updated_at: new Date().toISOString(),
+  };
+
+  if (isSupabaseConfigured && supabase) {
+    const { data, error } = await supabase
+      .from('site_settings')
+      .upsert(next, { onConflict: 'id' })
+      .select('*')
+      .single();
+
+    if (error) {
+      throw new Error(error.message || 'Could not save site settings');
+    }
+    return { ...DEFAULT_SITE_SETTINGS, ...(data as Partial<SiteSettings>) };
+  }
+
+  try {
+    localStorage.setItem(DEMO_SITE_SETTINGS_KEY, JSON.stringify(next));
+  } catch {
+    // Ignore
+  }
+  return next;
+}
+
+function readDemoAdmins(): AdminAccount[] {
+  try {
+    const raw = localStorage.getItem(DEMO_ADMINS_KEY);
+    if (raw) return JSON.parse(raw) as AdminAccount[];
+  } catch {
+    // Ignore
+  }
+  return [
+    {
+      user_id: 'demo-admin-1',
+      role: 'admin',
+      email: 'owner@desistas.example',
+      full_name: "De Sista's Owner",
+      created_at: new Date().toISOString(),
+      last_sign_in_at: new Date().toISOString(),
+      is_self: true,
+    },
+  ];
+}
+
+function writeDemoAdmins(admins: AdminAccount[]) {
+  try {
+    localStorage.setItem(DEMO_ADMINS_KEY, JSON.stringify(admins));
+  } catch {
+    // Ignore
+  }
+}
+
+async function invokeManageAdmins<T>(body: Record<string, unknown>): Promise<T> {
+  if (!supabase) throw new Error('Supabase client unavailable');
+  const { data: sessionData } = await supabase.auth.getSession();
+  const accessToken = sessionData.session?.access_token;
+  if (!accessToken) {
+    throw new Error('Your admin session expired. Please sign in again.');
+  }
+
+  const { data, error } = await supabase.functions.invoke('manage-admins', {
+    body,
+    headers: { Authorization: `Bearer ${accessToken}` },
+  });
+
+  if (error) {
+    throw new Error(error.message || 'Admin management request failed');
+  }
+  const payload = data as { error?: string } & T;
+  if (payload?.error) {
+    throw new Error(payload.error);
+  }
+  return payload;
+}
+
+export async function listAdminAccounts(): Promise<{
+  admins: AdminAccount[];
+  callerRole: AdminRole;
+}> {
+  if (isSupabaseConfigured && supabase) {
+    return invokeManageAdmins<{ admins: AdminAccount[]; callerRole: AdminRole }>({
+      action: 'list',
+    });
+  }
+  return { admins: readDemoAdmins(), callerRole: 'admin' };
+}
+
+export async function createAdminAccount(input: {
+  email: string;
+  fullName: string;
+  password: string;
+  role: AdminRole;
+}): Promise<{ admins: AdminAccount[]; message: string }> {
+  if (isSupabaseConfigured && supabase) {
+    return invokeManageAdmins<{ admins: AdminAccount[]; message: string }>({
+      action: 'create',
+      ...input,
+    });
+  }
+  const current = readDemoAdmins();
+  const created: AdminAccount = {
+    user_id: `demo-admin-${Date.now()}`,
+    role: input.role,
+    email: input.email.toLowerCase(),
+    full_name: input.fullName,
+    created_at: new Date().toISOString(),
+    last_sign_in_at: null,
+    is_self: false,
+  };
+  const next = [...current.filter((a) => a.email !== created.email), created];
+  writeDemoAdmins(next);
+  return { admins: next, message: `Created admin account for ${created.email}.` };
+}
+
+export async function updateAdminRole(
+  userId: string,
+  role: AdminRole,
+): Promise<{ admins: AdminAccount[]; message: string }> {
+  if (isSupabaseConfigured && supabase) {
+    return invokeManageAdmins<{ admins: AdminAccount[]; message: string }>({
+      action: 'update_role',
+      userId,
+      role,
+    });
+  }
+  const next = readDemoAdmins().map((a) => (a.user_id === userId ? { ...a, role } : a));
+  writeDemoAdmins(next);
+  return { admins: next, message: 'Admin role updated.' };
+}
+
+export async function removeAdminAccount(
+  userId: string,
+): Promise<{ admins: AdminAccount[]; message: string }> {
+  if (isSupabaseConfigured && supabase) {
+    return invokeManageAdmins<{ admins: AdminAccount[]; message: string }>({
+      action: 'remove',
+      userId,
+    });
+  }
+  const next = readDemoAdmins().filter((a) => a.user_id !== userId);
+  writeDemoAdmins(next);
+  return { admins: next, message: 'Admin access revoked.' };
+}
+
+export async function resetAdminPassword(
+  userId: string,
+  newPassword: string,
+): Promise<{ message: string }> {
+  if (isSupabaseConfigured && supabase) {
+    return invokeManageAdmins<{ message: string }>({
+      action: 'reset_password',
+      userId,
+      newPassword,
+    });
+  }
+  return { message: 'Demo admin password updated.' };
 }

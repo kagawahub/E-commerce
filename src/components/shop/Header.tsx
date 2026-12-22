@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import { LanguageSwitcher } from '@/components/shop/LanguageSwitcher';
 import { BrandLogo, Button } from '@/components/ui/Primitives';
-import { useCategories, useProducts } from '@/hooks/useCatalog';
+import { useCategories, useProducts, useSiteSettings } from '@/hooks/useCatalog';
 import { translateCategory } from '@/i18n/translations';
 import { useI18n } from '@/i18n/useI18n';
 import { cn, formatMoney } from '@/lib/utils';
@@ -25,6 +25,7 @@ export function Header() {
   const { locale, t } = useI18n();
   const { data: categories = [] } = useCategories();
   const { data: products = [] } = useProducts();
+  const { data: siteSettings } = useSiteSettings();
   const items = useCartStore((s) => s.items);
   const openCart = useCartStore((s) => s.openCart);
   const user = useAuthStore((s) => s.user);
@@ -80,14 +81,25 @@ export function Header() {
     <header className="sticky top-0 z-40 border-b border-[var(--color-border)] bg-white/95 backdrop-blur-md">
       {/* Top Fresh & Friendly dark-green trust strip */}
       <div className="bg-gradient-to-r from-[#14532D] via-[#166534] to-[#14532D] px-4 py-2 text-center text-xs font-medium text-white">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-center gap-x-4 gap-y-1">
-          <span>{t.announcement.imports}</span>
-          <span className="hidden text-[#22C55E] sm:inline">•</span>
-          <span>{t.announcement.freeDelivery}</span>
-          <span className="hidden text-[#22C55E] md:inline">•</span>
-          <span className="hidden md:inline">{t.announcement.payments}</span>
-        </div>
+        {siteSettings.announcement_text ? (
+          <div className="mx-auto max-w-7xl">{siteSettings.announcement_text}</div>
+        ) : (
+          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-center gap-x-4 gap-y-1">
+            <span>{t.announcement.imports}</span>
+            <span className="hidden text-[#22C55E] sm:inline">•</span>
+            <span>{t.announcement.freeDelivery}</span>
+            <span className="hidden text-[#22C55E] md:inline">•</span>
+            <span className="hidden md:inline">{t.announcement.payments}</span>
+          </div>
+        )}
       </div>
+
+      {siteSettings.maintenance_mode && (
+        <div className="border-b border-[#FCD34D] bg-[#FEF3C7] px-4 py-2 text-center text-xs font-semibold text-[#92400E]">
+          {siteSettings.maintenance_message ||
+            'Storefront is temporarily in maintenance mode. Check back shortly.'}
+        </div>
+      )}
 
       {/* Main bar */}
       <div className="mx-auto flex h-18 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
@@ -203,7 +215,9 @@ export function Header() {
 
         {/* Actions */}
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-          <LanguageSwitcher className="hidden sm:inline-flex" />
+          {siteSettings.language_switcher_enabled && (
+            <LanguageSwitcher className="hidden sm:inline-flex" />
+          )}
 
           <button
             type="button"
@@ -222,16 +236,16 @@ export function Header() {
             <Link
               to="/admin"
               title="Owner Admin"
-              className="hidden h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-[var(--color-accent)]/50 bg-[var(--color-accent-soft)] px-3 text-xs font-semibold text-[#7C5F17] transition-colors hover:bg-[#efe2be] xl:inline-flex"
+              className="hidden h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-[#86EFAC] bg-[#DCFCE7] px-3 text-xs font-semibold text-[#14532D] transition-colors hover:bg-[#BBF7D0] xl:inline-flex"
             >
-              <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+              <ShieldCheck className="h-4 w-4 text-[#15803D]" aria-hidden="true" />
               {t.nav.admin}
             </Link>
           )}
 
           <Link
-            to={user ? '/account' : '/login'}
-            aria-label={user ? 'My account' : 'Sign in or create account'}
+            to={user ? (user.isAdmin ? '/admin' : '/account') : '/login'}
+            aria-label={user ? (user.isAdmin ? 'Owner Admin Portal' : 'My account') : 'Sign in or create account'}
             className="inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-xs font-medium text-[var(--color-ink)] transition-colors hover:border-[var(--color-primary)] hover:text-[var(--color-primary)]"
           >
             <User className="h-4 w-4 shrink-0" aria-hidden="true" />

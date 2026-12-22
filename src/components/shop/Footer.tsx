@@ -2,10 +2,12 @@ import { Link } from 'react-router-dom';
 import { LanguageSwitcher } from '@/components/shop/LanguageSwitcher';
 import { BrandLogo } from '@/components/ui/Primitives';
 import { SHOP_CONFIG } from '@/config/shop';
+import { useSiteSettings } from '@/hooks/useCatalog';
 import { useI18n } from '@/i18n/useI18n';
 
 export function Footer() {
   const { t } = useI18n();
+  const { data: siteSettings } = useSiteSettings();
 
   return (
     <footer className="mt-24 border-t border-[var(--color-border)] bg-gradient-to-b from-white to-[#F0FDF4]">
@@ -31,9 +33,11 @@ export function Footer() {
                 Paystack
               </span>
             </div>
-            <div className="pt-2">
-              <LanguageSwitcher />
-            </div>
+            {siteSettings.language_switcher_enabled && (
+              <div className="pt-2">
+                <LanguageSwitcher />
+              </div>
+            )}
           </div>
 
           {/* Departments */}
@@ -107,11 +111,11 @@ export function Footer() {
                 </Link>
               </li>
               <li className="pt-1 text-xs leading-relaxed">
-                {SHOP_CONFIG.contact.location}
+                {siteSettings.pickup_address || SHOP_CONFIG.contact.location}
                 <br />
-                {SHOP_CONFIG.contact.hours}
+                {siteSettings.opening_hours || SHOP_CONFIG.contact.hours}
                 <br />
-                {SHOP_CONFIG.contact.phone}
+                {siteSettings.contact_phone || SHOP_CONFIG.contact.phone}
               </li>
             </ul>
           </div>

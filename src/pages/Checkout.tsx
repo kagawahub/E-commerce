@@ -20,7 +20,7 @@ import {
   SHOP_CONFIG,
   type DeliveryPlatformId,
 } from '@/config/shop';
-import { useProducts } from '@/hooks/useCatalog';
+import { useProducts, useSiteSettings } from '@/hooks/useCatalog';
 import { useDocumentMeta } from '@/hooks/useDocumentMeta';
 import { useI18n } from '@/i18n/useI18n';
 import { confirmOrderPickup, submitOrder, verifyPaystackPayment } from '@/lib/dataService';
@@ -43,6 +43,18 @@ export function CheckoutPage() {
   const clearCart = useCartStore((s) => s.clearCart);
   const user = useAuthStore((s) => s.user);
   const { data: catalogProducts = [] } = useProducts();
+  const { data: siteSettings } = useSiteSettings();
+
+  const availablePaymentMethods = useMemo(
+    () =>
+      SHOP_CONFIG.paymentMethods.filter((m) => {
+        if (m.id === 'momo_mtn') return siteSettings.momo_mtn_enabled;
+        if (m.id === 'momo_telecel') return siteSettings.momo_telecel_enabled;
+        if (m.id === 'momo_airteltigo') return siteSettings.momo_airteltigo_enabled;
+        return true;
+      }),
+    [siteSettings],
+  );
 
   const subtotal = selectCartSubtotal(items);
   const hasWine = selectCartHasWine(items);
@@ -129,6 +141,14 @@ export function CheckoutPage() {
     e.preventDefault();
     setErrors({});
     setSubmitError(null);
+
+    if (siteSettings.maintenance_mode) {
+      setSubmitError(
+        siteSettings.maintenance_message ||
+          'Checkout is temporarily paused while we restock. Please check back shortly.',
+      );
+      return;
+    }
 
     const effectiveStreet =
       shippingZoneId === 'accra-pickup'
@@ -632,7 +652,7 @@ export function CheckoutPage() {
             </p>
 
             <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-              {SHOP_CONFIG.paymentMethods.map((method) => {
+              {availablePaymentMethods.map((method) => {
                 const active = paymentMethod === method.id;
                 return (
                   <button
@@ -706,53 +726,58 @@ export function CheckoutPage() {
             </div>
 
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
-              <button
-                type="button"
-                onClick={() => setShippingZoneId('greater-accra-delivery')}
-                className={cn(
-                  'flex cursor-pointer flex-col items-start rounded-[var(--radius-lg)] border p-4 text-left transition-all',
-                  shippingZoneId === 'greater-accra-delivery'
-                    ? 'border-[var(--color-primary)] bg-[var(--color-primary-soft)]/55 ring-1 ring-[var(--color-primary)]'
-                    : 'border-[var(--color-border)] bg-[var(--color-bg)] hover:border-[var(--color-border-strong)]',
-                )}
-              >
-                <div className="flex w-full items-center justify-between gap-2">
-                  <span className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-[var(--color-primary)] text-white">
-                    <Bike className="h-4 w-4" aria-hidden="true" />
-                  </span>
-                  <span className="text-xs font-semibold text-[var(--color-primary)]">
-                    Uber · Bolt · Yango
-                  </span>
-                </div>
-                <p className="mt-3 text-base font-semibold text-[var(--color-ink)]">Delivery</p>
-                <p className="mt-1 text-xs leading-relaxed text-[var(--color-muted)]">
-                  After payment, choose Uber, Bolt, or Yango — our Agblezaa, Spintex pickup is
-                  pre-set and you enter your destination on the app.
-                </p>
-              </button>
+              {siteSettings.delivery_enabled && (
+                <button
+                  type="button"
+                  onClick={() => setShippingZoneId('greater-accra-delivery')}
+                  className={cn(
+                    'flex cursor-pointer flex-col items-start rounded-[var(--radius-lg)] border p-4 text-left transition-all',
+                    shippingZoneId === 'greater-accra-delivery'
+                      ? 'border-[var(--color-primary)] bg-[var(--color-primary-soft)]/55 ring-1 ring-[var(--color-primary)]'
+                      : 'border-[var(--color-border)] bg-[var(--color-bg)] hover:border-[var(--color-border-strong)]',
+                  )}
+                >
+                  <div className="flex w-full items-center justify-between gap-2">
+                    <span className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-[var(--color-primary)] text-white">
+                      <Bike className="h-4 w-4" aria-hidden="true" />
+                    </span>
+                    <span className="text-xs font-semibold text-[var(--color-primary)]">
+                      Uber · Bolt · Yango
+                    </span>
+                  </div>
+                  <p className="mt-3 text-base font-semibold text-[var(--color-ink)]">Delivery</p>
+                  <p className="mt-1 text-xs leading-relaxed text-[var(--color-muted)]">
+                    After payment, choose Uber, Bolt, or Yango — our Agblezaa, Spintex pickup is
+                    pre-set and you enter your destination on the app.
+                  </p>
+                </button>
+              )}
 
-              <button
-                type="button"
-                onClick={() => setShippingZoneId('accra-pickup')}
-                className={cn(
-                  'flex cursor-pointer flex-col items-start rounded-[var(--radius-lg)] border p-4 text-left transition-all',
-                  shippingZoneId === 'accra-pickup'
-                    ? 'border-[var(--color-primary)] bg-[var(--color-primary-soft)]/55 ring-1 ring-[var(--color-primary)]'
-                    : 'border-[var(--color-border)] bg-[var(--color-bg)] hover:border-[var(--color-border-strong)]',
-                )}
-              >
-                <div className="flex w-full items-center justify-between gap-2">
-                  <span className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-[var(--color-accent-soft)] text-[#7C5F17]">
-                    <Store className="h-4 w-4" aria-hidden="true" />
-                  </span>
-                  <Badge tone="success">Free</Badge>
-                </div>
-                <p className="mt-3 text-base font-semibold text-[var(--color-ink)]">Pick up</p>
-                <p className="mt-1 text-xs leading-relaxed text-[var(--color-muted)]">
-                  Collect in person or send your own rider to Agblezaa, Spintex. You confirm pickup
-                  before handover.
-                </p>
-              </button>
+              {siteSettings.pickup_enabled && (
+                <button
+                  type="button"
+                  onClick={() => setShippingZoneId('accra-pickup')}
+                  className={cn(
+                    'flex cursor-pointer flex-col items-start rounded-[var(--radius-lg)] border p-4 text-left transition-all',
+                    shippingZoneId === 'accra-pickup'
+                      ? 'border-[var(--color-primary)] bg-[var(--color-primary-soft)]/55 ring-1 ring-[var(--color-primary)]'
+                      : 'border-[var(--color-border)] bg-[var(--color-bg)] hover:border-[var(--color-border-strong)]',
+                  )}
+                >
+                  <div className="flex w-full items-center justify-between gap-2">
+                    <span className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-[var(--color-accent-soft)] text-[var(--color-primary)]">
+                      <Store className="h-4 w-4" aria-hidden="true" />
+                    </span>
+                    <Badge tone="success">Free</Badge>
+                  </div>
+                  <p className="mt-3 text-base font-semibold text-[var(--color-ink)]">Pick up</p>
+                  <p className="mt-1 text-xs leading-relaxed text-[var(--color-muted)]">
+                    Collect in person or send your own rider to{' '}
+                    {siteSettings.pickup_address || 'Agblezaa, Spintex'}. You confirm pickup before
+                    handover.
+                  </p>
+                </button>
+              )}
             </div>
 
             {shippingZoneId === 'greater-accra-delivery' ? (

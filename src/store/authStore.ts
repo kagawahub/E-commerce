@@ -70,6 +70,7 @@ async function hydrateProfile(
     fullName,
     phone,
     isAdmin: Boolean(adminRow),
+    adminRole: (adminRow?.role as 'admin' | 'manager' | undefined) ?? undefined,
   };
 }
 

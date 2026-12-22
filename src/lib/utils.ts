@@ -59,7 +59,7 @@ export function slugify(text: string): string {
     .slice(0, 80);
 }
 
-export function buildWhatsAppUrl(message: string): string {
-  const digits = SHOP_CONFIG.contact.whatsappDigits.replace(/\D/g, '');
+export function buildWhatsAppUrl(message: string, customDigits?: string): string {
+  const digits = (customDigits || SHOP_CONFIG.contact.whatsappDigits).replace(/\D/g, '');
   return `https://wa.me/${digits}?text=${encodeURIComponent(message)}`;
 }

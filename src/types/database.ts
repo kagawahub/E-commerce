@@ -183,5 +183,41 @@ export interface UserProfile {
   fullName: string;
   phone: string;
   isAdmin: boolean;
+  adminRole?: AdminRole;
   isDemo?: boolean;
+}
+
+export type AdminRole = 'admin' | 'manager';
+
+export interface AdminAccount {
+  user_id: string;
+  role: AdminRole;
+  email: string;
+  full_name: string;
+  created_at: string;
+  last_sign_in_at: string | null;
+  is_self?: boolean;
+}
+
+export interface SiteSettings {
+  id: 'default';
+  store_name: string;
+  announcement_text: string;
+  hero_title: string;
+  hero_subtitle: string;
+  contact_phone: string;
+  whatsapp_digits: string;
+  contact_email: string;
+  pickup_address: string;
+  opening_hours: string;
+  maintenance_mode: boolean;
+  maintenance_message: string;
+  delivery_enabled: boolean;
+  pickup_enabled: boolean;
+  momo_mtn_enabled: boolean;
+  momo_telecel_enabled: boolean;
+  momo_airteltigo_enabled: boolean;
+  whatsapp_button_enabled: boolean;
+  language_switcher_enabled: boolean;
+  updated_at?: string;
 }

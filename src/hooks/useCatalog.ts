@@ -1,10 +1,13 @@
 import { useQuery } from '@tanstack/react-query';
 import {
+  DEFAULT_SITE_SETTINGS,
   fetchAddresses,
   fetchCategories,
   fetchOrders,
   fetchProductBySlug,
   fetchProducts,
+  fetchSiteSettings,
+  listAdminAccounts,
 } from '@/lib/dataService';
 import type { CategorySlug } from '@/types/database';
 
@@ -50,5 +53,22 @@ export function useAddresses(customerId?: string) {
     queryKey: ['addresses', customerId ?? 'guest'],
     queryFn: () => fetchAddresses(customerId),
     enabled: Boolean(customerId),
+  });
+}
+
+export function useSiteSettings() {
+  return useQuery({
+    queryKey: ['site-settings'],
+    queryFn: fetchSiteSettings,
+    initialData: DEFAULT_SITE_SETTINGS,
+    staleTime: 1000 * 60 * 2,
+  });
+}
+
+export function useAdminAccounts(enabled: boolean) {
+  return useQuery({
+    queryKey: ['admin-accounts'],
+    queryFn: listAdminAccounts,
+    enabled,
   });
 }

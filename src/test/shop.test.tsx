@@ -13,16 +13,23 @@ import { DEMO_PRODUCTS } from '@/data/demoCatalog';
 import { translateBadge } from '@/i18n/translations';
 import * as dataService from '@/lib/dataService';
 import {
+  createAdminAccount,
   createProductAdmin,
   deleteProductAdmin,
   fetchProducts,
+  fetchSiteSettings,
+  removeAdminAccount,
+  updateAdminRole,
   updateFullProductAdmin,
+  updateSiteSettingsAdmin,
 } from '@/lib/dataService';
 import { formatMoney, formatUnitPrice, slugify } from '@/lib/utils';
 import { checkoutFormSchema, createProductSchema } from '@/lib/validators';
+import { AccountPage } from '@/pages/account/Account';
 import { CheckoutPage } from '@/pages/Checkout';
 import { DeliverLaunchPage } from '@/pages/DeliverLaunch';
 import { HomePage } from '@/pages/Home';
+import { useAuthStore } from '@/store/authStore';
 import { selectCartCount, selectCartHasWine, selectCartSubtotal, useCartStore } from '@/store/cartStore';
 import { useLanguageStore } from '@/store/languageStore';
 
@@ -281,5 +288,69 @@ describe('Paystack checkout callback verification', () => {
     expect(screen.getByText(/Order DS-2026-TEST99/i)).toBeInTheDocument();
     const appLink = screen.getByRole('link', { name: /Open Yango App Now/i });
     expect(appLink).toHaveAttribute('href', 'yango://');
+  });
+});
+
+describe('Admin redirect, admin accounts, and site settings controls', () => {
+  it('redirects signed-in admin users straight from /login to /admin', async () => {
+    useAuthStore.setState({
+      user: {
+        id: 'admin-1',
+        email: 'owner@desistas.example',
+        fullName: 'Owner',
+        phone: '0557372750',
+        isAdmin: true,
+        adminRole: 'admin',
+      },
+      initialized: true,
+      loading: false,
+    });
+
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={qc}>
+        <MemoryRouter initialEntries={['/login']}>
+          <Routes>
+            <Route path="/login" element={<AccountPage defaultMode="login" />} />
+            <Route path="/admin" element={<h1>Owner Admin Portal</h1>} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: /Owner Admin Portal/i })).toBeInTheDocument();
+    });
+
+    useAuthStore.setState({ user: null });
+  });
+
+  it('creates, updates role, and revokes admin accounts and saves live site settings', async () => {
+    const created = await createAdminAccount({
+      fullName: 'Akua Manager',
+      email: 'akua@desistas.com',
+      password: 'Password123!',
+      role: 'manager',
+    });
+    const added = created.admins.find((a) => a.email === 'akua@desistas.com');
+    expect(added).toBeDefined();
+    expect(added?.role).toBe('manager');
+
+    const promoted = await updateAdminRole(added!.user_id, 'admin');
+    expect(promoted.admins.find((a) => a.user_id === added!.user_id)?.role).toBe('admin');
+
+    const removed = await removeAdminAccount(added!.user_id);
+    expect(removed.admins.some((a) => a.user_id === added!.user_id)).toBe(false);
+
+    const saved = await updateSiteSettingsAdmin({
+      announcement_text: 'Fresh shipment arrived!',
+      maintenance_mode: true,
+    });
+    expect(saved.announcement_text).toBe('Fresh shipment arrived!');
+    expect(saved.maintenance_mode).toBe(true);
+
+    const reloaded = await fetchSiteSettings();
+    expect(reloaded.announcement_text).toBe('Fresh shipment arrived!');
+    await updateSiteSettingsAdmin({ announcement_text: '', maintenance_mode: false });
   });
 });
