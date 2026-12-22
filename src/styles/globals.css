@@ -43,7 +43,7 @@
   h3,
   h4 {
     font-family: var(--font-serif);
-    letter-spacing: -0.02em;
+    letter-spacing: -0.025em;
     color: var(--color-ink);
   }
 
@@ -69,6 +69,22 @@
   letter-spacing: -0.025em;
 }
 
+/* Vibrant luminous hero gradient canvas */
+.hero-mesh-bg {
+  background:
+    radial-gradient(620px circle at 8% 12%, rgba(20, 184, 166, 0.16), transparent 58%),
+    radial-gradient(540px circle at 92% 18%, rgba(245, 158, 11, 0.16), transparent 58%),
+    radial-gradient(480px circle at 60% 95%, rgba(225, 29, 72, 0.1), transparent 55%),
+    linear-gradient(180deg, #ffffff 0%, #f5fbff 100%);
+}
+
+.gradient-text-brand {
+  background: linear-gradient(110deg, #0d9488 0%, #0284c7 52%, #e11d48 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
 .card-elevated {
   background-color: var(--color-surface);
   border: 1px solid var(--color-border);
@@ -81,15 +97,33 @@
 }
 
 .card-elevated:hover {
+  transform: translateY(-5px);
   box-shadow: var(--shadow-card-hover);
-  border-color: var(--color-border-strong);
+  border-color: rgba(13, 148, 136, 0.35);
+}
+
+.orb-float {
+  animation: orbFloat 10s ease-in-out infinite alternate;
+}
+
+.orb-float-delayed {
+  animation: orbFloat 13s ease-in-out infinite alternate-reverse;
+}
+
+@keyframes orbFloat {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  100% {
+    transform: translate3d(18px, -14px, 0) scale(1.07);
+  }
 }
 
 .skeleton-shimmer {
   background: linear-gradient(
     90deg,
     var(--color-surface-subtle) 0%,
-    #ebe4d8 50%,
+    #dcecf8 50%,
     var(--color-surface-subtle) 100%
   );
   background-size: 200% 100%;

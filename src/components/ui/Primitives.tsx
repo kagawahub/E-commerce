@@ -4,19 +4,20 @@ import { useI18n } from '@/i18n/useI18n';
 import { cn } from '@/lib/utils';
 
 const buttonVariants = cva(
-  'inline-flex items-center justify-center gap-2 font-medium transition-all duration-200 cursor-pointer disabled:opacity-50 disabled:pointer-events-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)] active:scale-[0.99]',
+  'inline-flex items-center justify-center gap-2 font-semibold transition-all duration-200 ease-out cursor-pointer disabled:opacity-50 disabled:pointer-events-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)] hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.97]',
   {
     variants: {
       variant: {
         primary:
-          'bg-[var(--color-primary)] text-white hover:bg-[var(--color-primary-hover)] shadow-sm',
+          'bg-gradient-to-r from-[#0D9488] to-[#059669] text-white hover:from-[#0F766E] hover:to-[#047857] shadow-[0_6px_18px_-6px_rgba(13,148,136,0.55)] hover:shadow-[0_10px_24px_-6px_rgba(13,148,136,0.65)]',
         secondary:
-          'bg-[var(--color-surface-subtle)] text-[var(--color-ink)] hover:bg-[#EAE2D6] border border-[var(--color-border)]',
+          'bg-[var(--color-surface-subtle)] text-[var(--color-ink)] hover:bg-[#E1EFF9] border border-[var(--color-border)]',
         outline:
-          'bg-transparent text-[var(--color-ink)] border border-[var(--color-border-strong)] hover:border-[var(--color-primary)] hover:text-[var(--color-primary)]',
-        ghost: 'bg-transparent text-[var(--color-ink)] hover:bg-[var(--color-surface-subtle)]',
-        wine: 'bg-[var(--color-wine)] text-white hover:bg-[#571724] shadow-sm',
-        accent: 'bg-[var(--color-accent)] text-[var(--color-ink)] hover:bg-[#b8923d] shadow-sm',
+          'bg-white/90 text-[var(--color-ink)] border border-[var(--color-border-strong)] hover:border-[var(--color-primary)] hover:bg-[var(--color-primary-soft)]/35 hover:text-[var(--color-primary-hover)]',
+        ghost: 'bg-transparent text-[var(--color-ink)] hover:bg-[var(--color-surface-subtle)] hover:translate-y-0',
+        wine: 'bg-gradient-to-r from-[#E11D48] to-[#BE123C] text-white hover:from-[#BE123C] hover:to-[#9F1239] shadow-[0_6px_18px_-6px_rgba(225,29,72,0.5)]',
+        accent:
+          'bg-gradient-to-r from-[#F59E0B] to-[#F97316] text-white hover:from-[#D97706] hover:to-[#EA580C] shadow-[0_6px_18px_-6px_rgba(245,158,11,0.55)]',
       },
       size: {
         sm: 'h-9 px-3.5 text-sm rounded-[var(--radius-sm)]',
@@ -48,19 +49,19 @@ const badgeVariants = cva(
   {
     variants: {
       tone: {
-        primary: 'bg-[var(--color-primary)] text-white',
-        accent: 'bg-[var(--color-accent-soft)] text-[#7C5F17] border border-[#E5D3A3]',
-        wine: 'bg-[var(--color-wine-soft)] text-[var(--color-wine)] border border-[#E7C6CE]',
-        food: 'bg-[var(--color-cat-food-bg)] text-[var(--color-cat-food)] border border-[#ECD6BA]',
+        primary: 'bg-gradient-to-r from-[#0D9488] to-[#059669] text-white shadow-xs',
+        accent: 'bg-[var(--color-accent-soft)] text-[#B45309] border border-[#FCD34D]',
+        wine: 'bg-[var(--color-wine-soft)] text-[#BE123C] border border-[#FDA4AF]',
+        food: 'bg-[var(--color-cat-food-bg)] text-[var(--color-cat-food)] border border-[#FDBA74]',
         laundry:
-          'bg-[var(--color-cat-laundry-bg)] text-[var(--color-cat-laundry)] border border-[#C8DCE9]',
-        body: 'bg-[var(--color-cat-body-bg)] text-[var(--color-cat-body)] border border-[#CADBCE]',
+          'bg-[var(--color-cat-laundry-bg)] text-[var(--color-cat-laundry)] border border-[#7DD3FC]',
+        body: 'bg-[var(--color-cat-body-bg)] text-[var(--color-cat-body)] border border-[#6EE7B7]',
         gadgets:
-          'bg-[var(--color-cat-gadgets-bg)] text-[var(--color-cat-gadgets)] border border-[#CFD6E0]',
+          'bg-[var(--color-cat-gadgets-bg)] text-[var(--color-cat-gadgets)] border border-[#A5B4FC]',
         neutral:
           'bg-[var(--color-surface-subtle)] text-[var(--color-muted)] border border-[var(--color-border)]',
-        success: 'bg-[var(--color-success-bg)] text-[var(--color-success)]',
-        warning: 'bg-[var(--color-warning-bg)] text-[var(--color-warning)]',
+        success: 'bg-[var(--color-success-bg)] text-[var(--color-success)] border border-[#6EE7B7]',
+        warning: 'bg-[var(--color-warning-bg)] text-[var(--color-warning)] border border-[#FCD34D]',
       },
     },
     defaultVariants: {
@@ -105,15 +106,15 @@ export function BrandLogo({ compact = false }: { compact?: boolean }) {
     <span className="inline-flex shrink-0 items-center gap-2.5 whitespace-nowrap select-none">
       <span
         aria-hidden="true"
-        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--color-accent)]/60 bg-[var(--color-primary)] text-[var(--color-bg)] shadow-xs"
+        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#FCD34D] bg-gradient-to-br from-[#0D9488] via-[#059669] to-[#0284C7] text-white shadow-[0_4px_14px_-2px_rgba(13,148,136,0.55)] transition-transform duration-300 hover:scale-105"
       >
         <svg viewBox="0 0 28 28" className="h-5 w-5" fill="none">
-          <circle cx="14" cy="14" r="11.5" stroke="#C8A24A" strokeWidth="1.2" opacity="0.85" />
+          <circle cx="14" cy="14" r="11.5" stroke="#FDE68A" strokeWidth="1.25" opacity="0.95" />
           <path
             d="M9.5 19V9h3.4c2.9 0 4.6 1.8 4.6 5s-1.7 5-4.6 5H9.5Zm1.7-1.4h1.6c1.9 0 2.9-1.2 2.9-3.6s-1-3.6-2.9-3.6h-1.6v7.2Z"
-            fill="#FBF9F6"
+            fill="#FFFFFF"
           />
-          <circle cx="19.5" cy="18.2" r="1.35" fill="#C8A24A" />
+          <circle cx="19.5" cy="18.2" r="1.4" fill="#FBBF24" />
         </svg>
       </span>
       <span className="flex flex-col leading-none">

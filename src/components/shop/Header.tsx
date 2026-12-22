@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import * as Dialog from '@radix-ui/react-dialog';
+import { AnimatePresence, motion } from 'framer-motion';
 import {
   ChevronDown,
   Menu,
@@ -76,14 +77,14 @@ export function Header() {
   }, [products, query]);
 
   return (
-    <header className="sticky top-0 z-40 border-b border-[var(--color-border)] bg-[var(--color-bg)]/92 backdrop-blur-md">
-      {/* Top quiet trust strip */}
-      <div className="bg-[var(--color-primary)] px-4 py-2 text-center text-xs text-[var(--color-bg)]">
+    <header className="sticky top-0 z-40 border-b border-[var(--color-border)] bg-white/90 backdrop-blur-md">
+      {/* Top vibrant gradient trust strip */}
+      <div className="bg-gradient-to-r from-[#0F766E] via-[#0D9488] to-[#0284C7] px-4 py-2 text-center text-xs font-medium text-white">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-center gap-x-4 gap-y-1">
           <span>{t.announcement.imports}</span>
-          <span className="hidden opacity-40 sm:inline">•</span>
+          <span className="hidden opacity-50 sm:inline">•</span>
           <span>{t.announcement.freeDelivery}</span>
-          <span className="hidden opacity-40 md:inline">•</span>
+          <span className="hidden opacity-50 md:inline">•</span>
           <span className="hidden md:inline">{t.announcement.payments}</span>
         </div>
       </div>
@@ -124,40 +125,48 @@ export function Header() {
               />
             </button>
 
-            {megaOpen && (
-              <div className="absolute left-1/2 top-full w-[680px] -translate-x-1/2 pt-3">
-                <div className="grid grid-cols-2 gap-3 rounded-[var(--radius-xl)] border border-[var(--color-border)] bg-[var(--color-surface)] p-4 shadow-[var(--shadow-card-hover)]">
-                  {categories.map((cat) => {
-                    const localized = translateCategory(cat.slug, locale);
-                    return (
-                      <Link
-                        key={cat.id}
-                        to={`/category/${cat.slug}`}
-                        onClick={() => setMegaOpen(false)}
-                        className="group flex items-center gap-3.5 rounded-[var(--radius-md)] p-2.5 transition-colors hover:bg-[var(--color-bg)]"
-                      >
-                        <img
-                          src={cat.image_url}
-                          alt={localized.name}
-                          className="h-16 w-16 shrink-0 rounded-[var(--radius-sm)] object-cover transition-transform duration-300 group-hover:scale-105"
-                        />
-                        <div className="min-w-0">
-                          <p className="font-serif-editorial text-base font-semibold text-[var(--color-ink)] group-hover:text-[var(--color-primary)]">
-                            {localized.name}
-                          </p>
-                          <p className="text-xs font-medium text-[var(--color-accent)]">
-                            {localized.subtitle}
-                          </p>
-                          <p className="mt-0.5 line-clamp-1 text-xs text-[var(--color-muted)]">
-                            {localized.description}
-                          </p>
-                        </div>
-                      </Link>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
+            <AnimatePresence>
+              {megaOpen && (
+                <motion.div
+                  initial={{ opacity: 0, y: 8, scale: 0.98 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: 6, scale: 0.98 }}
+                  transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+                  className="absolute left-1/2 top-full w-[680px] -translate-x-1/2 pt-3"
+                >
+                  <div className="grid grid-cols-2 gap-3 rounded-[var(--radius-xl)] border border-[var(--color-border)] bg-white/98 p-4 shadow-[var(--shadow-card-hover)] backdrop-blur-md">
+                    {categories.map((cat) => {
+                      const localized = translateCategory(cat.slug, locale);
+                      return (
+                        <Link
+                          key={cat.id}
+                          to={`/category/${cat.slug}`}
+                          onClick={() => setMegaOpen(false)}
+                          className="group flex items-center gap-3.5 rounded-[var(--radius-md)] p-2.5 transition-all duration-200 hover:bg-[var(--color-primary-soft)]/35"
+                        >
+                          <img
+                            src={cat.image_url}
+                            alt={localized.name}
+                            className="h-16 w-16 shrink-0 rounded-[var(--radius-sm)] object-cover transition-transform duration-300 group-hover:scale-105"
+                          />
+                          <div className="min-w-0">
+                            <p className="font-serif-editorial text-base font-semibold text-[var(--color-ink)] transition-colors group-hover:text-[var(--color-primary)]">
+                              {localized.name}
+                            </p>
+                            <p className="text-xs font-semibold text-[var(--color-accent)]">
+                              {localized.subtitle}
+                            </p>
+                            <p className="mt-0.5 line-clamp-1 text-xs text-[var(--color-muted)]">
+                              {localized.description}
+                            </p>
+                          </div>
+                        </Link>
+                      );
+                    })}
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
           </div>
 
           {categories.map((cat) => (

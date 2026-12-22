@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { AnimatePresence, motion } from 'framer-motion';
 import { CartDrawer } from '@/components/shop/CartDrawer';
 import { CookieConsent } from '@/components/shop/CookieConsent';
 import { ErrorBoundary } from '@/components/shop/ErrorBoundary';
@@ -39,6 +40,7 @@ function ScrollToTop() {
 
 function AppShell() {
   const initAuth = useAuthStore((s) => s.initAuth);
+  const location = useLocation();
 
   useEffect(() => {
     void initAuth();
@@ -56,23 +58,33 @@ function AppShell() {
       <Header />
       <main id="main-content" className="flex-1">
         <ErrorBoundary>
-          <Routes>
-            <Route path="/" element={<HomePage />} />
-            <Route path="/shop" element={<CategoryPage />} />
-            <Route path="/category/:slug" element={<CategoryPage />} />
-            <Route path="/product/:slug" element={<ProductPage />} />
-            <Route path="/cart" element={<CartPage />} />
-            <Route path="/checkout" element={<CheckoutPage />} />
-            <Route path="/deliver/:platform" element={<DeliverLaunchPage />} />
-            <Route path="/pickup" element={<PickupConfirmPage />} />
-            <Route path="/pickup/:orderNumber" element={<PickupConfirmPage />} />
-            <Route path="/login" element={<AccountPage defaultMode="login" />} />
-            <Route path="/signup" element={<AccountPage defaultMode="signup" />} />
-            <Route path="/account" element={<AccountPage />} />
-            <Route path="/admin" element={<AdminPage />} />
-            <Route path="/legal/:page" element={<LegalPage />} />
-            <Route path="*" element={<NotFoundPage />} />
-          </Routes>
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div
+              key={location.pathname}
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+            >
+              <Routes location={location}>
+                <Route path="/" element={<HomePage />} />
+                <Route path="/shop" element={<CategoryPage />} />
+                <Route path="/category/:slug" element={<CategoryPage />} />
+                <Route path="/product/:slug" element={<ProductPage />} />
+                <Route path="/cart" element={<CartPage />} />
+                <Route path="/checkout" element={<CheckoutPage />} />
+                <Route path="/deliver/:platform" element={<DeliverLaunchPage />} />
+                <Route path="/pickup" element={<PickupConfirmPage />} />
+                <Route path="/pickup/:orderNumber" element={<PickupConfirmPage />} />
+                <Route path="/login" element={<AccountPage defaultMode="login" />} />
+                <Route path="/signup" element={<AccountPage defaultMode="signup" />} />
+                <Route path="/account" element={<AccountPage />} />
+                <Route path="/admin" element={<AdminPage />} />
+                <Route path="/legal/:page" element={<LegalPage />} />
+                <Route path="*" element={<NotFoundPage />} />
+              </Routes>
+            </motion.div>
+          </AnimatePresence>
         </ErrorBoundary>
       </main>
       <Footer />

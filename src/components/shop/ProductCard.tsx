@@ -47,8 +47,9 @@ export const ProductCard = React.memo(function ProductCard({ product }: { produc
           alt={`${product.brand} ${product.name}`}
           loading="lazy"
           decoding="async"
-          className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"
+          className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
         />
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-900/15 via-transparent to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
 
         {/* Top-left editorial badges */}
         <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
@@ -82,7 +83,7 @@ export const ProductCard = React.memo(function ProductCard({ product }: { produc
 
         <Link
           to={`/product/${product.slug}`}
-          className="mt-1.5 line-clamp-2 font-serif-editorial text-[1.06rem] font-medium leading-snug text-[var(--color-ink)] transition-colors hover:text-[var(--color-primary)]"
+          className="mt-1.5 line-clamp-2 font-serif-editorial text-[1.06rem] font-semibold leading-snug text-[var(--color-ink)] transition-colors duration-200 hover:text-[var(--color-primary)]"
         >
           {product.name}
         </Link>

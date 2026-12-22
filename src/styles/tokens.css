@@ -1,60 +1,64 @@
-/* De Sista's Design Tokens — Never hardcode palette values in components */
+/* De Sista's Bright Modern Design Tokens — Vibrant, Luminous & High-Contrast */
 :root {
-  /* Core brand palette */
-  --color-bg: #fbf9f6;
+  /* Crisp sunlit surfaces */
+  --color-bg: #fafcff;
   --color-surface: #ffffff;
-  --color-surface-subtle: #f4efe7;
-  --color-surface-elevated: #fffdf9;
-  --color-border: #e7e1d6;
-  --color-border-strong: #d5ccbc;
-  --color-ink: #1b1b1f;
-  --color-muted: #6b6b75;
-  --color-primary: #1f3a34;
-  --color-primary-hover: #172d28;
-  --color-primary-soft: #e9f0ed;
-  --color-accent: #c8a24a;
-  --color-accent-soft: #f7f0de;
-  --color-wine: #6d1f2f;
-  --color-wine-soft: #f8ecef;
+  --color-surface-subtle: #f0f6fa;
+  --color-surface-elevated: #ffffff;
+  --color-border: #e2eaf2;
+  --color-border-strong: #c7d6e6;
+  --color-ink: #0f172a;
+  --color-muted: #526075;
 
-  /* Category accents (used sparingly) */
-  --color-cat-food: #9a5b25;
-  --color-cat-food-bg: #fbf3e7;
-  --color-cat-wine: #6d1f2f;
-  --color-cat-wine-bg: #f8ecef;
-  --color-cat-laundry: #2b5b7a;
-  --color-cat-laundry-bg: #eef5f9;
-  --color-cat-body: #4e6e5d;
-  --color-cat-body-bg: #eff5f1;
-  --color-cat-gadgets: #3f4a59;
-  --color-cat-gadgets-bg: #f0f2f5;
+  /* Bright vibrant brand palette: Emerald Teal + Sunlit Gold + Ruby Rose */
+  --color-primary: #0d9488;
+  --color-primary-hover: #0f766e;
+  --color-primary-soft: #ccfbf1;
+  --color-accent: #f59e0b;
+  --color-accent-soft: #fef3c7;
+  --color-wine: #e11d48;
+  --color-wine-soft: #ffe4e6;
+
+  /* Vibrant department accents */
+  --color-cat-food: #ea580c;
+  --color-cat-food-bg: #ffedd5;
+  --color-cat-wine: #e11d48;
+  --color-cat-wine-bg: #ffe4e6;
+  --color-cat-laundry: #0284c7;
+  --color-cat-laundry-bg: #e0f2fe;
+  --color-cat-body: #059669;
+  --color-cat-body-bg: #d1fae5;
+  --color-cat-gadgets: #4f46e5;
+  --color-cat-gadgets-bg: #e0e7ff;
 
   /* Status tokens */
-  --color-success: #256448;
-  --color-success-bg: #eaf5ef;
-  --color-warning: #945d12;
-  --color-warning-bg: #fdf4e4;
-  --color-danger: #9f2a2a;
-  --color-danger-bg: #fbeeee;
+  --color-success: #059669;
+  --color-success-bg: #d1fae5;
+  --color-warning: #d97706;
+  --color-warning-bg: #fef3c7;
+  --color-danger: #dc2626;
+  --color-danger-bg: #fee2e2;
 
   /* Typography */
   --font-serif: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --font-sans: 'DM Sans', 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 
-  /* Radii (12–20px soft rounded corners) */
+  /* Radii (soft modern rounded corners) */
   --radius-sm: 10px;
   --radius-md: 14px;
-  --radius-lg: 18px;
-  --radius-xl: 24px;
+  --radius-lg: 20px;
+  --radius-xl: 26px;
   --radius-pill: 9999px;
 
-  /* Subtle tactile shadows */
-  --shadow-card: 0 1px 2px rgba(27, 27, 31, 0.04), 0 8px 24px -12px rgba(31, 58, 52, 0.08);
-  --shadow-card-hover: 0 4px 12px rgba(27, 27, 31, 0.06), 0 18px 36px -14px rgba(31, 58, 52, 0.14);
-  --shadow-drawer: -12px 0 40px rgba(27, 27, 31, 0.14);
+  /* Luminous, color-tinted tactile shadows */
+  --shadow-card: 0 2px 6px rgba(15, 23, 42, 0.04), 0 12px 28px -12px rgba(13, 148, 136, 0.14);
+  --shadow-card-hover:
+    0 10px 24px rgba(15, 23, 42, 0.08), 0 24px 48px -14px rgba(13, 148, 136, 0.24);
+  --shadow-drawer: -12px 0 42px rgba(15, 23, 42, 0.16);
 
   /* Motion */
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-  --duration-fast: 160ms;
-  --duration-base: 240ms;
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --duration-fast: 170ms;
+  --duration-base: 280ms;
 }
