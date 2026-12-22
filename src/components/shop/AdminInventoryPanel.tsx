@@ -378,7 +378,7 @@ export function AdminInventoryPanel({ products, orders, onToast }: AdminInventor
       </div>
 
       {/* 4 KPI Summary Cards */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-card)]">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold uppercase tracking-wider text-[var(--color-muted)]">
@@ -455,9 +455,9 @@ export function AdminInventoryPanel({ products, orders, onToast }: AdminInventor
       </div>
 
       {/* Main Split: Left = Log Walk-in Sale / Adjust Stock | Right = Items Bought & Stock Table */}
-      <div className="grid gap-6 lg:grid-cols-12">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* Walk-in POS & Manual Stock Adjustment Card */}
-        <div className="lg:col-span-5">
+        <div className="min-w-0 lg:col-span-5">
           <div className="rounded-[var(--radius-xl)] border border-[var(--color-border)] bg-[var(--color-surface)] p-6 shadow-[var(--shadow-card)]">
             <div className="grid grid-cols-2 gap-1.5 rounded-full border border-[var(--color-border)] bg-[var(--color-bg)] p-1">
               <button
@@ -798,7 +798,7 @@ export function AdminInventoryPanel({ products, orders, onToast }: AdminInventor
         </div>
 
         {/* Right: Items Bought Breakdown + Quick Stock Controls */}
-        <div className="lg:col-span-7">
+        <div className="min-w-0 lg:col-span-7">
           <div className="rounded-[var(--radius-xl)] border border-[var(--color-border)] bg-[var(--color-surface)] p-6 shadow-[var(--shadow-card)]">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">

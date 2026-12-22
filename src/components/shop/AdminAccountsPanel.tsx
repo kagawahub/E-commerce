@@ -135,9 +135,9 @@ export function AdminAccountsPanel({ onToast }: AdminAccountsPanelProps) {
   }
 
   return (
-    <div className="mt-6 grid gap-6 lg:grid-cols-12">
+    <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12">
       {/* Create Admin Account Form */}
-      <div className="lg:col-span-5">
+      <div className="min-w-0 lg:col-span-5">
         <div className="rounded-[var(--radius-xl)] border border-[var(--color-border)] bg-[var(--color-surface)] p-6 shadow-[var(--shadow-card)]">
           <div className="flex items-center gap-2.5">
             <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--color-primary-soft)] text-[var(--color-primary)]">
@@ -282,7 +282,7 @@ export function AdminAccountsPanel({ onToast }: AdminAccountsPanelProps) {
       </div>
 
       {/* Active Admin Roster */}
-      <div className="lg:col-span-7">
+      <div className="min-w-0 lg:col-span-7">
         <div className="rounded-[var(--radius-xl)] border border-[var(--color-border)] bg-[var(--color-surface)] p-6 shadow-[var(--shadow-card)]">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
@@ -334,7 +334,7 @@ export function AdminAccountsPanel({ onToast }: AdminAccountsPanelProps) {
                             </Badge>
                             {admin.is_self && <Badge tone="primary">You</Badge>}
                           </div>
-                          <p className="mt-0.5 text-xs text-[var(--color-ink)]">{admin.email}</p>
+                          <p className="mt-0.5 break-all text-xs text-[var(--color-ink)]">{admin.email}</p>
                           <p className="mt-1 text-[11px] text-[var(--color-muted)]">
                             Added {formatShortDate(admin.created_at)} ·{' '}
                             {admin.last_sign_in_at

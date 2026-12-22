@@ -227,7 +227,7 @@ export function AdminPage() {
   }
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+    <div className="mx-auto w-full min-w-0 max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--color-border)] pb-6">
         <div>
           <div className="flex items-center gap-2">
@@ -541,8 +541,81 @@ export function AdminPage() {
             </Button>
           </div>
 
-          {/* Product Table */}
-          <div className="overflow-x-auto rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)]">
+          {/* Mobile product cards (phones & small tablets) */}
+          <div className="space-y-3 md:hidden">
+            {filteredProducts.length === 0 ? (
+              <div className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-8 text-center text-sm text-[var(--color-muted)]">
+                No matching products found.
+              </div>
+            ) : (
+              filteredProducts.map((p) => (
+                <div
+                  key={p.id}
+                  className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-4"
+                >
+                  <div className="flex items-start gap-3">
+                    <button
+                      type="button"
+                      onClick={() => triggerPhotoUpload(p)}
+                      aria-label={`Upload new photo for ${p.name}`}
+                      className="relative h-16 w-14 shrink-0 cursor-pointer overflow-hidden rounded-md bg-[var(--color-surface-subtle)]"
+                    >
+                      <img src={p.images[0]} alt="" className="h-full w-full object-cover" />
+                      <span className="absolute inset-x-0 bottom-0 flex items-center justify-center bg-[var(--color-ink)]/55 py-0.5 text-white">
+                        {uploadingPhotoForId === p.id ? (
+                          <Loader2 className="h-3 w-3 animate-spin" />
+                        ) : (
+                          <Camera className="h-3 w-3" />
+                        )}
+                      </span>
+                    </button>
+                    <div className="min-w-0 flex-1">
+                      <p className="break-words text-sm font-semibold text-[var(--color-ink)]">{p.name}</p>
+                      <p className="mt-0.5 text-xs text-[var(--color-muted)]">
+                        {p.brand}
+                        {p.unit_label ? ` · ${p.unit_label}` : ''}
+                      </p>
+                      <p className="mt-0.5 text-xs capitalize text-[var(--color-muted)]">
+                        {p.category_slug.replace('-', ' ')}
+                      </p>
+                    </div>
+                    <Badge tone={p.is_active ? 'success' : 'neutral'}>
+                      {p.is_active ? 'Active' : 'Hidden'}
+                    </Badge>
+                  </div>
+
+                  <div className="mt-3 flex items-center justify-between border-t border-[var(--color-border)] pt-3">
+                    <div>
+                      <p className="text-base font-bold text-[var(--color-primary)]">
+                        {formatMoney(p.price_pesewas)}
+                      </p>
+                      <p className="text-xs text-[var(--color-muted)]">{p.stock} in stock</p>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <Button size="sm" variant="outline" onClick={() => openEditModal(p)}>
+                        <Pencil className="h-3.5 w-3.5" />
+                        Edit
+                      </Button>
+                      <Button size="sm" variant="ghost" onClick={() => void toggleActive(p)}>
+                        {p.is_active ? 'Hide' : 'Publish'}
+                      </Button>
+                      <button
+                        type="button"
+                        onClick={() => setProductToDelete(p)}
+                        aria-label={`Delete ${p.name}`}
+                        className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-[var(--radius-sm)] text-[var(--color-muted)] hover:bg-[var(--color-danger-bg)] hover:text-[var(--color-danger)]"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+
+          {/* Product Table (tablet & desktop) */}
+          <div className="hidden overflow-x-auto rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] md:block">
             <table className="w-full min-w-[740px] text-left text-sm">
               <thead className="border-b border-[var(--color-border)] bg-[var(--color-surface-subtle)]/70 text-xs uppercase tracking-wider text-[var(--color-muted)]">
                 <tr>
@@ -640,7 +713,7 @@ export function AdminPage() {
 
       {activeTab === 'orders' && (
         <div className="mt-6 space-y-4">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="text-xs text-[var(--color-muted)]">
               Check live buyer pickup confirmations before releasing parcels at Agblezaa, Spintex.
             </p>
@@ -663,10 +736,10 @@ export function AdminPage() {
             orders.map((order) => (
               <div
                 key={order.id}
-                className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5"
+                className="min-w-0 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-4 sm:p-5"
               >
                 <div className="flex flex-wrap items-center justify-between gap-4">
-                  <div>
+                  <div className="min-w-0 break-words">
                     <div className="flex flex-wrap items-center gap-2">
                       <p className="text-base font-semibold text-[var(--color-ink)]">
                         {order.order_number} · {order.guest_name}
