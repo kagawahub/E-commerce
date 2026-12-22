@@ -10,6 +10,7 @@ import {
   Minus,
   Plus,
   RotateCcw,
+  Search,
   ShoppingBag,
   Store,
   TrendingUp,
@@ -70,6 +71,7 @@ export function AdminInventoryPanel({ products, orders, onToast }: AdminInventor
   const [tableView, setTableView] = useState<'sold' | 'all_stock'>('sold');
 
   // Walk-in sale form state
+  const [productSearch, setProductSearch] = useState('');
   const [selectedProductId, setSelectedProductId] = useState<string>(products[0]?.id ?? '');
   const [saleQty, setSaleQty] = useState('1');
   const [customUnitGhs, setCustomUnitGhs] = useState('');
@@ -87,8 +89,17 @@ export function AdminInventoryPanel({ products, orders, onToast }: AdminInventor
   const [quickBusyId, setQuickBusyId] = useState<string | null>(null);
   const [undoBusyId, setUndoBusyId] = useState<string | null>(null);
 
-  const activeProductId =
-    products.some((p) => p.id === selectedProductId) ? selectedProductId : (products[0]?.id ?? '');
+  const filteredProducts = useMemo(() => {
+    const q = productSearch.trim().toLowerCase();
+    if (!q) return products;
+    return products.filter((p) =>
+      `${p.name} ${p.brand} ${p.category_slug} ${p.unit_label}`.toLowerCase().includes(q),
+    );
+  }, [products, productSearch]);
+
+  const activeProductId = filteredProducts.some((p) => p.id === selectedProductId)
+    ? selectedProductId
+    : (filteredProducts[0]?.id ?? '');
   const selectedProduct = products.find((p) => p.id === activeProductId) ?? null;
 
   const productMap = useMemo(() => new Map(products.map((p) => [p.id, p])), [products]);
@@ -487,6 +498,20 @@ export function AdminInventoryPanel({ products, orders, onToast }: AdminInventor
                   <label className="mb-1 block text-xs font-semibold text-[var(--color-ink)]">
                     Item Bought *
                   </label>
+                  <div className="relative mb-2">
+                    <Search className="pointer-events-none absolute left-3 top-3.5 h-4 w-4 text-[var(--color-muted)]" />
+                    <Input
+                      type="search"
+                      aria-label="Search items for walk-in sale"
+                      value={productSearch}
+                      onChange={(e) => {
+                        setProductSearch(e.target.value);
+                        setFormError(null);
+                      }}
+                      placeholder="Search item by name or brand…"
+                      className="pl-9"
+                    />
+                  </div>
                   <select
                     aria-label="Walk-in product"
                     value={activeProductId}
@@ -497,12 +522,20 @@ export function AdminInventoryPanel({ products, orders, onToast }: AdminInventor
                     }}
                     className="h-11 w-full rounded-[var(--radius-sm)] border border-[var(--color-border-strong)] bg-white px-3 text-sm text-[var(--color-ink)]"
                   >
-                    {products.map((p) => (
+                    {filteredProducts.length === 0 && (
+                      <option value="">No matching items</option>
+                    )}
+                    {filteredProducts.map((p) => (
                       <option key={p.id} value={p.id}>
                         {p.name} — {formatMoney(p.price_pesewas)} ({p.stock} in stock)
                       </option>
                     ))}
                   </select>
+                  {productSearch.trim() && (
+                    <p className="mt-1 text-[11px] text-[var(--color-muted)]">
+                      {filteredProducts.length} of {products.length} items match "{productSearch.trim()}"
+                    </p>
+                  )}
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
@@ -620,6 +653,20 @@ export function AdminInventoryPanel({ products, orders, onToast }: AdminInventor
                   <label className="mb-1 block text-xs font-semibold text-[var(--color-ink)]">
                     Select Product *
                   </label>
+                  <div className="relative mb-2">
+                    <Search className="pointer-events-none absolute left-3 top-3.5 h-4 w-4 text-[var(--color-muted)]" />
+                    <Input
+                      type="search"
+                      aria-label="Search items for stock adjustment"
+                      value={productSearch}
+                      onChange={(e) => {
+                        setProductSearch(e.target.value);
+                        setFormError(null);
+                      }}
+                      placeholder="Search item by name or brand…"
+                      className="pl-9"
+                    />
+                  </div>
                   <select
                     aria-label="Stock adjustment product"
                     value={activeProductId}
@@ -629,12 +676,20 @@ export function AdminInventoryPanel({ products, orders, onToast }: AdminInventor
                     }}
                     className="h-11 w-full rounded-[var(--radius-sm)] border border-[var(--color-border-strong)] bg-white px-3 text-sm text-[var(--color-ink)]"
                   >
-                    {products.map((p) => (
+                    {filteredProducts.length === 0 && (
+                      <option value="">No matching items</option>
+                    )}
+                    {filteredProducts.map((p) => (
                       <option key={p.id} value={p.id}>
                         {p.name} ({p.stock} currently in stock)
                       </option>
                     ))}
                   </select>
+                  {productSearch.trim() && (
+                    <p className="mt-1 text-[11px] text-[var(--color-muted)]">
+                      {filteredProducts.length} of {products.length} items match "{productSearch.trim()}"
+                    </p>
+                  )}
                 </div>
 
                 <div className="grid grid-cols-2 gap-2.5">
