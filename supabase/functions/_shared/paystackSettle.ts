@@ -1,9 +1,10 @@
 // Shared Paystack settlement helper for verify-payment and payment-webhook.
-// Idempotently marks payment succeeded + order paid/confirmed, decrements stock once,
-// and dispatches customer receipt + owner alert emails once.
+// The settle_order_payment database function marks the payment succeeded and the order paid in one
+// transaction, and tells exactly one caller that it did so. Only that caller sends emails.
 
 import type { SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2.95.3';
-import { dispatchOrderEmails } from './orderEmail.ts';
+import { dispatchOrderEmails, type OrderEmailLineItem } from './orderEmail.ts';
+import { sendOwnerPaymentAlert } from './ownerAlert.ts';
 
 const PAYMENT_LABELS: Record<string, string> = {
   momo_mtn: 'MTN MoMo (Paystack)',
@@ -18,111 +19,72 @@ const ZONE_LABELS: Record<string, string> = {
   'accra-pickup': 'Pick up (Agblezaa, Spintex)',
 };
 
+type SettlementOutcome = 'settled' | 'short' | 'cancelled' | 'already_settled';
+
+interface SettledOrder {
+  id: string;
+  order_number: string;
+  guest_name: string;
+  guest_email: string;
+  guest_phone: string;
+  payment_method: string;
+  shipping_zone_id: string;
+  shipping_address: { streetLine?: string; city?: string; region?: string } | null;
+  subtotal_pesewas: number;
+  shipping_pesewas: number;
+  total_pesewas: number;
+  notes: string | null;
+  momo_phone_masked: string | null;
+  items: OrderEmailLineItem[];
+}
+
 export async function settlePaidOrder(
   adminClient: SupabaseClient,
   reference: string,
   paystackData?: Record<string, unknown>,
-) {
-  const { data: payment, error: payErr } = await adminClient
-    .from('payments')
-    .select('id, order_id, status, amount_pesewas, momo_phone_masked')
-    .eq('provider_reference', reference)
-    .maybeSingle();
+): Promise<SettledOrder> {
+  const { data, error } = await adminClient.rpc('settle_order_payment', {
+    p_reference: reference,
+    p_metadata: paystackData ?? {},
+  });
 
-  if (payErr || !payment) {
-    throw new Error('Payment record not found for reference');
+  if (error || !data) {
+    throw new Error(error?.message ?? 'Payment could not be settled');
   }
 
-  const alreadySettled = payment.status === 'succeeded';
+  const { outcome, order } = data as { outcome: SettlementOutcome; order: SettledOrder };
 
-  if (!alreadySettled) {
-    await adminClient
-      .from('payments')
-      .update({
-        status: 'succeeded',
-        metadata: paystackData ?? {},
-      })
-      .eq('id', payment.id);
-
-    await adminClient
-      .from('orders')
-      .update({
-        payment_status: 'paid',
-        order_status: 'confirmed',
-      })
-      .eq('id', payment.order_id);
-  }
-
-  const { data: order, error: ordErr } = await adminClient
-    .from('orders')
-    .select('*, order_items(*)')
-    .eq('id', payment.order_id)
-    .single();
-
-  if (ordErr || !order) {
-    throw new Error('Order record not found');
-  }
-
-  const items = (order.order_items ?? []) as Array<{
-    id: string;
-    product_id: string | null;
-    product_name: string;
-    product_slug: string;
-    unit_label: string;
-    quantity: number;
-    unit_price_pesewas: number;
-    line_total_pesewas: number;
-  }>;
-
-  if (!alreadySettled) {
-    // Decrement product stock exactly once upon confirmed payment
-    for (const item of items) {
-      if (!item.product_id) continue;
-      const { data: prod } = await adminClient
-        .from('products')
-        .select('stock')
-        .eq('id', item.product_id)
-        .maybeSingle();
-      if (prod && typeof prod.stock === 'number') {
-        await adminClient
-          .from('products')
-          .update({ stock: Math.max(0, prod.stock - item.quantity) })
-          .eq('id', item.product_id);
-      }
-    }
-
-    // Dispatch customer receipt & owner alert email once
-    const addr = (order.shipping_address ?? {}) as {
-      streetLine?: string;
-      city?: string;
-      region?: string;
-    };
-    const addressSummary = [addr.streetLine, addr.city, addr.region].filter(Boolean).join(', ');
-    try {
+  try {
+    if (outcome === 'settled') {
+      const addr = order.shipping_address ?? {};
       await dispatchOrderEmails({
-        orderNumber: order.order_number as string,
-        customerName: order.guest_name as string,
-        customerEmail: order.guest_email as string,
-        customerPhone: order.guest_phone as string,
-        paymentMethodLabel:
-          PAYMENT_LABELS[order.payment_method as string] ?? (order.payment_method as string),
-        shippingZoneName:
-          ZONE_LABELS[order.shipping_zone_id as string] ?? (order.shipping_zone_id as string),
-        addressSummary,
-        subtotalPesewas: order.subtotal_pesewas as number,
-        shippingPesewas: order.shipping_pesewas as number,
-        totalPesewas: order.total_pesewas as number,
-        items,
-        notes: (order.notes as string) ?? '',
+        orderNumber: order.order_number,
+        customerName: order.guest_name,
+        customerEmail: order.guest_email,
+        customerPhone: order.guest_phone,
+        paymentMethodLabel: PAYMENT_LABELS[order.payment_method] ?? order.payment_method,
+        shippingZoneName: ZONE_LABELS[order.shipping_zone_id] ?? order.shipping_zone_id,
+        addressSummary: [addr.streetLine, addr.city, addr.region].filter(Boolean).join(', '),
+        subtotalPesewas: order.subtotal_pesewas,
+        shippingPesewas: order.shipping_pesewas,
+        totalPesewas: order.total_pesewas,
+        items: order.items,
+        notes: order.notes ?? '',
       });
-    } catch {
-      // Never fail payment verification if email service is unavailable
+    } else if (outcome === 'short' || outcome === 'cancelled') {
+      // Paid, but it cannot simply be fulfilled: the owner has to refund or restock
+      console.error(`Payment ${reference} needs attention: ${outcome}`);
+      await sendOwnerPaymentAlert(outcome, {
+        orderNumber: order.order_number,
+        customerName: order.guest_name,
+        customerPhone: order.guest_phone,
+        totalPesewas: order.total_pesewas,
+      });
     }
+  } catch (err) {
+    // Never fail payment verification if email service is unavailable
+    console.error(`Emails for ${order.order_number} failed:`, err);
   }
 
-  return {
-    ...order,
-    momo_phone_masked: payment.momo_phone_masked,
-    items,
-  };
+  return order;
 }

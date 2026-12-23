@@ -164,9 +164,12 @@ export async function submitOrder(input: CreateOrderInput): Promise<SubmitOrderR
 
     if (error) {
       throw new Error(
-        error.message?.includes('404') || error.message?.includes('Failed to send')
-          ? 'Checkout Edge Function (create-order) is not deployed to Supabase yet. Deploy supabase/functions/create-order or set VITE_DEMO_MODE=true in .env to test locally.'
-          : error.message || 'Unable to create order via server',
+        await readFunctionError(
+          error,
+          error.message?.includes('404') || error.message?.includes('Failed to send')
+            ? 'Checkout Edge Function (create-order) is not deployed to Supabase yet. Deploy supabase/functions/create-order or set VITE_DEMO_MODE=true in .env to test locally.'
+            : error.message || 'Unable to create order via server',
+        ),
       );
     }
 
@@ -266,7 +269,9 @@ export async function verifyPaystackPayment(reference: string): Promise<Order> {
   });
 
   if (error) {
-    throw new Error(error.message || 'Could not verify Paystack payment');
+    throw new Error(
+      await readFunctionError(error, error.message || 'Could not verify Paystack payment'),
+    );
   }
 
   const payload = data as { error?: string; order?: Order };
@@ -275,6 +280,20 @@ export async function verifyPaystackPayment(reference: string): Promise<Order> {
   }
 
   return payload.order;
+}
+
+/** Edge Function errors carry the useful message in the response body, not in error.message. */
+async function readFunctionError(error: unknown, fallback: string): Promise<string> {
+  const response = (error as { context?: unknown }).context;
+  if (response instanceof Response) {
+    try {
+      const body = (await response.json()) as { error?: unknown };
+      if (typeof body.error === 'string' && body.error) return body.error;
+    } catch {
+      // Not JSON: use the fallback
+    }
+  }
+  return fallback;
 }
 
 export async function confirmOrderPickup(

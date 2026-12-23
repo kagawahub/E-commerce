@@ -253,7 +253,7 @@ export function CheckoutPage() {
         return;
       }
 
-      // Fallback when PAYSTACK_SECRET_KEY is not yet configured
+      // Demo mode only: the live server refuses orders it cannot take payment for
       setConfirmedOrder(created);
       clearCart();
       if (shippingZoneId === 'greater-accra-delivery') {
