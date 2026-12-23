@@ -1,5 +1,6 @@
 // Supabase Edge Function: yango-delivery
 // Server-side integration scaffold for Yango Delivery for Business API v2 (Accra, Ghana).
+// Staff only (public.admin_users): every action requires a signed-in Owner / Admin or Manager.
 // Supports:
 //   - action: "status"   -> reports whether YANGO_DELIVERY_API_TOKEN is configured
 //   - action: "estimate" -> calls POST /b2b/cargo/integration/v2/check-price for a live GHS quote
@@ -11,6 +12,7 @@
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.95.3';
 import { z } from 'https://esm.sh/zod@3.24.2';
+import { requireStaff } from '../_shared/staffAuth.ts';
 
 const YANGO_API_BASE = 'https://b2b.taxi.yandex.net/b2b/cargo/integration/v2';
 
@@ -80,6 +82,15 @@ Deno.serve(async (req) => {
   }
 
   try {
+    const adminClient = createClient(
+      Deno.env.get('SUPABASE_URL')!,
+      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
+    );
+    const staff = await requireStaff(req, adminClient);
+    if (!staff.ok) {
+      return jsonResponse({ error: staff.error }, staff.status);
+    }
+
     const raw = await req.json();
     const parsed = requestSchema.safeParse(raw);
     if (!parsed.success) {
@@ -152,11 +163,6 @@ Deno.serve(async (req) => {
     }
 
     // action === 'dispatch' — strictly require an already-paid order in Supabase
-    const adminClient = createClient(
-      Deno.env.get('SUPABASE_URL')!,
-      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
-    );
-
     const { data: order, error: orderErr } = await adminClient
       .from('orders')
       .select('id, order_number, guest_name, guest_phone, guest_email, payment_status, total_pesewas, order_items(*)')
