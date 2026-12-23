@@ -18,6 +18,7 @@ import {
 import { Badge, Button, Input } from '@/components/ui/Primitives';
 import { useInventoryMovements } from '@/hooks/useCatalog';
 import { recordInventoryMovement, revertInventoryMovement } from '@/lib/dataService';
+import { isOrderPaid } from '@/lib/orderPayment';
 import { cn, formatMoney, formatShortDate } from '@/lib/utils';
 import { useAuthStore } from '@/store/authStore';
 import type {
@@ -114,7 +115,7 @@ export function AdminInventoryPanel({ products, orders, onToast }: AdminInventor
     };
 
     const validOrders = orders.filter(
-      (o) => o.order_status !== 'cancelled' && inPeriod(o.created_at),
+      (o) => isOrderPaid(o) && o.order_status !== 'cancelled' && inPeriod(o.created_at),
     );
     const periodMovements = movements.filter((m) => inPeriod(m.created_at));
     const walkInSales = periodMovements.filter((m) => m.movement_type === 'walk_in_sale');
@@ -422,7 +423,7 @@ export function AdminInventoryPanel({ products, orders, onToast }: AdminInventor
           </p>
           <p className="mt-1 text-[11px] text-[var(--color-muted)]">
             {formatMoney(analytics.walkInRevenuePesewas)} in-store · {analytics.onlineOrderCount}{' '}
-            online orders
+            paid online orders
           </p>
         </div>
 

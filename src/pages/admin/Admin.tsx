@@ -39,6 +39,7 @@ import {
   updateProductAdmin,
   uploadProductImage,
 } from '@/lib/dataService';
+import { isOrderPaid, isReleaseStatus, PAYMENT_STATUS_LABELS } from '@/lib/orderPayment';
 import { isSupabaseConfigured } from '@/lib/supabase';
 import { cn, formatMoney, formatShortDate } from '@/lib/utils';
 import { useAuthStore } from '@/store/authStore';
@@ -139,9 +140,13 @@ export function AdminPage() {
   }
 
   async function handleOrderStatus(orderId: string, nextStatus: OrderStatus) {
-    await updateOrderStatusAdmin(orderId, nextStatus);
+    try {
+      await updateOrderStatusAdmin(orderId, nextStatus);
+      showToast('Order status updated');
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Unable to update order status');
+    }
     await queryClient.invalidateQueries({ queryKey: ['orders'] });
-    showToast('Order status updated');
   }
 
   async function handleChangeOwnPassword(e: React.FormEvent) {
@@ -715,7 +720,7 @@ export function AdminPage() {
         <div className="mt-6 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="text-xs text-[var(--color-muted)]">
-              Check live buyer pickup confirmations before releasing parcels at Agblezaa, Spintex.
+              Check payment and live buyer pickup confirmations before releasing parcels at Agblezaa, Spintex.
             </p>
             <Button
               type="button"
@@ -744,8 +749,22 @@ export function AdminPage() {
                       <p className="text-base font-semibold text-[var(--color-ink)]">
                         {order.order_number} · {order.guest_name}
                       </p>
+                      <Badge tone={isOrderPaid(order) ? 'success' : 'warning'}>
+                        {PAYMENT_STATUS_LABELS[order.payment_status]}
+                      </Badge>
+                      {isOrderPaid(order) && order.stock_status === 'short' && (
+                        <Badge tone="warning">
+                          <ShieldAlert className="h-3 w-3" />
+                          Paid, but Out of Stock
+                        </Badge>
+                      )}
                       {order.shipping_zone_id === 'accra-pickup' &&
-                        (order.pickup_confirmed ? (
+                        (!isOrderPaid(order) || order.stock_status === 'short' ? (
+                          <Badge tone="warning">
+                            <ShieldAlert className="h-3 w-3" />
+                            Do Not Release
+                          </Badge>
+                        ) : order.pickup_confirmed ? (
                           <Badge tone="success">
                             <CheckCircle2 className="h-3 w-3" />
                             Buyer Confirmed Pickup — Safe to Release
@@ -788,13 +807,38 @@ export function AdminPage() {
                       className="h-9 rounded-[var(--radius-sm)] border border-[var(--color-border-strong)] bg-[var(--color-bg)] px-2.5 text-xs font-medium capitalize"
                     >
                       {ORDER_STATUSES.map((st) => (
-                        <option key={st} value={st}>
+                        <option
+                          key={st}
+                          value={st}
+                          disabled={
+                            isReleaseStatus(st) && !isOrderPaid(order) && st !== order.order_status
+                          }
+                        >
                           {st.replaceAll('_', ' ')}
                         </option>
                       ))}
                     </select>
                   </div>
                 </div>
+
+                <ul
+                  aria-label={`Items to pack for ${order.order_number}`}
+                  className="mt-3 space-y-1 border-t border-[var(--color-border)] pt-3 text-sm text-[var(--color-ink)]"
+                >
+                  {order.items.map((item) => (
+                    <li key={item.id} className="flex justify-between gap-3">
+                      <span className="min-w-0 break-words">
+                        <strong>{item.quantity} ×</strong> {item.product_name}
+                        {item.unit_label && (
+                          <span className="text-[var(--color-muted)]"> · {item.unit_label}</span>
+                        )}
+                      </span>
+                      <span className="shrink-0 text-[var(--color-muted)]">
+                        {formatMoney(item.line_total_pesewas)}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
               </div>
             ))
           )}

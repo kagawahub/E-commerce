@@ -1,6 +1,7 @@
 // Supabase Edge Function: confirm-pickup
 // Called by the buyer right before De Sista's staff hands the parcel to them or their rider.
-// Verifies either authenticated order ownership OR matching order_number + Ghana phone number.
+// Verifies either authenticated order ownership OR matching order_number + Ghana phone number,
+// and refuses any order whose payment has not been received.
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.95.3';
 import { z } from 'https://esm.sh/zod@3.24.2';
@@ -15,6 +16,9 @@ const confirmSchema = z.object({
   orderNumber: z.string().trim().min(5).max(40),
   phone: z.string().trim().optional().default(''),
 });
+
+const UNPAID_MESSAGE =
+  'Payment for this order has not been received yet, so pickup cannot be confirmed.';
 
 function normalizePhone(raw: string): string {
   const digits = raw.replace(/\D/g, '');
@@ -52,7 +56,7 @@ Deno.serve(async (req) => {
 
     const { data: order, error } = await adminClient
       .from('orders')
-      .select('id, order_number, customer_id, guest_phone, shipping_zone_id, pickup_confirmed, pickup_confirmed_at')
+      .select('id, order_number, customer_id, guest_phone, shipping_zone_id, payment_status, pickup_confirmed, pickup_confirmed_at')
       .eq('order_number', parsed.data.orderNumber.toUpperCase())
       .maybeSingle();
 
@@ -84,6 +88,11 @@ Deno.serve(async (req) => {
       );
     }
 
+    // Checked before the already-confirmed shortcut so an unpaid order never reads as released
+    if (order.payment_status !== 'paid') {
+      return jsonResponse({ error: UNPAID_MESSAGE }, 409);
+    }
+
     if (order.pickup_confirmed) {
       return jsonResponse({
         order_number: order.order_number,
@@ -93,16 +102,22 @@ Deno.serve(async (req) => {
     }
 
     const confirmedAt = new Date().toISOString();
-    const { error: updateErr } = await adminClient
+    const { data: updated, error: updateErr } = await adminClient
       .from('orders')
       .update({
         pickup_confirmed: true,
         pickup_confirmed_at: confirmedAt,
       })
-      .eq('id', order.id);
+      .eq('id', order.id)
+      .eq('payment_status', 'paid')
+      .select('id')
+      .maybeSingle();
 
     if (updateErr) {
       throw new Error(updateErr.message);
+    }
+    if (!updated) {
+      return jsonResponse({ error: UNPAID_MESSAGE }, 409);
     }
 
     return jsonResponse({
