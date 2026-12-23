@@ -136,10 +136,7 @@ describe('confirm-pickup Edge Function', () => {
   };
 
   beforeAll(async () => {
-    vi.doMock('https://esm.sh/@supabase/supabase-js@2.95.3', () => ({
-      createClient: () => client,
-    }));
-    vi.doMock('https://esm.sh/zod@3.24.2', () => import('zod'));
+    vi.doMock('@supabase/supabase-js', () => ({ createClient: () => client }));
     vi.stubGlobal('Deno', {
       env: { get: () => 'test' },
       serve: (fn: typeof handler) => (handler = fn),
