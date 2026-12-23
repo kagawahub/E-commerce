@@ -67,7 +67,7 @@ export const SHOP_CONFIG = {
       feePesewas: 0,
       freeOverPesewas: null,
       allowsAlcohol: true,
-      allowsCod: true,
+      allowsCod: false,
       feeDisplayLabel: 'Rider fare on app',
       description:
         'Choose Uber, Bolt, or Yango to send a rider from De Sista’s (Agblezaa, Spintex) directly to your Greater Accra destination.',
@@ -127,6 +127,8 @@ export const SHOP_CONFIG = {
       badgeText: '#FFFFFF',
     },
   ],
+  /** Cash orders are held this long. Keep in step with CASH_HOLD_HOURS in create-order. */
+  cashHoldHours: 48,
   paymentMethods: [
     {
       id: 'momo_mtn',
@@ -158,6 +160,15 @@ export const SHOP_CONFIG = {
       accentBg: '#ECF2FA',
       accentText: '#1F4B82',
     },
+    {
+      id: 'cash_on_delivery',
+      label: 'Cash at Pickup',
+      shortLabel: 'Cash at Pickup',
+      category: 'cash',
+      description: 'Pay in cash when you collect',
+      accentBg: '#EAF5EF',
+      accentText: '#1F3A34',
+    },
   ] satisfies PaymentMethodConfig[],
 } as const;
 
@@ -176,17 +187,6 @@ export function calculateShippingPesewas(zoneId: string, subtotalPesewas: number
 }
 
 export function getPaymentMethod(methodId: PaymentMethodId): PaymentMethodConfig {
-  if (methodId === 'cash_on_delivery') {
-    return {
-      id: 'cash_on_delivery',
-      label: 'Cash on Delivery / Pickup',
-      shortLabel: 'Cash',
-      category: 'cash',
-      description: 'Cash payment',
-      accentBg: '#EAF5EF',
-      accentText: '#1F3A34',
-    };
-  }
   return (
     SHOP_CONFIG.paymentMethods.find((m) => m.id === methodId) ?? SHOP_CONFIG.paymentMethods[0]!
   );

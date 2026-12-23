@@ -95,6 +95,19 @@ describe('Admin orders: payment status and release', () => {
     expect(option('DS-2026-PAID01', 'delivered')).toBeEnabled();
   });
 
+  it('lets staff mark an unpaid pickup order as paid in cash after confirming the amount', async () => {
+    renderAdmin();
+    await userEvent.click(await screen.findByRole('button', { name: /Orders \(2\)/ }));
+    // Only the unpaid order offers it
+    await userEvent.click(screen.getByRole('button', { name: 'Mark as Paid in Cash' }));
+    expect(screen.getByRole('dialog')).toHaveTextContent('Received ₵700.00 in cash?');
+    expect((await fetchOrders()).find((o) => o.id === unpaid.id)!.payment_status).not.toBe('paid');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Yes, Cash Received' }));
+    await waitFor(() => expect(screen.getAllByText('Paid')).toHaveLength(2));
+    expect(screen.queryByText('Do Not Release')).not.toBeInTheDocument();
+  });
+
   it('does not call a paid order safe to release when its stock ran out', async () => {
     localStorage.setItem(
       'de_sistas_demo_orders_v1',

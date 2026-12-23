@@ -28,6 +28,7 @@ import {
 import { AdminAccountsPanel } from '@/components/shop/AdminAccountsPanel';
 import { AdminInventoryPanel } from '@/components/shop/AdminInventoryPanel';
 import { AdminProductModal } from '@/components/shop/AdminProductModal';
+import { CashPaymentButton } from '@/components/shop/CashPaymentButton';
 import { AdminSettingsPanel } from '@/components/shop/AdminSettingsPanel';
 import { Badge, Button, Input } from '@/components/ui/Primitives';
 import { getPaymentMethod } from '@/config/shop';
@@ -39,7 +40,7 @@ import {
   updateProductAdmin,
   uploadProductImage,
 } from '@/lib/dataService';
-import { isOrderPaid, isReleaseStatus, PAYMENT_STATUS_LABELS } from '@/lib/orderPayment';
+import { canTakeCash, isOrderPaid, isReleaseStatus, PAYMENT_STATUS_LABELS } from '@/lib/orderPayment';
 import { isSupabaseConfigured } from '@/lib/supabase';
 import { cn, formatMoney, formatShortDate } from '@/lib/utils';
 import { useAuthStore } from '@/store/authStore';
@@ -147,6 +148,11 @@ export function AdminPage() {
       showToast(err instanceof Error ? err.message : 'Unable to update order status');
     }
     await queryClient.invalidateQueries({ queryKey: ['orders'] });
+  }
+
+  async function handleCashPaid(orderNumber: string) {
+    await queryClient.invalidateQueries({ queryKey: ['orders'] });
+    showToast(`${orderNumber} marked as paid in cash`);
   }
 
   async function handleChangeOwnPassword(e: React.FormEvent) {
@@ -752,6 +758,14 @@ export function AdminPage() {
                       <Badge tone={isOrderPaid(order) ? 'success' : 'warning'}>
                         {PAYMENT_STATUS_LABELS[order.payment_status]}
                       </Badge>
+                      {!isOrderPaid(order) &&
+                        order.stock_status === 'released' &&
+                        order.order_status !== 'cancelled' && (
+                          <Badge tone="warning">
+                            <Clock className="h-3 w-3" />
+                            Hold Ended, Items Back on Sale
+                          </Badge>
+                        )}
                       {isOrderPaid(order) && order.stock_status === 'short' && (
                         <Badge tone="warning">
                           <ShieldAlert className="h-3 w-3" />
@@ -794,7 +808,13 @@ export function AdminPage() {
                     )}
                   </div>
 
-                  <div className="flex items-center gap-3">
+                  <div className="flex flex-wrap items-center gap-3">
+                    {canTakeCash(order) && (
+                      <CashPaymentButton
+                        order={order}
+                        onPaid={() => void handleCashPaid(order.order_number)}
+                      />
+                    )}
                     <span className="font-serif-editorial text-xl font-semibold text-[var(--color-primary)]">
                       {formatMoney(order.total_pesewas)}
                     </span>

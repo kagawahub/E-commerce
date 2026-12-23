@@ -19,7 +19,7 @@ const ZONE_LABELS: Record<string, string> = {
   'accra-pickup': 'Pick up (Agblezaa, Spintex)',
 };
 
-type SettlementOutcome = 'settled' | 'short' | 'cancelled' | 'already_settled';
+type SettlementOutcome = 'settled' | 'short' | 'cancelled' | 'duplicate' | 'already_settled';
 
 interface SettledOrder {
   id: string;
@@ -71,7 +71,7 @@ export async function settlePaidOrder(
         items: order.items,
         notes: order.notes ?? '',
       });
-    } else if (outcome === 'short' || outcome === 'cancelled') {
+    } else if (outcome !== 'already_settled') {
       // Paid, but it cannot simply be fulfilled: the owner has to refund or restock
       console.error(`Payment ${reference} needs attention: ${outcome}`);
       await sendOwnerPaymentAlert(outcome, {

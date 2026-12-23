@@ -28,7 +28,7 @@ function literal(value: unknown): unknown {
     : value;
 }
 
-/** Only the query shapes that create-order and payment-webhook use. */
+/** Only the query shapes that the tested Edge Functions use. */
 class Query implements PromiseLike<Result> {
   private readonly where: string[] = [];
   private readonly params: unknown[] = [];
@@ -106,6 +106,13 @@ async function attempt(work: () => Promise<unknown>): Promise<Result> {
 /** Stands in for the supabase-js service_role client, backed by the test database. */
 export function createTestClient(db: PGlite) {
   return {
+    // In tests, a user's bearer token is their id
+    auth: {
+      getUser: async (token: string) => {
+        const { rows } = await db.query('select id from auth.users where id::text = $1', [token]);
+        return { data: { user: rows[0] ?? null }, error: null };
+      },
+    },
     from: (table: string) => new Query(db, table),
     rpc: (name: string, args: Row) =>
       attempt(async () => {

@@ -1,6 +1,11 @@
 import { DEMO_CATEGORIES, DEMO_PRODUCTS } from '@/data/demoCatalog';
 import { calculateShippingPesewas, SHOP_CONFIG } from '@/config/shop';
-import { isOrderPaid, isReleaseStatus, UNPAID_RELEASE_MESSAGE } from '@/lib/orderPayment';
+import {
+  canTakeCash,
+  isOrderPaid,
+  isReleaseStatus,
+  UNPAID_RELEASE_MESSAGE,
+} from '@/lib/orderPayment';
 import { isSupabaseConfigured, supabase } from '@/lib/supabase';
 import { maskPhoneNumber, slugify } from '@/lib/utils';
 import type { CheckoutPayload, CreateProductFormValues } from '@/lib/validators';
@@ -136,6 +141,7 @@ export interface SubmitOrderResult {
 
 export async function submitOrder(input: CreateOrderInput): Promise<SubmitOrderResult> {
   const { checkout, items, customerId } = input;
+  const isCash = checkout.paymentMethod === 'cash_on_delivery';
 
   if (isSupabaseConfigured && supabase) {
     const callbackUrl =
@@ -155,7 +161,7 @@ export async function submitOrder(input: CreateOrderInput): Promise<SubmitOrderR
           ghanaPostGps: checkout.ghanaPostGps,
         },
         paymentMethod: checkout.paymentMethod,
-        momoNumber: checkout.momoNumber,
+        momoNumber: isCash ? '' : checkout.momoNumber,
         ageVerified18Plus: checkout.ageVerified18Plus,
         notes: checkout.notes,
         callbackUrl,
@@ -215,7 +221,7 @@ export async function submitOrder(input: CreateOrderInput): Promise<SubmitOrderR
       ghanaPostGps: checkout.ghanaPostGps,
     },
     payment_method: checkout.paymentMethod,
-    payment_status: 'awaiting_momo',
+    payment_status: isCash ? 'cod_due' : 'awaiting_momo',
     order_status: 'pending',
     contains_alcohol: checkout.containsAlcohol,
     age_verified_18_plus: checkout.ageVerified18Plus,
@@ -230,7 +236,7 @@ export async function submitOrder(input: CreateOrderInput): Promise<SubmitOrderR
     total_pesewas: totalPesewas,
     currency: 'GHS',
     notes: checkout.notes,
-    momo_phone_masked: checkout.momoNumber ? maskPhoneNumber(checkout.momoNumber) : null,
+    momo_phone_masked: !isCash && checkout.momoNumber ? maskPhoneNumber(checkout.momoNumber) : null,
     items: items.map((item, idx) => ({
       id: `oi-${Date.now()}-${idx}`,
       product_id: item.product.id,
@@ -769,6 +775,37 @@ export async function updateOrderStatusAdmin(
   }
   const next = orders.map((o) => (o.id === orderId ? { ...o, order_status: orderStatus } : o));
   writeDemoOrders(next);
+}
+
+/** Staff received the full order total in cash at pickup. */
+export async function recordCashPaymentAdmin(orderId: string): Promise<void> {
+  if (isSupabaseConfigured && supabase) {
+    const { error } = await supabase.functions.invoke('record-cash-payment', {
+      body: { orderId },
+    });
+    if (error) {
+      throw new Error(await readFunctionError(error, 'Could not record the cash payment.'));
+    }
+    return;
+  }
+
+  const orders = readDemoOrders();
+  const target = orders.find((o) => o.id === orderId);
+  if (!target || !canTakeCash(target)) {
+    throw new Error('Cash cannot be recorded for this order.');
+  }
+  writeDemoOrders(
+    orders.map((o) =>
+      o.id === orderId
+        ? {
+            ...o,
+            payment_status: 'paid' as const,
+            payment_method: 'cash_on_delivery' as const,
+            order_status: o.order_status === 'pending' ? ('confirmed' as const) : o.order_status,
+          }
+        : o,
+    ),
+  );
 }
 
 export async function fetchAddresses(customerId?: string): Promise<SavedAddress[]> {

@@ -35,6 +35,10 @@ verify_jwt = false
 [functions.confirm-pickup]
 verify_jwt = false
 
+# Checks for a staff session itself
+[functions.record-cash-payment]
+verify_jwt = false
+
 [functions.payment-webhook]
 verify_jwt = false
 
