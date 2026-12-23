@@ -1,29 +1,22 @@
 // Supabase Edge Function: create-order
 // Validates checkout payload with Zod, checks live product prices & stock,
-// computes authoritative GHS totals in pesewas, creates the order + payment record,
-// and initializes a Paystack Ghana GHS transaction when PAYSTACK_SECRET_KEY is configured.
+// computes authoritative GHS totals in pesewas, creates the order + payment record while holding
+// its stock, and initializes a Paystack Ghana GHS transaction. Without PAYSTACK_SECRET_KEY it
+// refuses checkout, because the order could not be paid for.
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.95.3';
 import { z } from 'https://esm.sh/zod@3.24.2';
-import { dispatchOrderEmails } from '../_shared/orderEmail.ts';
 
-const PAYMENT_LABELS: Record<string, string> = {
-  momo_mtn: 'MTN MoMo',
-  momo_telecel: 'Telecel Cash',
-  momo_airteltigo: 'AT Money',
-  cash_on_delivery: 'Cash on Delivery / Pickup',
-};
+// How long an unpaid order keeps its stock: enough to approve a MoMo prompt or retry a card.
+const STOCK_HOLD_MINUTES = 30;
+
+// SQLSTATE raised by create_held_order when an item has sold out
+const OUT_OF_STOCK = 'DS001';
 
 const PAYSTACK_MOMO_PROVIDERS: Record<string, 'mtn' | 'vod' | 'atl'> = {
   momo_mtn: 'mtn',
   momo_telecel: 'vod',
   momo_airteltigo: 'atl',
-};
-
-const ZONE_LABELS: Record<string, string> = {
-  'greater-accra-delivery': 'Delivery (Greater Accra · Uber / Bolt / Yango)',
-  'greater-accra': 'Delivery (Greater Accra)',
-  'accra-pickup': 'Pick up (Agblezaa, Spintex)',
 };
 
 const SHIPPING_ZONES: Record<
@@ -90,6 +83,15 @@ Deno.serve(async (req) => {
     return jsonResponse({ error: 'Method Not Allowed' }, 405);
   }
 
+  const paystackSecretKey = Deno.env.get('PAYSTACK_SECRET_KEY') ?? '';
+  if (!paystackSecretKey) {
+    console.error('create-order refused: PAYSTACK_SECRET_KEY is not set');
+    return jsonResponse(
+      { error: 'Online payment is not available right now, so we could not take your order.' },
+      503,
+    );
+  }
+
   try {
     const body = await req.json();
     const parsed = checkoutSchema.safeParse(body);
@@ -112,7 +114,6 @@ Deno.serve(async (req) => {
 
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
     const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
-    const paystackSecretKey = Deno.env.get('PAYSTACK_SECRET_KEY') ?? '';
     const adminClient = createClient(supabaseUrl, serviceRoleKey);
 
     let customerId: string | null = null;
@@ -134,11 +135,18 @@ Deno.serve(async (req) => {
       }
     }
 
-    // Authoritative server-side price & stock lookup
+    // Free stock from abandoned checkouts first, including this buyer's own earlier attempt
+    const { error: releaseError } = await adminClient.rpc('release_stock_holds', {
+      p_email: input.guestEmail,
+      p_phone: input.guestPhone,
+    });
+    if (releaseError) console.error('release_stock_holds failed:', releaseError.message);
+
+    // Authoritative server-side price lookup. create_held_order makes the final stock check.
     const productIds = Array.from(new Set(input.items.map((i) => i.productId)));
     const { data: products, error: prodError } = await adminClient
       .from('products')
-      .select('id, name, slug, unit_label, price_pesewas, stock, is_active, categories!inner(slug)')
+      .select('id, name, slug, unit_label, price_pesewas, categories!inner(slug)')
       .in('id', productIds);
 
     if (prodError || !products || products.length !== productIds.length) {
@@ -147,13 +155,9 @@ Deno.serve(async (req) => {
 
     let subtotalPesewas = 0;
     let containsAlcohol = false;
-    const stockUpdates: Array<{ id: string; nextStock: number }> = [];
 
     const lineItems = input.items.map((item) => {
       const product = products.find((p) => p.id === item.productId)!;
-      if (!product.is_active || product.stock < item.quantity) {
-        throw new Error(`Insufficient stock for ${product.name}`);
-      }
       const categorySlug = Array.isArray(product.categories)
         ? product.categories[0]?.slug
         : (product.categories as { slug: string } | null)?.slug;
@@ -161,7 +165,6 @@ Deno.serve(async (req) => {
 
       const lineTotal = product.price_pesewas * item.quantity;
       subtotalPesewas += lineTotal;
-      stockUpdates.push({ id: product.id, nextStock: Math.max(0, product.stock - item.quantity) });
 
       return {
         product_id: product.id,
@@ -184,9 +187,12 @@ Deno.serve(async (req) => {
         ? String(Math.floor(1000 + Math.random() * 9000))
         : null;
 
-    const { data: order, error: orderError } = await adminClient
-      .from('orders')
-      .insert({
+    const cleanMomo = normalizeToLocalGhanaPhone(input.momoNumber);
+    const maskedPhone =
+      cleanMomo.length >= 6 ? `${cleanMomo.slice(0, 4)}****${cleanMomo.slice(-2)}` : null;
+
+    const { data: order, error: orderError } = await adminClient.rpc('create_held_order', {
+      p_order: {
         order_number: orderNumber,
         customer_id: customerId,
         guest_email: input.guestEmail,
@@ -206,47 +212,34 @@ Deno.serve(async (req) => {
         total_pesewas: totalPesewas,
         currency: 'GHS',
         notes: input.notes,
-      })
-      .select('*')
-      .single();
+      },
+      p_items: lineItems,
+      p_payment: {
+        provider: 'paystack',
+        provider_reference: paymentReference,
+        method: input.paymentMethod,
+        momo_phone_masked: maskedPhone,
+      },
+      p_hold_minutes: STOCK_HOLD_MINUTES,
+    });
 
+    if (orderError?.code === OUT_OF_STOCK) {
+      return jsonResponse({ error: orderError.message }, 409);
+    }
     if (orderError || !order) {
       throw new Error(orderError?.message ?? 'Failed to create order');
     }
 
-    const { data: insertedItems, error: itemsError } = await adminClient
-      .from('order_items')
-      .insert(lineItems.map((li) => ({ ...li, order_id: order.id })))
-      .select('*');
+    // Initialize hosted Paystack GHS checkout
+    const safeCallback =
+      input.callbackUrl &&
+      (input.callbackUrl.startsWith('https://desistas.vercel.app') ||
+        input.callbackUrl.startsWith('http://localhost:'))
+        ? input.callbackUrl
+        : 'https://desistas.vercel.app/checkout';
 
-    if (itemsError) {
-      throw new Error(itemsError.message);
-    }
-
-    const cleanMomo = normalizeToLocalGhanaPhone(input.momoNumber);
-    const maskedPhone =
-      cleanMomo.length >= 6 ? `${cleanMomo.slice(0, 4)}****${cleanMomo.slice(-2)}` : null;
-
-    await adminClient.from('payments').insert({
-      order_id: order.id,
-      provider: paystackSecretKey ? 'paystack' : 'momo_ghana',
-      provider_reference: paymentReference,
-      method: input.paymentMethod,
-      momo_phone_masked: maskedPhone,
-      amount_pesewas: totalPesewas,
-      currency: 'GHS',
-      status: 'pending',
-    });
-
-    // If PAYSTACK_SECRET_KEY is configured, initialize hosted Paystack GHS checkout
-    if (paystackSecretKey) {
-      const safeCallback =
-        input.callbackUrl &&
-        (input.callbackUrl.startsWith('https://desistas.vercel.app') ||
-          input.callbackUrl.startsWith('http://localhost:'))
-          ? input.callbackUrl
-          : 'https://desistas.vercel.app/checkout';
-
+    let paystack: { authorization_url: string; access_code: string; reference: string };
+    try {
       const paystackRes = await fetch('https://api.paystack.co/transaction/initialize', {
         method: 'POST',
         headers: {
@@ -281,58 +274,21 @@ Deno.serve(async (req) => {
       if (!paystackRes.ok || !paystackJson.status || !paystackJson.data?.authorization_url) {
         throw new Error(paystackJson.message ?? 'Paystack initialization failed');
       }
-
-      return jsonResponse(
-        {
-          order: {
-            ...order,
-            momo_phone_masked: maskedPhone,
-            items: insertedItems ?? [],
-          },
-          paystack: paystackJson.data,
-        },
-        201,
-      );
-    }
-
-    // Fallback mode when PAYSTACK_SECRET_KEY is not set yet: decrement stock & send emails now
-    await Promise.all(
-      stockUpdates.map((u) =>
-        adminClient.from('products').update({ stock: u.nextStock }).eq('id', u.id),
-      ),
-    );
-
-    const addressSummary = [input.address.streetLine, input.address.city, input.address.region]
-      .filter(Boolean)
-      .join(', ');
-
-    try {
-      await dispatchOrderEmails({
-        orderNumber,
-        customerName: input.guestName,
-        customerEmail: input.guestEmail,
-        customerPhone: input.guestPhone,
-        paymentMethodLabel: PAYMENT_LABELS[input.paymentMethod] ?? input.paymentMethod,
-        shippingZoneName: ZONE_LABELS[input.shippingZoneId] ?? input.shippingZoneId,
-        addressSummary,
-        subtotalPesewas,
-        shippingPesewas,
-        totalPesewas,
-        items: lineItems,
-        notes: input.notes,
-      });
-    } catch {
-      // Non-blocking
+      paystack = paystackJson.data;
+    } catch (err) {
+      // The buyer never reached the payment page: cancelling returns the stock at once
+      const { error: cancelError } = await adminClient
+        .from('orders')
+        .update({ order_status: 'cancelled', payment_status: 'failed' })
+        .eq('id', order.id);
+      if (cancelError) console.error(`Could not cancel ${orderNumber}:`, cancelError.message);
+      throw err;
     }
 
     return jsonResponse(
       {
-        order: {
-          ...order,
-          momo_phone_masked: maskedPhone,
-          items: insertedItems ?? [],
-        },
-        paystack: null,
+        order: { ...order, momo_phone_masked: maskedPhone },
+        paystack,
       },
       201,
     );

@@ -30,7 +30,15 @@ npm test           # Vitest unit & component tests
    npx supabase db reset
    ```
 3. Grant your owner account admin access by inserting your Auth user UUID into `public.admin_users`.
-4. Deploy Edge Functions (`create-order`, `payment-webhook`, `send-order-email`) and set server-only secrets via `supabase secrets set`.
+4. Deploy Edge Functions (`create-order`, `verify-payment`, `payment-webhook`, `send-order-email`) and set server-only secrets via `supabase secrets set`. Checkout refuses orders until `PAYSTACK_SECRET_KEY` is set.
+
+## Stock and payments
+
+`products.stock` is what can still be sold. Checkout subtracts from it when the order is created and holds it for 30 minutes (`STOCK_HOLD_MINUTES` in `create-order`). Payment keeps it; expiry or cancelling the order returns it. `orders.stock_status` records where each order stands.
+
+If a buyer pays after the hold ended and the item has sold out, the order is marked paid with `stock_status = 'short'`, is not confirmed, and the owner is emailed to restock or refund.
+
+`npm test` runs these rules against an in-memory Postgres. `supabase/tests/race.sh` checks them with truly simultaneous connections on a throwaway local Postgres.
 
 ## Configuration & Launch Checklist
 

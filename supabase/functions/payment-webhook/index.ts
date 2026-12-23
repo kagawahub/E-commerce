@@ -69,10 +69,13 @@ Deno.serve(async (req) => {
       await settlePaidOrder(adminClient, reference, event.data as Record<string, unknown>);
     }
   } else if (event.event === 'charge.failed') {
+    // Only a pending payment can fail: this event can arrive after a successful retry.
+    // The stock hold keeps running, because the buyer can try again on the same payment page.
     const { data: payment } = await adminClient
       .from('payments')
       .update({ status: 'failed' })
       .eq('provider_reference', reference)
+      .eq('status', 'pending')
       .select('order_id')
       .maybeSingle();
 
@@ -80,7 +83,8 @@ Deno.serve(async (req) => {
       await adminClient
         .from('orders')
         .update({ payment_status: 'failed' })
-        .eq('id', payment.order_id);
+        .eq('id', payment.order_id)
+        .neq('payment_status', 'paid');
     }
   }
 
