@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
+  Banknote,
   Bike,
   CheckCircle2,
   ExternalLink,
@@ -48,6 +49,7 @@ export function CheckoutPage() {
   const availablePaymentMethods = useMemo(
     () =>
       SHOP_CONFIG.paymentMethods.filter((m) => {
+        if (m.id === 'cash_on_delivery') return siteSettings.pickup_enabled;
         if (m.id === 'momo_mtn') return siteSettings.momo_mtn_enabled;
         if (m.id === 'momo_telecel') return siteSettings.momo_telecel_enabled;
         if (m.id === 'momo_airteltigo') return siteSettings.momo_airteltigo_enabled;
@@ -127,6 +129,23 @@ export function CheckoutPage() {
         setSearchParams({}, { replace: true });
       });
   }, [paystackRef, clearCart, setSearchParams]);
+
+  const isCash = paymentMethod === 'cash_on_delivery';
+
+  // Cash is for pickup only, so choosing one side of that rule moves the other with it
+  function choosePaymentMethod(id: PaymentMethodId) {
+    setPaymentMethod(id);
+    if (id === 'cash_on_delivery') setShippingZoneId('accra-pickup');
+  }
+
+  function chooseDelivery() {
+    setShippingZoneId('greater-accra-delivery');
+    if (isCash) {
+      setPaymentMethod(
+        availablePaymentMethods.find((m) => m.category === 'momo')?.id ?? 'momo_mtn',
+      );
+    }
+  }
 
   const selectedZone = getShippingZone(shippingZoneId);
   const shippingPesewas = calculateShippingPesewas(shippingZoneId, subtotal);
@@ -253,7 +272,7 @@ export function CheckoutPage() {
         return;
       }
 
-      // Demo mode only: the live server refuses orders it cannot take payment for
+      // Cash orders, and every order in demo mode, are placed without leaving the site
       setConfirmedOrder(created);
       clearCart();
       if (shippingZoneId === 'greater-accra-delivery') {
@@ -343,10 +362,15 @@ export function CheckoutPage() {
           <div className="mt-5 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-bg)] p-4">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-semibold uppercase tracking-wider text-[var(--color-primary)]">
-                {methodInfo.label} · Paystack
+                {methodInfo.label}
+                {methodInfo.category === 'momo' && ' · Paystack'}
               </span>
               <Badge tone={confirmedOrder.payment_status === 'paid' ? 'success' : 'accent'}>
-                {confirmedOrder.payment_status === 'paid' ? 'Payment Verified ✓' : 'MoMo Prompt Queued'}
+                {confirmedOrder.payment_status === 'paid'
+                  ? 'Payment Verified ✓'
+                  : methodInfo.category === 'cash'
+                    ? 'Pay at Pickup'
+                    : 'MoMo Prompt Queued'}
               </Badge>
             </div>
             <p className="mt-2 text-xs leading-relaxed text-[var(--color-muted)]">
@@ -360,6 +384,15 @@ export function CheckoutPage() {
                   {isPickupOrder
                     ? 'Confirm pickup below when collecting at Agblezaa, Spintex.'
                     : 'Proceed to Uber, Bolt, or Yango below to dispatch your rider.'}
+                </>
+              ) : methodInfo.category === 'cash' ? (
+                <>
+                  Bring{' '}
+                  <strong className="text-[var(--color-ink)]">
+                    {formatMoney(confirmedOrder.total_pesewas)}
+                  </strong>{' '}
+                  in cash to Agblezaa, Spintex within {SHOP_CONFIG.cashHoldHours} hours. After that
+                  your items go back on sale. Confirm pickup below once you have paid.
                 </>
               ) : (
                 <>
@@ -644,21 +677,21 @@ export function CheckoutPage() {
           {/* 2. Pay First via Mobile Money */}
           <section className="rounded-[var(--radius-xl)] border border-[var(--color-border)] bg-[var(--color-surface)] p-6">
             <h2 className="font-serif-editorial text-xl font-semibold">
-              2. Mobile Money Payment (GHS ₵)
+              2. Payment (GHS ₵)
             </h2>
             <p className="mt-1 text-xs text-[var(--color-muted)]">
-              Pay for your items first, then proceed to book your rider or pick up at Agblezaa,
-              Spintex.
+              Pay by Mobile Money first, then book your rider or pick up at Agblezaa, Spintex. You
+              can also pay in cash when you pick up.
             </p>
 
-            <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+            <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
               {availablePaymentMethods.map((method) => {
                 const active = paymentMethod === method.id;
                 return (
                   <button
                     key={method.id}
                     type="button"
-                    onClick={() => setPaymentMethod(method.id)}
+                    onClick={() => choosePaymentMethod(method.id)}
                     className={cn(
                       'flex cursor-pointer items-center justify-center gap-2 rounded-[var(--radius-md)] border px-4 py-3.5 text-sm font-semibold transition-all',
                       active
@@ -670,7 +703,11 @@ export function CheckoutPage() {
                       className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full"
                       style={{ backgroundColor: method.accentBg, color: method.accentText }}
                     >
-                      <Smartphone className="h-3.5 w-3.5" aria-hidden="true" />
+                      {method.category === 'cash' ? (
+                        <Banknote className="h-3.5 w-3.5" aria-hidden="true" />
+                      ) : (
+                        <Smartphone className="h-3.5 w-3.5" aria-hidden="true" />
+                      )}
                     </span>
                     <span>{method.shortLabel}</span>
                   </button>
@@ -681,25 +718,35 @@ export function CheckoutPage() {
               <p className="mt-2 text-xs text-[var(--color-danger)]">{errors.paymentMethod}</p>
             )}
 
-            <div className="mt-4">
-              <label
-                htmlFor="momoNumber"
-                className="text-xs font-semibold text-[var(--color-ink)]"
-              >
-                {getPaymentMethod(paymentMethod).shortLabel} Number *
-              </label>
-              <Input
-                id="momoNumber"
-                type="tel"
-                value={momoNumber}
-                onChange={(e) => setMomoNumber(e.target.value)}
-                placeholder="024 123 4567"
-                className="mt-1.5"
-              />
-              {errors.momoNumber && (
-                <p className="mt-1 text-xs text-[var(--color-danger)]">{errors.momoNumber}</p>
-              )}
-            </div>
+            {isCash ? (
+              <p className="mt-4 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-bg)] p-4 text-xs leading-relaxed text-[var(--color-muted)]">
+                Pay {formatMoney(totalPesewas)} in cash when you collect. We keep your items for{' '}
+                <strong className="text-[var(--color-ink)]">
+                  {SHOP_CONFIG.cashHoldHours} hours
+                </strong>
+                , then they go back on sale.
+              </p>
+            ) : (
+              <div className="mt-4">
+                <label
+                  htmlFor="momoNumber"
+                  className="text-xs font-semibold text-[var(--color-ink)]"
+                >
+                  {getPaymentMethod(paymentMethod).shortLabel} Number *
+                </label>
+                <Input
+                  id="momoNumber"
+                  type="tel"
+                  value={momoNumber}
+                  onChange={(e) => setMomoNumber(e.target.value)}
+                  placeholder="024 123 4567"
+                  className="mt-1.5"
+                />
+                {errors.momoNumber && (
+                  <p className="mt-1 text-xs text-[var(--color-danger)]">{errors.momoNumber}</p>
+                )}
+              </div>
+            )}
 
             <div className="mt-4">
               <label htmlFor="notes" className="text-xs font-medium text-[var(--color-ink)]">
@@ -729,7 +776,7 @@ export function CheckoutPage() {
               {siteSettings.delivery_enabled && (
                 <button
                   type="button"
-                  onClick={() => setShippingZoneId('greater-accra-delivery')}
+                  onClick={chooseDelivery}
                   className={cn(
                     'flex cursor-pointer flex-col items-start rounded-[var(--radius-lg)] border p-4 text-left transition-all',
                     shippingZoneId === 'greater-accra-delivery'
@@ -849,7 +896,7 @@ export function CheckoutPage() {
                 )}
 
                 <p className="text-xs text-[var(--color-muted)]">
-                  After payment, you&apos;ll get a <strong>Confirm Pickup</strong> button &amp;
+                  {isCash ? 'After you order' : 'After payment'}, you&apos;ll get a <strong>Confirm Pickup</strong> button &amp;
                   handover code to confirm right before we release the parcel.
                 </p>
               </div>
@@ -919,12 +966,16 @@ export function CheckoutPage() {
                 ? 'Processing Order…'
                 : shippingZoneId === 'greater-accra-delivery'
                   ? `Pay ${formatMoney(totalPesewas)} & Proceed to Delivery`
-                  : `Pay ${formatMoney(totalPesewas)} & Reserve Pickup`}
+                  : isCash
+                    ? 'Reserve & Pay Cash at Pickup'
+                    : `Pay ${formatMoney(totalPesewas)} & Reserve Pickup`}
             </Button>
 
             <p className="mt-3 flex items-center justify-center gap-1.5 text-xs text-[var(--color-muted)]">
               <ShieldCheck className="h-3.5 w-3.5 text-[var(--color-primary)]" />
-              Secured by Paystack · MTN MoMo, Telecel Cash &amp; AT Money
+              {isCash
+                ? 'No payment is taken online'
+                : 'Secured by Paystack · MTN MoMo, Telecel Cash & AT Money'}
             </p>
           </div>
         </aside>

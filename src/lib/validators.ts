@@ -35,16 +35,28 @@ export const checkoutFormSchema = z
     ghanaPostGps: z.string().trim().max(30).optional().default(''),
     deliveryPlatform: z.enum(['uber', 'bolt', 'yango']).nullable().optional().default(null),
     pickupConfirmed: z.boolean().optional().default(false),
-    paymentMethod: z.enum(['momo_mtn', 'momo_telecel', 'momo_airteltigo']),
-    momoNumber: z
-      .string()
-      .transform((v) => normalizeGhanaPhone(v))
-      .refine((v) => ghanaPhoneRegex.test(v), {
-        message: 'Enter a valid Ghana Mobile Money number',
-      }),
+    paymentMethod: z.enum(['momo_mtn', 'momo_telecel', 'momo_airteltigo', 'cash_on_delivery']),
+    momoNumber: z.string().transform((v) => normalizeGhanaPhone(v)),
     ageVerified18Plus: z.boolean().optional().default(true),
     notes: z.string().trim().max(400).optional().default(''),
     containsAlcohol: z.boolean().optional().default(false),
+  })
+  .superRefine((values, ctx) => {
+    if (values.paymentMethod === 'cash_on_delivery') {
+      if (values.shippingZoneId !== 'accra-pickup') {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['paymentMethod'],
+          message: 'Cash is only accepted when you pick up your order',
+        });
+      }
+    } else if (!ghanaPhoneRegex.test(values.momoNumber)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['momoNumber'],
+        message: 'Enter a valid Ghana Mobile Money number',
+      });
+    }
   });
 
 export type CheckoutFormValues = z.input<typeof checkoutFormSchema>;

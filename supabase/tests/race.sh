@@ -90,3 +90,23 @@ check "40 mixed orders: no errors or deadlocks" "" "$(cat "$work/out/mix")"
 check "40 mixed orders: stock adds up" "10,990,990" "$(sql -c "
   select (select count(*) from public.orders where order_number like 'mix-%' and stock_status = 'committed')
     || ',' || (select string_agg(stock::text, ',' order by id) from public.products where id in ('$two', '$three'))")"
+
+# Staff record cash while the MoMo payment for the same order arrives
+for n in $(seq 20); do
+  sql -c "select public.test_buy('cash-$n', array['$two']::uuid[])" >/dev/null
+  sql -c "update public.orders set shipping_zone_id = 'accra-pickup' where order_number = 'cash-$n'"
+done
+before=$(sql -c "select stock from public.products where id = '$two'")
+for n in $(seq 20); do
+  sql -c "select public.record_cash_payment(id, id) from public.orders where order_number = 'cash-$n'" \
+    >/dev/null 2>"$work/out/cash-$n" &
+  sql -c "select public.settle_order_payment('cash-$n') ->> 'outcome'" >"$work/out/momo-$n" &
+done
+wait
+refused=$(cat "$work"/out/cash-* | grep -c 'already paid' || true)
+check "cash and MoMo together: MoMo first, cash is refused" "$refused" "$(cat "$work"/out/momo-* | grep -cx settled || true)"
+check "cash and MoMo together: cash first, MoMo is flagged" "$((20 - refused))" "$(cat "$work"/out/momo-* | grep -cx duplicate || true)"
+check "cash and MoMo together: no other errors" 0 "$(cat "$work"/out/cash-* | grep ERROR | grep -vc 'already paid' || true)"
+check "cash and MoMo together: stock taken once" "$before,20" "$(sql -c "
+  select (select stock from public.products where id = '$two') || ',' || (select count(*) from public.orders
+    where order_number like 'cash-%' and payment_status = 'paid' and stock_status = 'committed')")"

@@ -6,6 +6,8 @@ const REASONS = {
     'The buyer paid after their 30-minute stock hold had ended, and at least one item had sold out. The order is paid but not confirmed. Restock and confirm it, or refund the buyer in Paystack.',
   cancelled:
     'The buyer paid for an order that had already been cancelled. Refund the buyer in Paystack, or reopen the order.',
+  duplicate:
+    'The buyer paid online for an order that was already paid, for example in cash. Refund the online payment in Paystack.',
 };
 
 export async function sendOwnerPaymentAlert(

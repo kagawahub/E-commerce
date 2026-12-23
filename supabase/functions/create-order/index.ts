@@ -1,14 +1,19 @@
 // Supabase Edge Function: create-order
 // Validates checkout payload with Zod, checks live product prices & stock,
 // computes authoritative GHS totals in pesewas, creates the order + payment record while holding
-// its stock, and initializes a Paystack Ghana GHS transaction. Without PAYSTACK_SECRET_KEY it
-// refuses checkout, because the order could not be paid for.
+// its stock, and initializes a Paystack Ghana GHS transaction. Cash orders skip Paystack and are
+// for pickup only. Without PAYSTACK_SECRET_KEY it refuses every order that is not cash, because
+// the order could not be paid for.
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.95.3';
 import { z } from 'https://esm.sh/zod@3.24.2';
+import { dispatchOrderEmails } from '../_shared/orderEmail.ts';
 
 // How long an unpaid order keeps its stock: enough to approve a MoMo prompt or retry a card.
 const STOCK_HOLD_MINUTES = 30;
+
+// How long a cash order is kept for the buyer to collect. The checkout page states this too.
+const CASH_HOLD_HOURS = 48;
 
 // SQLSTATE raised by create_held_order when an item has sold out
 const OUT_OF_STOCK = 'DS001';
@@ -23,8 +28,8 @@ const SHIPPING_ZONES: Record<
   string,
   { feePesewas: number; freeOverPesewas: number | null; allowsAlcohol: boolean; allowsCod: boolean }
 > = {
-  'greater-accra-delivery': { feePesewas: 0, freeOverPesewas: null, allowsAlcohol: true, allowsCod: true },
-  'greater-accra': { feePesewas: 0, freeOverPesewas: null, allowsAlcohol: true, allowsCod: true },
+  'greater-accra-delivery': { feePesewas: 0, freeOverPesewas: null, allowsAlcohol: true, allowsCod: false },
+  'greater-accra': { feePesewas: 0, freeOverPesewas: null, allowsAlcohol: true, allowsCod: false },
   'accra-pickup': { feePesewas: 0, freeOverPesewas: 0, allowsAlcohol: true, allowsCod: true },
 };
 
@@ -83,15 +88,6 @@ Deno.serve(async (req) => {
     return jsonResponse({ error: 'Method Not Allowed' }, 405);
   }
 
-  const paystackSecretKey = Deno.env.get('PAYSTACK_SECRET_KEY') ?? '';
-  if (!paystackSecretKey) {
-    console.error('create-order refused: PAYSTACK_SECRET_KEY is not set');
-    return jsonResponse(
-      { error: 'Online payment is not available right now, so we could not take your order.' },
-      503,
-    );
-  }
-
   try {
     const body = await req.json();
     const parsed = checkoutSchema.safeParse(body);
@@ -105,7 +101,21 @@ Deno.serve(async (req) => {
       return jsonResponse({ error: 'Unsupported shipping zone' }, 400);
     }
 
-    if (input.paymentMethod !== 'cash_on_delivery') {
+    const isCash = input.paymentMethod === 'cash_on_delivery';
+    if (isCash && !zone.allowsCod) {
+      return jsonResponse({ error: 'Cash is only accepted when you pick up your order' }, 400);
+    }
+
+    const paystackSecretKey = Deno.env.get('PAYSTACK_SECRET_KEY') ?? '';
+    if (!isCash && !paystackSecretKey) {
+      console.error('create-order refused: PAYSTACK_SECRET_KEY is not set');
+      return jsonResponse(
+        { error: 'Online payment is not available right now, so we could not take your order.' },
+        503,
+      );
+    }
+
+    if (!isCash) {
       const cleanMomo = input.momoNumber.replace(/[\s-()]/g, '');
       if (!/^(\+233|0)[235]\d{8}$/.test(cleanMomo)) {
         return jsonResponse({ error: 'Enter a valid Ghana Mobile Money number' }, 400);
@@ -115,6 +125,27 @@ Deno.serve(async (req) => {
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
     const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
     const adminClient = createClient(supabaseUrl, serviceRoleKey);
+
+    if (isCash) {
+      // A cash order holds stock for days without any payment, so each phone gets one at a time
+      const phone = normalizeToLocalGhanaPhone(input.guestPhone);
+      const { data: openCashOrders, error: openError } = await adminClient
+        .from('orders')
+        .select('id')
+        .in('guest_phone', [phone, `+233${phone.slice(1)}`])
+        .eq('payment_status', 'cod_due')
+        .in('stock_status', ['held', 'committed']);
+      if (openError) throw new Error(openError.message);
+      if (openCashOrders?.length) {
+        return jsonResponse(
+          {
+            error:
+              'This phone number already has a cash order waiting for pickup. Please collect it first, or pay for this one with Mobile Money.',
+          },
+          409,
+        );
+      }
+    }
 
     let customerId: string | null = null;
     const authHeader = req.headers.get('Authorization');
@@ -181,13 +212,13 @@ Deno.serve(async (req) => {
       zone.freeOverPesewas !== null && subtotalPesewas >= zone.freeOverPesewas ? 0 : zone.feePesewas;
     const totalPesewas = subtotalPesewas + shippingPesewas;
     const orderNumber = `DS-${new Date().getFullYear()}-${crypto.randomUUID().slice(0, 6).toUpperCase()}`;
-    const paymentReference = `PAY-${orderNumber}`;
+    const paymentReference = `${isCash ? 'CASH' : 'PAY'}-${orderNumber}`;
     const pickupCode =
       input.shippingZoneId === 'accra-pickup'
         ? String(Math.floor(1000 + Math.random() * 9000))
         : null;
 
-    const cleanMomo = normalizeToLocalGhanaPhone(input.momoNumber);
+    const cleanMomo = isCash ? '' : normalizeToLocalGhanaPhone(input.momoNumber);
     const maskedPhone =
       cleanMomo.length >= 6 ? `${cleanMomo.slice(0, 4)}****${cleanMomo.slice(-2)}` : null;
 
@@ -201,7 +232,7 @@ Deno.serve(async (req) => {
         shipping_zone_id: input.shippingZoneId,
         shipping_address: input.address,
         payment_method: input.paymentMethod,
-        payment_status: 'awaiting_momo',
+        payment_status: isCash ? 'cod_due' : 'awaiting_momo',
         order_status: 'pending',
         contains_alcohol: containsAlcohol,
         age_verified_18_plus: true,
@@ -215,12 +246,12 @@ Deno.serve(async (req) => {
       },
       p_items: lineItems,
       p_payment: {
-        provider: 'paystack',
+        provider: isCash ? 'cash' : 'paystack',
         provider_reference: paymentReference,
         method: input.paymentMethod,
         momo_phone_masked: maskedPhone,
       },
-      p_hold_minutes: STOCK_HOLD_MINUTES,
+      p_hold_minutes: isCash ? CASH_HOLD_HOURS * 60 : STOCK_HOLD_MINUTES,
     });
 
     if (orderError?.code === OUT_OF_STOCK) {
@@ -228,6 +259,31 @@ Deno.serve(async (req) => {
     }
     if (orderError || !order) {
       throw new Error(orderError?.message ?? 'Failed to create order');
+    }
+
+    if (isCash) {
+      try {
+        await dispatchOrderEmails({
+          orderNumber,
+          customerName: input.guestName,
+          customerEmail: input.guestEmail,
+          customerPhone: input.guestPhone,
+          paymentMethodLabel: `Not paid yet. Cash due at pickup, within ${CASH_HOLD_HOURS} hours`,
+          shippingZoneName: 'Pick up (Agblezaa, Spintex)',
+          addressSummary: [input.address.streetLine, input.address.city, input.address.region]
+            .filter(Boolean)
+            .join(', '),
+          subtotalPesewas,
+          shippingPesewas,
+          totalPesewas,
+          items: lineItems,
+          notes: input.notes,
+        });
+      } catch (err) {
+        // The order stands even if the email service is unavailable
+        console.error(`Emails for ${orderNumber} failed:`, err);
+      }
+      return jsonResponse({ order: { ...order, momo_phone_masked: null }, paystack: null }, 201);
     }
 
     // Initialize hosted Paystack GHS checkout

@@ -13,6 +13,7 @@ interface StockOrder {
 
 const SECRET = 'sk_test_example';
 const ADMIN = '00000000-0000-4000-8000-0000000000aa';
+const CUSTOMER = '00000000-0000-4000-8000-0000000000bb';
 
 let db: PGlite;
 let env: Record<string, string>;
@@ -38,12 +39,13 @@ async function loadFunction(name: string) {
 beforeAll(async () => {
   db = await createTestDb();
   await db.exec(`
-    insert into auth.users values ('${ADMIN}');
+    insert into auth.users values ('${ADMIN}'), ('${CUSTOMER}');
     insert into public.admin_users (user_id) values ('${ADMIN}');
   `);
   await loadFunction('create-order');
   await loadFunction('verify-payment');
   await loadFunction('payment-webhook');
+  await loadFunction('record-cash-payment');
 }, 60_000);
 
 let productId: string;
@@ -103,7 +105,11 @@ function post(name: string, body: unknown, headers: Record<string, string> = {})
   );
 }
 
-async function checkout(buyer = 'ama', items = [{ productId, quantity: 1 }]) {
+async function checkout(
+  buyer = 'ama',
+  items = [{ productId, quantity: 1 }],
+  overrides: Record<string, unknown> = {},
+) {
   const res = await post('create-order', {
     guestName: 'Test Buyer',
     guestEmail: `${buyer}@example.com`,
@@ -113,6 +119,7 @@ async function checkout(buyer = 'ama', items = [{ productId, quantity: 1 }]) {
     paymentMethod: 'momo_mtn',
     momoNumber: '0244123456',
     items,
+    ...overrides,
   });
   const body = (await res.json()) as {
     error?: string;
@@ -336,12 +343,157 @@ describe('checkout without a working payment provider', () => {
   });
 });
 
+describe('cash at pickup', () => {
+  const cash = { paymentMethod: 'cash_on_delivery', momoNumber: '' };
+  const cashCheckout = (buyer = 'ama', overrides = {}) =>
+    checkout(buyer, undefined, { ...cash, ...overrides });
+  const recordCash = (orderId: string, token: string | null = ADMIN) =>
+    post('record-cash-payment', { orderId }, token ? { Authorization: `Bearer ${token}` } : {});
+
+  async function payments(orderId: string) {
+    const { rows } = await db.query(
+      'select provider, status from public.payments where order_id = $1 order by provider',
+      [orderId],
+    );
+    return rows;
+  }
+
+  it('reserves the items for 48 hours without Paystack, and tells buyer and owner', async () => {
+    delete env.PAYSTACK_SECRET_KEY;
+    const order = await cashCheckout();
+    expect(order.status).toBe(201);
+    expect(paystackCalls).toBe(0);
+    expect(await stock()).toBe(0);
+    expect(await orderState(order.id)).toEqual({
+      order_status: 'pending',
+      payment_status: 'cod_due',
+      stock_status: 'held',
+    });
+    const { rows } = await db.query<{ hours: number }>(
+      `select extract(epoch from hold_expires_at - created_at)::integer / 3600 as hours
+       from public.orders where id = $1`,
+      [order.id],
+    );
+    expect(rows[0]!.hours).toBe(48);
+    expect(emails.map((e) => e.to[0]).sort()).toEqual(['ama@example.com', 'owner@example.com']);
+  });
+
+  it('is refused for delivery', async () => {
+    const res = await cashCheckout('ama', { shippingZoneId: 'greater-accra-delivery' });
+    expect(res.status).toBe(400);
+    expect(await stock()).toBe(1);
+  });
+
+  it('allows one open cash order per phone, in either number format', async () => {
+    await db.query('update public.products set stock = 5');
+    const first = await cashCheckout();
+    expect((await cashCheckout('kofi', { guestPhone: '+233244123456' })).status).toBe(409);
+    expect((await cashCheckout('esi', { guestPhone: '0200000000' })).status).toBe(201);
+
+    await recordCash(first.id);
+    expect((await cashCheckout()).status).toBe(201);
+  });
+
+  it('is not released when the same buyer checks out again', async () => {
+    await db.query('update public.products set stock = 2');
+    const first = await cashCheckout();
+    expect((await checkout()).status).toBe(201);
+    expect((await orderState(first.id)).stock_status).toBe('held');
+  });
+
+  it('is marked paid by staff, keeps the stock, and can then be released', async () => {
+    const order = await cashCheckout();
+    await expect(setStatusAsAdmin(order.id, 'delivered')).rejects.toThrow(/not been paid/);
+    emails = [];
+
+    expect((await recordCash(order.id)).status).toBe(200);
+    expect(await orderState(order.id)).toEqual({
+      order_status: 'confirmed',
+      payment_status: 'paid',
+      stock_status: 'committed',
+    });
+    expect(await payments(order.id)).toEqual([{ provider: 'cash', status: 'succeeded' }]);
+    expect(emails).toHaveLength(0);
+    expect((await recordCash(order.id)).status).toBe(409);
+
+    await setStatusAsAdmin(order.id, 'delivered');
+    expect(await stock()).toBe(0);
+  });
+
+  it('can only be recorded by staff', async () => {
+    const order = await cashCheckout();
+    expect((await recordCash(order.id, null)).status).toBe(401);
+    expect((await recordCash(order.id, 'anon-key')).status).toBe(401);
+    expect((await recordCash(order.id, CUSTOMER)).status).toBe(403);
+    expect((await orderState(order.id)).payment_status).toBe('cod_due');
+  });
+
+  it('goes back on sale when the hold ends, but can still be paid if the item is there', async () => {
+    const order = await cashCheckout();
+    await expireHold(order.id);
+    await db.query('select public.release_stock_holds()');
+    expect(await stock()).toBe(1);
+    expect(await orderState(order.id)).toMatchObject({
+      payment_status: 'cod_due',
+      stock_status: 'released',
+    });
+
+    expect((await recordCash(order.id)).status).toBe(200);
+    expect(await stock()).toBe(0);
+  });
+
+  it('takes no cash when the hold ended and the item sold out', async () => {
+    const late = await cashCheckout();
+    await expireHold(late.id);
+    await webhook((await checkout('kofi')).reference);
+
+    const res = await recordCash(late.id);
+    expect(res.status).toBe(409);
+    expect(await res.json()).toEqual({ error: 'Not enough stock for Filter Coffee' });
+    expect((await orderState(late.id)).payment_status).toBe('cod_due');
+    expect(await payments(late.id)).toEqual([{ provider: 'cash', status: 'pending' }]);
+  });
+
+  it('is refused for cancelled and delivery orders', async () => {
+    const order = await cashCheckout();
+    await setStatusAsAdmin(order.id, 'cancelled');
+    expect((await recordCash(order.id)).status).toBe(409);
+
+    const delivery = await checkout('kofi', undefined, {
+      shippingZoneId: 'greater-accra-delivery',
+    });
+    expect((await recordCash(delivery.id)).status).toBe(409);
+  });
+
+  it('covers a MoMo order paid in cash, and alerts the owner if the MoMo payment lands too', async () => {
+    const order = await checkout();
+    expect((await recordCash(order.id)).status).toBe(200);
+    expect(emails).toHaveLength(0);
+
+    await webhook(order.reference);
+    await webhook(order.reference);
+    expect(emails.map((e) => e.to[0])).toEqual(['owner@example.com']);
+    expect(emails[0]!.subject).toContain('Action needed');
+    expect(await payments(order.id)).toEqual([
+      { provider: 'cash', status: 'succeeded' },
+      { provider: 'paystack', status: 'succeeded' },
+    ]);
+    expect(await stock()).toBe(0);
+  });
+});
+
 it('keeps the database functions away from shoppers and admins', async () => {
   for (const role of ['anon', 'authenticated']) {
     await expect(
       db.transaction(async (tx) => {
         await tx.exec(`set local role ${role}`);
         await tx.query(`select public.settle_order_payment('PAY-X')`);
+      }),
+    ).rejects.toThrow(/permission denied/);
+    await expect(
+      db.transaction(async (tx) => {
+        await tx.exec(`set local role ${role}`);
+        await tx.query(`select public.record_cash_payment('${ADMIN}', '${ADMIN}')`);
       }),
     ).rejects.toThrow(/permission denied/);
   }

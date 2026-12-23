@@ -19,6 +19,18 @@ export function isOrderPaid(order: Pick<Order, 'payment_status'>): boolean {
   return order.payment_status === 'paid';
 }
 
+/** Staff can take cash for any unpaid pickup order. Mirrors record_cash_payment() in SQL. */
+export function canTakeCash(
+  order: Pick<Order, 'payment_status' | 'order_status' | 'shipping_zone_id'>,
+): boolean {
+  return (
+    order.shipping_zone_id === 'accra-pickup' &&
+    order.order_status !== 'cancelled' &&
+    order.payment_status !== 'paid' &&
+    order.payment_status !== 'refunded'
+  );
+}
+
 export function isReleaseStatus(status: OrderStatus): boolean {
   return RELEASE_STATUSES.includes(status);
 }
