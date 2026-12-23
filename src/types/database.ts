@@ -167,6 +167,8 @@ export interface Order {
   pickup_confirmed?: boolean;
   pickup_confirmed_at?: string | null;
   pickup_code?: string | null;
+  /** Absent until the stock-hold migration is applied. 'short' = paid, but the item had sold out. */
+  stock_status?: 'none' | 'held' | 'committed' | 'released' | 'short';
   subtotal_pesewas: number;
   shipping_pesewas: number;
   total_pesewas: number;

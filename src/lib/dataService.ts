@@ -1,5 +1,6 @@
 import { DEMO_CATEGORIES, DEMO_PRODUCTS } from '@/data/demoCatalog';
 import { calculateShippingPesewas, SHOP_CONFIG } from '@/config/shop';
+import { isOrderPaid, isReleaseStatus, UNPAID_RELEASE_MESSAGE } from '@/lib/orderPayment';
 import { isSupabaseConfigured, supabase } from '@/lib/supabase';
 import { maskPhoneNumber, slugify } from '@/lib/utils';
 import type { CheckoutPayload, CreateProductFormValues } from '@/lib/validators';
@@ -277,6 +278,20 @@ export async function verifyPaystackPayment(reference: string): Promise<Order> {
   return payload.order;
 }
 
+/** Edge Function errors carry the useful message in the response body, not in error.message. */
+async function readFunctionError(error: unknown, fallback: string): Promise<string> {
+  const response = (error as { context?: unknown }).context;
+  if (response instanceof Response) {
+    try {
+      const body = (await response.json()) as { error?: unknown };
+      if (typeof body.error === 'string' && body.error) return body.error;
+    } catch {
+      // Not JSON: use the fallback
+    }
+  }
+  return fallback;
+}
+
 export async function confirmOrderPickup(
   orderNumber: string,
   phone?: string,
@@ -289,7 +304,12 @@ export async function confirmOrderPickup(
     });
 
     if (error) {
-      throw new Error(error.message || 'Could not confirm pickup. Please verify your order number and phone.');
+      throw new Error(
+        await readFunctionError(
+          error,
+          'Could not confirm pickup. Please verify your order number and phone.',
+        ),
+      );
     }
 
     const payload = data as {
@@ -310,6 +330,9 @@ export async function confirmOrderPickup(
   const found = orders.find((o) => o.order_number.toUpperCase() === cleanOrderNumber);
   if (!found) {
     throw new Error('Order not found. Check your order reference number.');
+  }
+  if (!isOrderPaid(found)) {
+    throw new Error(UNPAID_RELEASE_MESSAGE);
   }
   const next = orders.map((o) =>
     o.order_number.toUpperCase() === cleanOrderNumber
@@ -730,15 +753,16 @@ export async function updateOrderStatusAdmin(
   }
 
   const orders = readDemoOrders();
-  const next = orders.map((o) =>
-    o.id === orderId
-      ? {
-          ...o,
-          order_status: orderStatus,
-          payment_status: orderStatus === 'delivered' ? ('paid' as const) : o.payment_status,
-        }
-      : o,
-  );
+  const target = orders.find((o) => o.id === orderId);
+  if (
+    target &&
+    target.order_status !== orderStatus &&
+    isReleaseStatus(orderStatus) &&
+    !isOrderPaid(target)
+  ) {
+    throw new Error(UNPAID_RELEASE_MESSAGE);
+  }
+  const next = orders.map((o) => (o.id === orderId ? { ...o, order_status: orderStatus } : o));
   writeDemoOrders(next);
 }
 
