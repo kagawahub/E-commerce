@@ -298,22 +298,52 @@ export function AdminPage() {
 
   return (
     <div className="mx-auto w-full min-w-0 max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--color-border)] pb-6">
-        <div>
-          <div className="flex items-center gap-2">
-            <Badge tone="accent">{isOwner ? 'Owner Portal' : 'Manager Portal'}</Badge>
-            {!isSupabaseConfigured && <Badge tone="neutral">Demo Local Storage Mode</Badge>}
+      <div className="space-y-5 border-b border-[var(--color-border)] pb-5">
+        {/* Top Row: Portal Title + Account Actions */}
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge tone="accent">{isOwner ? 'Owner Portal' : 'Manager Portal'}</Badge>
+              {!isSupabaseConfigured && <Badge tone="neutral">Demo Local Storage Mode</Badge>}
+            </div>
+            <h1 className="mt-2 font-serif-editorial text-3xl font-semibold">
+              De Sista&apos;s Shop Management
+            </h1>
+            <p className="mt-1 text-sm text-[var(--color-muted)]">
+              Add, edit, upload photos, adjust GHS prices &amp; stock, delete sample goods, and
+              track Ghana orders.
+            </p>
           </div>
-          <h1 className="mt-2 font-serif-editorial text-3xl font-semibold">
-            De Sista&apos;s Shop Management
-          </h1>
-          <p className="mt-1 text-sm text-[var(--color-muted)]">
-            Add, edit, upload photos, adjust GHS prices &amp; stock, delete sample goods, and track
-            Ghana orders.
-          </p>
+
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setPwError(null);
+                setNewPassword('');
+                setConfirmNewPassword('');
+                setPwModalOpen(true);
+              }}
+            >
+              <KeyRound className="h-4 w-4" />
+              Reset Password
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                void signOut().then(() => navigate('/login', { replace: true }));
+              }}
+            >
+              <LogOut className="h-4 w-4" />
+              Sign Out
+            </Button>
+          </div>
         </div>
 
-        <div className="flex flex-wrap gap-2">
+        {/* Second Row: Clean Aligned Portal Navigation Tabs */}
+        <div className="flex flex-wrap items-center gap-2" role="tablist" aria-label="Admin sections">
           <Button
             variant={activeTab === 'products' ? 'primary' : 'outline'}
             size="sm"
@@ -363,29 +393,6 @@ export function AdminPage() {
           >
             <Sliders className="h-4 w-4" />
             Site Settings
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => {
-              setPwError(null);
-              setNewPassword('');
-              setConfirmNewPassword('');
-              setPwModalOpen(true);
-            }}
-          >
-            <KeyRound className="h-4 w-4" />
-            Reset Password
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => {
-              void signOut().then(() => navigate('/login', { replace: true }));
-            }}
-          >
-            <LogOut className="h-4 w-4" />
-            Sign Out
           </Button>
         </div>
       </div>
