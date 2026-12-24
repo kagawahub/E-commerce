@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { Clock, History, Loader2, RefreshCw, Search, ShieldCheck, User } from 'lucide-react';
+import { ArrowRight, Clock, History, Loader2, RefreshCw, Search, ShieldCheck, User } from 'lucide-react';
 import { Badge, Button, Input } from '@/components/ui/Primitives';
-import { useAdminAuditLogs } from '@/hooks/useCatalog';
+import { useAdminAuditLogs, useCategories } from '@/hooks/useCatalog';
+import { extractAuditDetails, formatAuditSummary } from '@/lib/auditDetails';
 import { isSupabaseConfigured } from '@/lib/supabase';
 import { cn, formatDateTime } from '@/lib/utils';
 import type { AdminAuditAction } from '@/types/database';
@@ -59,19 +60,38 @@ function matchesGroup(action: AdminAuditAction, group: FilterGroup): boolean {
 export function AdminAuditLogPanel() {
   const queryClient = useQueryClient();
   const { data: logs = [], isLoading, isError } = useAdminAuditLogs(true);
+  const { data: categories = [] } = useCategories();
   const [search, setSearch] = useState('');
   const [group, setGroup] = useState<FilterGroup>('all');
 
+  const categoryNames = useMemo(
+    () => Object.fromEntries(categories.map((cat) => [cat.id, cat.name])),
+    [categories],
+  );
+
+  const enrichedLogs = useMemo(
+    () =>
+      logs.map((log) => {
+        const details = extractAuditDetails(log, categoryNames);
+        const headline = formatAuditSummary(log, details);
+        return { log, details, headline };
+      }),
+    [logs, categoryNames],
+  );
+
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return logs.filter((log) => {
+    return enrichedLogs.filter(({ log, details, headline }) => {
       if (!matchesGroup(log.action, group)) return false;
       if (!q) return true;
-      return `${log.target_name} ${log.actor_name} ${log.actor_email} ${log.summary} ${log.action}`
+      const detailsText = details
+        .map((d) => `${d.label} ${d.from ?? ''} ${d.to ?? ''} ${d.value ?? ''}`)
+        .join(' ');
+      return `${log.target_name} ${log.actor_name} ${log.actor_email} ${log.summary} ${headline} ${detailsText} ${log.action}`
         .toLowerCase()
         .includes(q);
     });
-  }, [logs, search, group]);
+  }, [enrichedLogs, search, group]);
 
   return (
     <div className="mt-6 space-y-5">
@@ -175,7 +195,7 @@ export function AdminAuditLogPanel() {
           </p>
         ) : (
           <div className="space-y-3">
-            {filtered.map((log) => {
+            {filtered.map(({ log, details, headline }) => {
               const meta = ACTION_META[log.action] ?? {
                 label: log.action.replaceAll('_', ' '),
                 tone: 'neutral' as const,
@@ -201,7 +221,7 @@ export function AdminAuditLogPanel() {
                         </span>
                       </div>
                       <p className="mt-1.5 break-words text-xs leading-relaxed text-[var(--color-ink)]">
-                        {log.summary}
+                        {headline}
                       </p>
                     </div>
 
@@ -210,6 +230,46 @@ export function AdminAuditLogPanel() {
                       <span>{formatDateTime(log.created_at)}</span>
                     </div>
                   </div>
+
+                  {details.length > 0 && (
+                    <div className="mt-3 rounded-[var(--radius-md)] border border-[var(--color-border)]/80 bg-white/90 px-3 py-2.5">
+                      <p className="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-[var(--color-muted)]">
+                        Change Details
+                      </p>
+                      <dl className="space-y-1.5 text-xs">
+                        {details.map((item, idx) => (
+                          <div
+                            key={`${log.id}-${item.label}-${idx}`}
+                            className="flex flex-wrap items-baseline gap-x-2 gap-y-1"
+                          >
+                            <dt className="shrink-0 font-semibold text-[var(--color-heading)]">
+                              {item.label}:
+                            </dt>
+                            <dd className="flex min-w-0 flex-wrap items-center gap-1.5 break-words text-[var(--color-ink)]">
+                              {item.from !== undefined && item.to !== undefined ? (
+                                <>
+                                  <span className="rounded bg-[#FEF2F2] px-1.5 py-0.5 text-[11px] text-[#991B1B] line-through decoration-[#DC2626]/60">
+                                    {item.from}
+                                  </span>
+                                  <ArrowRight
+                                    className="h-3 w-3 shrink-0 text-[var(--color-muted)]"
+                                    aria-hidden="true"
+                                  />
+                                  <span className="rounded bg-[var(--color-primary-soft)] px-1.5 py-0.5 text-[11px] font-semibold text-[var(--color-primary)]">
+                                    {item.to}
+                                  </span>
+                                </>
+                              ) : (
+                                <span className="font-medium text-[var(--color-heading)]">
+                                  {item.value}
+                                </span>
+                              )}
+                            </dd>
+                          </div>
+                        ))}
+                      </dl>
+                    </div>
+                  )}
 
                   <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-[var(--color-border)]/70 pt-2.5 text-xs text-[var(--color-muted)]">
                     <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--color-heading)]">
