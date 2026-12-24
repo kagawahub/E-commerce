@@ -99,6 +99,29 @@ Deno.serve(async (req) => {
 
     const input = parsed.data;
 
+    // The change itself is already saved, so a failure here must be seen rather than swallowed
+    async function logStaffChange(action: string, userId: string, email: string, summary: string) {
+      const { error } = await adminClient.rpc('log_staff_action', {
+        p_actor_id: caller.id,
+        p_action: action,
+        p_target_type: 'staff',
+        p_target_id: userId,
+        p_target_name: email || userId,
+        p_summary: summary,
+      });
+      if (error) {
+        console.error(`Activity log entry ${action} failed:`, error.message);
+        throw new Error('The change was saved, but it could not be added to the activity log.');
+      }
+    }
+
+    async function emailOf(userId: string): Promise<string> {
+      const { data } = await adminClient.auth.admin.getUserById(userId);
+      return data?.user?.email ?? '';
+    }
+
+    const roleLabel = (role: 'admin' | 'manager') => (role === 'admin' ? 'Owner / Admin' : 'Manager');
+
     async function fetchAdminRoster() {
       const { data: adminRows, error: rowsErr } = await adminClient
         .from('admin_users')
@@ -208,6 +231,15 @@ Deno.serve(async (req) => {
         return jsonResponse({ error: upsertErr.message }, 500);
       }
 
+      await logStaffChange(
+        'staff_added',
+        targetUserId,
+        normalizedEmail,
+        promotedExisting
+          ? `Gave an existing account ${roleLabel(input.role)} access and set its password`
+          : `Created a ${roleLabel(input.role)} account`,
+      );
+
       const admins = await fetchAdminRoster();
       return jsonResponse({
         admins,
@@ -244,6 +276,13 @@ Deno.serve(async (req) => {
         .eq('user_id', input.userId);
 
       if (updErr) return jsonResponse({ error: updErr.message }, 500);
+
+      await logStaffChange(
+        'staff_role_changed',
+        input.userId,
+        await emailOf(input.userId),
+        `Changed role to ${roleLabel(input.role)}`,
+      );
 
       const admins = await fetchAdminRoster();
       return jsonResponse({ admins, message: 'Admin role updated.' });
@@ -283,6 +322,13 @@ Deno.serve(async (req) => {
 
       if (delErr) return jsonResponse({ error: delErr.message }, 500);
 
+      await logStaffChange(
+        'staff_removed',
+        input.userId,
+        await emailOf(input.userId),
+        'Removed staff access',
+      );
+
       const admins = await fetchAdminRoster();
       return jsonResponse({ admins, message: 'Admin access revoked.' });
     }
@@ -292,6 +338,13 @@ Deno.serve(async (req) => {
         password: input.newPassword,
       });
       if (pwErr) return jsonResponse({ error: pwErr.message }, 500);
+
+      await logStaffChange(
+        'staff_password_reset',
+        input.userId,
+        await emailOf(input.userId),
+        'Reset the password',
+      );
       return jsonResponse({ message: 'Admin password updated successfully.' });
     }
 

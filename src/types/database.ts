@@ -259,7 +259,14 @@ export type AdminAuditAction =
   | 'stock_added'
   | 'stock_subtracted'
   | 'walk_in_sale_logged'
-  | 'inventory_movement_undone';
+  | 'inventory_movement_undone'
+  | 'order_status_changed'
+  | 'cash_payment_recorded'
+  | 'settings_updated'
+  | 'staff_added'
+  | 'staff_role_changed'
+  | 'staff_removed'
+  | 'staff_password_reset';
 
 export interface AdminAuditLog {
   id: string;
@@ -268,7 +275,7 @@ export interface AdminAuditLog {
   actor_email: string;
   actor_role: AdminRole;
   action: AdminAuditAction;
-  target_type: 'product' | 'inventory';
+  target_type: 'product' | 'inventory' | 'order' | 'settings' | 'staff';
   target_id: string | null;
   target_name: string;
   summary: string;

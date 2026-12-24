@@ -1,20 +1,13 @@
 import { useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import {
-  Clock,
-  History,
-  Loader2,
-  RefreshCw,
-  Search,
-  ShieldCheck,
-  User,
-} from 'lucide-react';
+import { Clock, History, Loader2, RefreshCw, Search, ShieldCheck, User } from 'lucide-react';
 import { Badge, Button, Input } from '@/components/ui/Primitives';
 import { useAdminAuditLogs } from '@/hooks/useCatalog';
+import { isSupabaseConfigured } from '@/lib/supabase';
 import { cn, formatDateTime } from '@/lib/utils';
 import type { AdminAuditAction } from '@/types/database';
 
-type FilterGroup = 'all' | 'added' | 'stock' | 'edited' | 'deleted';
+type FilterGroup = 'all' | 'added' | 'stock' | 'edited' | 'deleted' | 'orders' | 'admin';
 
 const ACTION_META: Record<
   AdminAuditAction,
@@ -29,6 +22,13 @@ const ACTION_META: Record<
   stock_subtracted: { label: 'Stock Subtracted (−)', tone: 'warning' },
   walk_in_sale_logged: { label: 'Walk-in Sale', tone: 'accent' },
   inventory_movement_undone: { label: 'Entry Undone', tone: 'warning' },
+  order_status_changed: { label: 'Order Status', tone: 'primary' },
+  cash_payment_recorded: { label: 'Cash Received', tone: 'success' },
+  settings_updated: { label: 'Settings Changed', tone: 'neutral' },
+  staff_added: { label: 'Staff Added', tone: 'success' },
+  staff_role_changed: { label: 'Role Changed', tone: 'accent' },
+  staff_removed: { label: 'Staff Removed', tone: 'warning' },
+  staff_password_reset: { label: 'Password Reset', tone: 'warning' },
 };
 
 function matchesGroup(action: AdminAuditAction, group: FilterGroup): boolean {
@@ -49,12 +49,16 @@ function matchesGroup(action: AdminAuditAction, group: FilterGroup): boolean {
       action === 'product_photo_updated'
     );
   }
+  if (group === 'orders') {
+    return action === 'order_status_changed' || action === 'cash_payment_recorded';
+  }
+  if (group === 'admin') return action === 'settings_updated' || action.startsWith('staff_');
   return action === 'product_deleted';
 }
 
 export function AdminAuditLogPanel() {
   const queryClient = useQueryClient();
-  const { data: logs = [], isLoading } = useAdminAuditLogs(true);
+  const { data: logs = [], isLoading, isError } = useAdminAuditLogs(true);
   const [search, setSearch] = useState('');
   const [group, setGroup] = useState<FilterGroup>('all');
 
@@ -88,8 +92,8 @@ export function AdminAuditLogPanel() {
               </Badge>
             </div>
             <p className="mt-0.5 text-xs text-[var(--color-muted)]">
-              Permanent trace of every item added, edited, restocked, deducted, sold in-store, or
-              deleted — with the person&apos;s name, role, and exact timestamp.
+              Permanent trace of every product, stock, order, cash, settings, and staff change, with
+              the person&apos;s name, role, and exact timestamp.
             </p>
           </div>
         </div>
@@ -126,6 +130,8 @@ export function AdminAuditLogPanel() {
               { id: 'stock', label: 'Stock & Walk-in' },
               { id: 'edited', label: 'Edited' },
               { id: 'deleted', label: 'Deleted' },
+              { id: 'orders', label: 'Orders & Cash' },
+              { id: 'admin', label: 'Settings & Staff' },
             ] as const
           ).map((item) => (
             <button
@@ -152,11 +158,20 @@ export function AdminAuditLogPanel() {
             <Loader2 className="mr-2 h-4 w-4 animate-spin" />
             Loading activity log…
           </div>
+        ) : isError ? (
+          <p
+            role="alert"
+            className="rounded-[var(--radius-md)] bg-[var(--color-danger-bg)] p-8 text-center text-sm text-[var(--color-danger)]"
+          >
+            The activity log could not be loaded. Refresh to try again.
+          </p>
         ) : filtered.length === 0 ? (
           <p className="rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-bg)] p-8 text-center text-sm text-[var(--color-muted)]">
-            {logs.length === 0
-              ? 'No item or stock changes have been recorded yet. Every future add, edit, stock change, walk-in sale, or delete will appear here automatically.'
-              : 'No activity entries match your current filter.'}
+            {!isSupabaseConfigured
+              ? 'Demo mode does not keep an activity log.'
+              : logs.length === 0
+                ? 'No changes have been recorded yet. Every change that staff make will appear here automatically.'
+                : 'No activity entries match your current filter.'}
           </p>
         ) : (
           <div className="space-y-3">

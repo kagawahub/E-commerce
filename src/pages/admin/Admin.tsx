@@ -38,7 +38,6 @@ import { useAdminAuditLogs, useOrders, useProducts } from '@/hooks/useCatalog';
 import { useDocumentMeta } from '@/hooks/useDocumentMeta';
 import {
   deleteProductAdmin,
-  logAdminAudit,
   updateOrderStatusAdmin,
   updateProductAdmin,
   uploadProductImage,
@@ -47,7 +46,7 @@ import { canTakeCash, isOrderPaid, isReleaseStatus, PAYMENT_STATUS_LABELS } from
 import { isSupabaseConfigured } from '@/lib/supabase';
 import { cn, formatDateTime, formatMoney, formatShortDate } from '@/lib/utils';
 import { useAuthStore } from '@/store/authStore';
-import type { AdminAuditAction, CategorySlug, OrderStatus, Product } from '@/types/database';
+import type { CategorySlug, OrderStatus, Product } from '@/types/database';
 
 const ORDER_STATUSES: OrderStatus[] = [
   'pending',
@@ -110,27 +109,12 @@ export function AdminPage() {
     return map;
   }, [auditLogs]);
 
-  async function recordAudit(
-    action: AdminAuditAction,
-    targetId: string | null,
-    targetName: string,
-    summary: string,
-    metadata?: Record<string, unknown>,
-  ) {
-    if (!user) return;
-    await logAdminAudit({
-      actorId: user.id,
-      actorName: user.fullName || user.email || 'Admin',
-      actorEmail: user.email,
-      actorRole: user.adminRole === 'manager' ? 'manager' : 'admin',
-      action,
-      targetType: 'product',
-      targetId,
-      targetName,
-      summary,
-      metadata,
-    });
-    await queryClient.invalidateQueries({ queryKey: ['admin-audit-logs'] });
+  /** The database logs each product change, so both lists go stale together. */
+  async function refreshProducts() {
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: ['products'] }),
+      queryClient.invalidateQueries({ queryKey: ['admin-audit-logs'] }),
+    ]);
   }
 
   const filteredProducts = useMemo(() => {
@@ -160,13 +144,7 @@ export function AdminPage() {
   async function toggleActive(p: Product) {
     const nextActive = !p.is_active;
     await updateProductAdmin(p.id, { is_active: nextActive });
-    await recordAudit(
-      'product_visibility_toggled',
-      p.id,
-      p.name,
-      nextActive ? 'Published product to live catalog' : 'Hidden product from storefront',
-    );
-    await queryClient.invalidateQueries({ queryKey: ['products'] });
+    await refreshProducts();
     showToast(`${p.name} is now ${nextActive ? 'visible' : 'hidden'}`);
   }
 
@@ -176,14 +154,7 @@ export function AdminPage() {
     try {
       const target = productToDelete;
       await deleteProductAdmin(target.id);
-      await recordAudit(
-        'product_deleted',
-        target.id,
-        target.name,
-        `Permanently deleted product (${formatMoney(target.price_pesewas)}, ${target.stock} in stock)`,
-        { price_pesewas: target.price_pesewas, stock: target.stock },
-      );
-      await queryClient.invalidateQueries({ queryKey: ['products'] });
+      await refreshProducts();
       showToast(`Deleted "${target.name}"`);
       setProductToDelete(null);
     } catch (err) {
@@ -248,13 +219,7 @@ export function AdminPage() {
       const publicUrl = await uploadProductImage(file, target.slug);
       const nextImages = [publicUrl, ...target.images.filter((img) => img !== publicUrl)];
       await updateProductAdmin(target.id, { images: nextImages });
-      await recordAudit(
-        'product_photo_updated',
-        target.id,
-        target.name,
-        'Uploaded and set a new primary product photo',
-      );
-      await queryClient.invalidateQueries({ queryKey: ['products'] });
+      await refreshProducts();
       showToast(`Updated photo for ${target.name}`);
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Photo upload failed');
@@ -407,34 +372,7 @@ export function AdminPage() {
         }}
         productToEdit={productToEdit}
         onSaved={(saved, mode) => {
-          const prev = productToEdit;
-          const summary =
-            mode === 'edit' && prev
-              ? (() => {
-                  const changes: string[] = [];
-                  if (prev.name !== saved.name) changes.push(`name "${prev.name}" → "${saved.name}"`);
-                  if (prev.price_pesewas !== saved.price_pesewas) {
-                    changes.push(
-                      `price ${formatMoney(prev.price_pesewas)} → ${formatMoney(saved.price_pesewas)}`,
-                    );
-                  }
-                  if (prev.stock !== saved.stock) {
-                    changes.push(`stock ${prev.stock} → ${saved.stock}`);
-                  }
-                  return changes.length > 0
-                    ? `Updated ${changes.join(', ')}`
-                    : 'Updated product details';
-                })()
-              : `Created product at ${formatMoney(saved.price_pesewas)} (${saved.stock} in stock)`;
-
-          void recordAudit(
-            mode === 'edit' ? 'product_updated' : 'product_created',
-            saved.id,
-            saved.name,
-            summary,
-            { price_pesewas: saved.price_pesewas, stock: saved.stock },
-          );
-          void queryClient.invalidateQueries({ queryKey: ['products'] });
+          void refreshProducts();
           showToast(
             mode === 'edit'
               ? `Saved changes to "${saved.name}"`
