@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, NavLink, useNavigate } from 'react-router-dom';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import * as Dialog from '@radix-ui/react-dialog';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
@@ -40,6 +40,8 @@ export function Header() {
   const [query, setQuery] = useState('');
   const profileMenuRef = useRef<HTMLDivElement | null>(null);
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const isAdminRoute = pathname.startsWith('/admin');
 
   const cartCount = selectCartCount(items);
 
@@ -382,18 +384,20 @@ export function Header() {
             </Link>
           )}
 
-          <button
-            type="button"
-            onClick={openCart}
-            aria-label={`Open shopping basket with ${cartCount} items`}
-            className="relative inline-flex h-10 shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap rounded-full bg-[var(--color-primary)] px-3.5 text-sm font-medium text-white transition-colors hover:bg-[var(--color-primary-hover)] sm:px-4"
-          >
-            <ShoppingBag className="h-4 w-4" aria-hidden="true" />
-            <span className="hidden sm:inline">{t.nav.basket}</span>
-            <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--color-accent)] px-1.5 text-[11px] font-bold text-[var(--color-ink)]">
-              {cartCount}
-            </span>
-          </button>
+          {!isAdminRoute && (
+            <button
+              type="button"
+              onClick={openCart}
+              aria-label={`Open shopping basket with ${cartCount} items`}
+              className="relative inline-flex h-10 shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap rounded-full bg-[var(--color-primary)] px-3.5 text-sm font-medium text-white transition-colors hover:bg-[var(--color-primary-hover)] sm:px-4"
+            >
+              <ShoppingBag className="h-4 w-4" aria-hidden="true" />
+              <span className="hidden sm:inline">{t.nav.basket}</span>
+              <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--color-accent)] px-1.5 text-[11px] font-bold text-[var(--color-ink)]">
+                {cartCount}
+              </span>
+            </button>
+          )}
         </div>
       </div>
 
