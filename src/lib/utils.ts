@@ -49,6 +49,20 @@ export function formatShortDate(iso: string): string {
   }
 }
 
+export function formatDateTime(iso: string): string {
+  try {
+    return new Intl.DateTimeFormat('en-GH', {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+      hour: 'numeric',
+      minute: '2-digit',
+    }).format(new Date(iso));
+  } catch {
+    return iso;
+  }
+}
+
 export function slugify(text: string): string {
   return text
     .toLowerCase()

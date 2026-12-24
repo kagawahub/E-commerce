@@ -249,3 +249,29 @@ export interface InventoryMovement {
   recorded_by_name: string;
   created_at: string;
 }
+
+export type AdminAuditAction =
+  | 'product_created'
+  | 'product_updated'
+  | 'product_deleted'
+  | 'product_visibility_toggled'
+  | 'product_photo_updated'
+  | 'stock_added'
+  | 'stock_subtracted'
+  | 'walk_in_sale_logged'
+  | 'inventory_movement_undone';
+
+export interface AdminAuditLog {
+  id: string;
+  actor_id: string | null;
+  actor_name: string;
+  actor_email: string;
+  actor_role: AdminRole;
+  action: AdminAuditAction;
+  target_type: 'product' | 'inventory';
+  target_id: string | null;
+  target_name: string;
+  summary: string;
+  metadata: Record<string, unknown>;
+  created_at: string;
+}

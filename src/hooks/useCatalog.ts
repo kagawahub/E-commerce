@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import {
   DEFAULT_SITE_SETTINGS,
   fetchAddresses,
+  fetchAdminAuditLogs,
   fetchCategories,
   fetchInventoryMovements,
   fetchOrders,
@@ -78,6 +79,14 @@ export function useInventoryMovements(enabled: boolean) {
   return useQuery({
     queryKey: ['inventory-movements'],
     queryFn: fetchInventoryMovements,
+    enabled,
+  });
+}
+
+export function useAdminAuditLogs(enabled: boolean) {
+  return useQuery({
+    queryKey: ['admin-audit-logs'],
+    queryFn: fetchAdminAuditLogs,
     enabled,
   });
 }

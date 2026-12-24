@@ -16,9 +16,11 @@ import {
   createAdminAccount,
   createProductAdmin,
   deleteProductAdmin,
+  fetchAdminAuditLogs,
   fetchInventoryMovements,
   fetchProducts,
   fetchSiteSettings,
+  logAdminAudit,
   recordInventoryMovement,
   removeAdminAccount,
   revertInventoryMovement,
@@ -394,5 +396,25 @@ describe('Admin redirect, admin accounts, and site settings controls', () => {
       (p) => p.id === target.id,
     );
     expect(restored?.stock).toBe(initialStock);
+  });
+
+  it('records append-only audit trace entries with actor name, role, action, and timestamp', async () => {
+    const entry = await logAdminAudit({
+      actorId: 'mgr-1',
+      actorName: 'Barima Gyamfi Adusei',
+      actorEmail: 'b.adusei@gmail.com',
+      actorRole: 'manager',
+      action: 'stock_subtracted',
+      targetType: 'inventory',
+      targetId: 'prod-105',
+      targetName: 'Pure Sunflower Cooking Oil',
+      summary: 'Subtracted -2 units (stock 45 → 43)',
+    });
+    expect(entry).not.toBeNull();
+    expect(entry?.actor_name).toBe('Barima Gyamfi Adusei');
+    expect(entry?.actor_role).toBe('manager');
+
+    const logs = await fetchAdminAuditLogs();
+    expect(logs.some((l) => l.id === entry?.id && l.summary.includes('45 → 43'))).toBe(true);
   });
 });

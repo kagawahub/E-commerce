@@ -10,6 +10,7 @@ import {
   Clock,
   Eye,
   EyeOff,
+  History,
   KeyRound,
   Loader2,
   LogOut,
@@ -26,25 +27,27 @@ import {
   Users,
 } from 'lucide-react';
 import { AdminAccountsPanel } from '@/components/shop/AdminAccountsPanel';
+import { AdminAuditLogPanel } from '@/components/shop/AdminAuditLogPanel';
 import { AdminInventoryPanel } from '@/components/shop/AdminInventoryPanel';
 import { AdminProductModal } from '@/components/shop/AdminProductModal';
 import { CashPaymentButton } from '@/components/shop/CashPaymentButton';
 import { AdminSettingsPanel } from '@/components/shop/AdminSettingsPanel';
 import { Badge, Button, Input } from '@/components/ui/Primitives';
 import { getPaymentMethod } from '@/config/shop';
-import { useOrders, useProducts } from '@/hooks/useCatalog';
+import { useAdminAuditLogs, useOrders, useProducts } from '@/hooks/useCatalog';
 import { useDocumentMeta } from '@/hooks/useDocumentMeta';
 import {
   deleteProductAdmin,
+  logAdminAudit,
   updateOrderStatusAdmin,
   updateProductAdmin,
   uploadProductImage,
 } from '@/lib/dataService';
 import { canTakeCash, isOrderPaid, isReleaseStatus, PAYMENT_STATUS_LABELS } from '@/lib/orderPayment';
 import { isSupabaseConfigured } from '@/lib/supabase';
-import { cn, formatMoney, formatShortDate } from '@/lib/utils';
+import { cn, formatDateTime, formatMoney, formatShortDate } from '@/lib/utils';
 import { useAuthStore } from '@/store/authStore';
-import type { CategorySlug, OrderStatus, Product } from '@/types/database';
+import type { AdminAuditAction, CategorySlug, OrderStatus, Product } from '@/types/database';
 
 const ORDER_STATUSES: OrderStatus[] = [
   'pending',
@@ -67,9 +70,9 @@ export function AdminPage() {
 
   const isOwner = user?.adminRole === 'admin';
 
-  const [tab, setTab] = useState<'products' | 'orders' | 'inventory' | 'admins' | 'settings'>(
-    'products',
-  );
+  const [tab, setTab] = useState<
+    'products' | 'orders' | 'inventory' | 'activity' | 'admins' | 'settings'
+  >('products');
   const activeTab = !isOwner && tab === 'admins' ? 'products' : tab;
 
   // Change own password modal state (available to both Owner and Manager)
@@ -94,6 +97,41 @@ export function AdminPage() {
 
   const { data: products = [] } = useProducts({ includeInactive: true });
   const { data: orders = [] } = useOrders({ allForAdmin: true, enabled: Boolean(user?.isAdmin) });
+  const { data: auditLogs = [] } = useAdminAuditLogs(Boolean(user?.isAdmin));
+
+  // Latest audit entry per product id so every product row shows who last modified it and when
+  const latestAuditByProductId = useMemo(() => {
+    const map = new Map<string, (typeof auditLogs)[number]>();
+    for (const log of auditLogs) {
+      if (log.target_id && !map.has(log.target_id)) {
+        map.set(log.target_id, log);
+      }
+    }
+    return map;
+  }, [auditLogs]);
+
+  async function recordAudit(
+    action: AdminAuditAction,
+    targetId: string | null,
+    targetName: string,
+    summary: string,
+    metadata?: Record<string, unknown>,
+  ) {
+    if (!user) return;
+    await logAdminAudit({
+      actorId: user.id,
+      actorName: user.fullName || user.email || 'Admin',
+      actorEmail: user.email,
+      actorRole: user.adminRole === 'manager' ? 'manager' : 'admin',
+      action,
+      targetType: 'product',
+      targetId,
+      targetName,
+      summary,
+      metadata,
+    });
+    await queryClient.invalidateQueries({ queryKey: ['admin-audit-logs'] });
+  }
 
   const filteredProducts = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -120,18 +158,33 @@ export function AdminPage() {
   }
 
   async function toggleActive(p: Product) {
-    await updateProductAdmin(p.id, { is_active: !p.is_active });
+    const nextActive = !p.is_active;
+    await updateProductAdmin(p.id, { is_active: nextActive });
+    await recordAudit(
+      'product_visibility_toggled',
+      p.id,
+      p.name,
+      nextActive ? 'Published product to live catalog' : 'Hidden product from storefront',
+    );
     await queryClient.invalidateQueries({ queryKey: ['products'] });
-    showToast(`${p.name} is now ${!p.is_active ? 'visible' : 'hidden'}`);
+    showToast(`${p.name} is now ${nextActive ? 'visible' : 'hidden'}`);
   }
 
   async function confirmDeleteProduct() {
     if (!productToDelete) return;
     setDeleting(true);
     try {
-      await deleteProductAdmin(productToDelete.id);
+      const target = productToDelete;
+      await deleteProductAdmin(target.id);
+      await recordAudit(
+        'product_deleted',
+        target.id,
+        target.name,
+        `Permanently deleted product (${formatMoney(target.price_pesewas)}, ${target.stock} in stock)`,
+        { price_pesewas: target.price_pesewas, stock: target.stock },
+      );
       await queryClient.invalidateQueries({ queryKey: ['products'] });
-      showToast(`Deleted "${productToDelete.name}"`);
+      showToast(`Deleted "${target.name}"`);
       setProductToDelete(null);
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Unable to delete product');
@@ -195,6 +248,12 @@ export function AdminPage() {
       const publicUrl = await uploadProductImage(file, target.slug);
       const nextImages = [publicUrl, ...target.images.filter((img) => img !== publicUrl)];
       await updateProductAdmin(target.id, { images: nextImages });
+      await recordAudit(
+        'product_photo_updated',
+        target.id,
+        target.name,
+        'Uploaded and set a new primary product photo',
+      );
       await queryClient.invalidateQueries({ queryKey: ['products'] });
       showToast(`Updated photo for ${target.name}`);
     } catch (err) {
@@ -279,6 +338,14 @@ export function AdminPage() {
             <BarChart3 className="h-4 w-4" />
             Inventory
           </Button>
+          <Button
+            variant={activeTab === 'activity' ? 'primary' : 'outline'}
+            size="sm"
+            onClick={() => setTab('activity')}
+          >
+            <History className="h-4 w-4" />
+            Activity Log
+          </Button>
           {isOwner && (
             <Button
               variant={activeTab === 'admins' ? 'primary' : 'outline'}
@@ -340,6 +407,33 @@ export function AdminPage() {
         }}
         productToEdit={productToEdit}
         onSaved={(saved, mode) => {
+          const prev = productToEdit;
+          const summary =
+            mode === 'edit' && prev
+              ? (() => {
+                  const changes: string[] = [];
+                  if (prev.name !== saved.name) changes.push(`name "${prev.name}" → "${saved.name}"`);
+                  if (prev.price_pesewas !== saved.price_pesewas) {
+                    changes.push(
+                      `price ${formatMoney(prev.price_pesewas)} → ${formatMoney(saved.price_pesewas)}`,
+                    );
+                  }
+                  if (prev.stock !== saved.stock) {
+                    changes.push(`stock ${prev.stock} → ${saved.stock}`);
+                  }
+                  return changes.length > 0
+                    ? `Updated ${changes.join(', ')}`
+                    : 'Updated product details';
+                })()
+              : `Created product at ${formatMoney(saved.price_pesewas)} (${saved.stock} in stock)`;
+
+          void recordAudit(
+            mode === 'edit' ? 'product_updated' : 'product_created',
+            saved.id,
+            saved.name,
+            summary,
+            { price_pesewas: saved.price_pesewas, stock: saved.stock },
+          );
           void queryClient.invalidateQueries({ queryKey: ['products'] });
           showToast(
             mode === 'edit'
@@ -589,6 +683,12 @@ export function AdminPage() {
                       <p className="mt-0.5 text-xs capitalize text-[var(--color-muted)]">
                         {p.category_slug.replace('-', ' ')}
                       </p>
+                      {latestAuditByProductId.get(p.id) && (
+                        <p className="mt-1 text-[11px] text-[var(--color-muted)]">
+                          Last change: <strong>{latestAuditByProductId.get(p.id)!.actor_name}</strong> ·{' '}
+                          {formatDateTime(latestAuditByProductId.get(p.id)!.created_at)}
+                        </p>
+                      )}
                     </div>
                     <Badge tone={p.is_active ? 'success' : 'neutral'}>
                       {p.is_active ? 'Active' : 'Hidden'}
@@ -676,6 +776,15 @@ export function AdminPage() {
                               {p.brand}
                               {p.unit_label ? ` · ${p.unit_label}` : ''}
                             </p>
+                            {latestAuditByProductId.get(p.id) && (
+                              <p className="mt-0.5 text-[11px] text-[var(--color-muted)]">
+                                Last change:{' '}
+                                <strong className="text-[var(--color-ink)]">
+                                  {latestAuditByProductId.get(p.id)!.actor_name}
+                                </strong>{' '}
+                                · {formatDateTime(latestAuditByProductId.get(p.id)!.created_at)}
+                              </p>
+                            )}
                           </div>
                         </div>
                       </td>
@@ -868,6 +977,8 @@ export function AdminPage() {
       {activeTab === 'inventory' && (
         <AdminInventoryPanel products={products} orders={orders} onToast={showToast} />
       )}
+
+      {activeTab === 'activity' && <AdminAuditLogPanel />}
 
       {isOwner && activeTab === 'admins' && <AdminAccountsPanel onToast={showToast} />}
 

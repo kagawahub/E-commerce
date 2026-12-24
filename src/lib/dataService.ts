@@ -11,6 +11,8 @@ import { maskPhoneNumber, slugify } from '@/lib/utils';
 import type { CheckoutPayload, CreateProductFormValues } from '@/lib/validators';
 import type {
   AdminAccount,
+  AdminAuditAction,
+  AdminAuditLog,
   AdminRole,
   Category,
   CategorySlug,
@@ -1367,4 +1369,106 @@ export async function revertInventoryMovement(movement: InventoryMovement): Prom
       ),
     );
   }
+}
+
+// ---------------------------------------------------------------------------
+// Append-only Admin Accountability & Security Audit Trail
+// ---------------------------------------------------------------------------
+
+const DEMO_AUDIT_LOGS_KEY = 'de_sistas_demo_audit_logs_v1';
+
+function readDemoAuditLogs(): AdminAuditLog[] {
+  try {
+    const raw = localStorage.getItem(DEMO_AUDIT_LOGS_KEY);
+    if (raw) return JSON.parse(raw) as AdminAuditLog[];
+  } catch {
+    // Ignore
+  }
+  return [];
+}
+
+function writeDemoAuditLogs(rows: AdminAuditLog[]) {
+  try {
+    localStorage.setItem(DEMO_AUDIT_LOGS_KEY, JSON.stringify(rows.slice(0, 500)));
+  } catch {
+    // Ignore
+  }
+}
+
+export async function fetchAdminAuditLogs(): Promise<AdminAuditLog[]> {
+  if (isSupabaseConfigured && supabase) {
+    const { data, error } = await supabase
+      .from('admin_audit_logs')
+      .select('*')
+      .order('created_at', { ascending: false })
+      .limit(300);
+
+    if (!error && data) {
+      return data as AdminAuditLog[];
+    }
+  }
+  return readDemoAuditLogs();
+}
+
+export interface LogAdminAuditInput {
+  actorId: string | null;
+  actorName: string;
+  actorEmail: string;
+  actorRole: AdminRole;
+  action: AdminAuditAction;
+  targetType: 'product' | 'inventory';
+  targetId?: string | null;
+  targetName: string;
+  summary: string;
+  metadata?: Record<string, unknown>;
+}
+
+export async function logAdminAudit(input: LogAdminAuditInput): Promise<AdminAuditLog | null> {
+  const actorName = input.actorName.trim() || input.actorEmail.split('@')[0] || 'Admin';
+
+  if (isSupabaseConfigured && supabase) {
+    try {
+      const { data, error } = await supabase
+        .from('admin_audit_logs')
+        .insert({
+          actor_id: input.actorId,
+          actor_name: actorName,
+          actor_email: input.actorEmail.trim(),
+          actor_role: input.actorRole,
+          action: input.action,
+          target_type: input.targetType,
+          target_id: input.targetId ?? null,
+          target_name: input.targetName,
+          summary: input.summary,
+          metadata: input.metadata ?? {},
+        })
+        .select('*')
+        .single();
+
+      if (!error && data) {
+        return data as AdminAuditLog;
+      }
+    } catch {
+      // Never block primary admin actions if audit insert encounters a transient network error
+    }
+    return null;
+  }
+
+  const created: AdminAuditLog = {
+    id: `audit-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    actor_id: input.actorId,
+    actor_name: actorName,
+    actor_email: input.actorEmail.trim(),
+    actor_role: input.actorRole,
+    action: input.action,
+    target_type: input.targetType,
+    target_id: input.targetId ?? null,
+    target_name: input.targetName,
+    summary: input.summary,
+    metadata: input.metadata ?? {},
+    created_at: new Date().toISOString(),
+  };
+
+  writeDemoAuditLogs([created, ...readDemoAuditLogs()]);
+  return created;
 }
