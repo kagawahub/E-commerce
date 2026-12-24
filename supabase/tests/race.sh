@@ -31,7 +31,10 @@ check() { # description, expected, actual
 sql >/dev/null <<'SQL'
 insert into public.products (id, slug, name, description, category_id, brand, price_pesewas, unit_label, stock)
 select ('00000000-0000-4000-8000-00000000000' || n)::uuid, 'item-' || n, 'Item ' || n, '', c.id, 'Test', 100, '1', s
-from (values (1, 1), (2, 1000), (3, 1000)) v(n, s), (select id from public.categories limit 1) c;
+from (values (1, 1), (2, 1000), (3, 1000), (4, 100)) v(n, s), (select id from public.categories limit 1) c;
+
+insert into auth.users values ('00000000-0000-4000-8000-0000000000aa', 'staff@example.com');
+insert into public.admin_users (user_id) values ('00000000-0000-4000-8000-0000000000aa');
 
 -- Buys the given items the way create-order does
 create function public.test_buy(ref text, items uuid[]) returns void language sql as $$
@@ -51,6 +54,8 @@ SQL
 one=00000000-0000-4000-8000-000000000001
 two=00000000-0000-4000-8000-000000000002
 three=00000000-0000-4000-8000-000000000003
+four=00000000-0000-4000-8000-000000000004
+staff=00000000-0000-4000-8000-0000000000aa
 
 for n in $(seq 20); do
   sql -c "select public.test_buy('last-$n', array['$one']::uuid[])" >/dev/null 2>"$work/out/last-$n" &
@@ -98,7 +103,7 @@ for n in $(seq 20); do
 done
 before=$(sql -c "select stock from public.products where id = '$two'")
 for n in $(seq 20); do
-  sql -c "select public.record_cash_payment(id, id) from public.orders where order_number = 'cash-$n'" \
+  sql -c "select public.record_cash_payment(id, '$staff') from public.orders where order_number = 'cash-$n'" \
     >/dev/null 2>"$work/out/cash-$n" &
   sql -c "select public.settle_order_payment('cash-$n') ->> 'outcome'" >"$work/out/momo-$n" &
 done
@@ -110,3 +115,22 @@ check "cash and MoMo together: no other errors" 0 "$(cat "$work"/out/cash-* | gr
 check "cash and MoMo together: stock taken once" "$before,20" "$(sql -c "
   select (select stock from public.products where id = '$two') || ',' || (select count(*) from public.orders
     where order_number like 'cash-%' and payment_status = 'paid' and stock_status = 'committed')")"
+
+# Walk-in sales and restocks by signed-in staff while online orders come in for the same product
+as_staff="set role authenticated; set request.jwt.claim.sub = '$staff';"
+for n in $(seq 20); do
+  sql -c "select public.test_buy('walkin-$n', array['$four']::uuid[])" >/dev/null 2>>"$work/out/walkin" &
+  sql -c "$as_staff" -c "select public.record_inventory_movement('$four', 'walk_in_sale', 2)" >/dev/null 2>>"$work/out/walkin" &
+  sql -c "$as_staff" -c "select public.record_inventory_movement('$four', 'restock', 1)" >/dev/null 2>>"$work/out/walkin" &
+done
+wait
+check "orders with walk-in sales and restocks: no errors" "" "$(cat "$work/out/walkin")"
+check "orders with walk-in sales and restocks: 100 - 20 - 40 + 20" 60 "$(sql -c "select stock from public.products where id = '$four'")"
+check "orders with walk-in sales and restocks: 40 log entries" 40 "$(sql -c "select count(*) from public.admin_audit_logs where target_id = '$four'")"
+
+entry=$(sql -c "select id from public.inventory_movements where movement_type = 'walk_in_sale' limit 1")
+for n in $(seq 10); do
+  sql -c "$as_staff" -c "select public.undo_inventory_movement('$entry')" >/dev/null 2>"$work/out/undo-$n" &
+done
+wait
+check "10 people undo one sale: reversed once" 62 "$(sql -c "select stock from public.products where id = '$four'")"

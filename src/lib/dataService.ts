@@ -11,7 +11,6 @@ import { maskPhoneNumber, slugify } from '@/lib/utils';
 import type { CheckoutPayload, CreateProductFormValues } from '@/lib/validators';
 import type {
   AdminAccount,
-  AdminAuditAction,
   AdminAuditLog,
   AdminRole,
   Category,
@@ -607,10 +606,20 @@ export async function createProductAdmin(
   return created;
 }
 
+/** The stock moved, for example through an online order, while the product form was open. */
+export class StockChangedError extends Error {
+  constructor(readonly currentStock: number) {
+    super(
+      `Nothing was saved, because stock changed to ${currentStock} while this form was open. Check the stock figure, then save again.`,
+    );
+  }
+}
+
 export async function updateFullProductAdmin(
   productId: string,
   values: CreateProductFormValues,
   imageUrls: string[],
+  loadedStock: number,
 ): Promise<Product> {
   const brand = values.brand.trim() || "De Sista's";
   const unitLabel = values.unit_label.trim();
@@ -643,7 +652,8 @@ export async function updateFullProductAdmin(
       throw new Error('Could not resolve target department in Supabase');
     }
 
-    const { data, error } = await supabase
+    const stockChanged = values.stock !== loadedStock;
+    let update = supabase
       .from('products')
       .update({
         name: values.name,
@@ -655,19 +665,27 @@ export async function updateFullProductAdmin(
         unit_label: unitLabel,
         unit_price_pesewas: unitPricePesewas,
         unit_price_basis: values.unitPriceBasis || null,
-        stock: values.stock,
+        ...(stockChanged ? { stock: values.stock } : {}),
         images,
         tags: parsedTags,
         attributes,
         is_active: values.is_active,
         is_featured: values.is_featured,
       })
-      .eq('id', productId)
-      .select('*, categories!inner(slug)')
-      .single();
+      .eq('id', productId);
+    // Only replaces the stock figure that the form was opened with, never a newer one
+    if (stockChanged) update = update.eq('stock', loadedStock);
+    const { data, error } = await update.select('*, categories!inner(slug)').maybeSingle();
 
-    if (error || !data) {
-      throw new Error(error?.message ?? 'Failed to update product');
+    if (error) throw new Error(error.message);
+    if (!data) {
+      const { data: current } = await supabase
+        .from('products')
+        .select('stock')
+        .eq('id', productId)
+        .maybeSingle();
+      if (!current) throw new Error('Product not found');
+      throw new StockChangedError(current.stock as number);
     }
 
     const catRel = data.categories as { slug: CategorySlug } | Array<{ slug: CategorySlug }>;
@@ -691,7 +709,7 @@ export async function updateFullProductAdmin(
       unit_label: unitLabel,
       unit_price_pesewas: unitPricePesewas,
       unit_price_basis: values.unitPriceBasis || null,
-      stock: values.stock,
+      stock: values.stock === loadedStock ? p.stock : values.stock,
       images,
       tags: parsedTags,
       attributes,
@@ -720,7 +738,7 @@ export async function deleteProductAdmin(productId: string): Promise<void> {
 export async function updateProductAdmin(
   productId: string,
   patch: Partial<
-    Pick<Product, 'name' | 'brand' | 'price_pesewas' | 'stock' | 'unit_label' | 'is_active' | 'images'>
+    Pick<Product, 'name' | 'brand' | 'price_pesewas' | 'unit_label' | 'is_active' | 'images'>
   >,
 ): Promise<Product> {
   if (isSupabaseConfigured && supabase) {
@@ -1206,8 +1224,6 @@ export interface RecordInventoryMovementInput {
   paymentMethod?: InventoryPaymentMethod;
   buyerName?: string;
   notes?: string;
-  recordedBy?: string | null;
-  recordedByName?: string;
 }
 
 export async function recordInventoryMovement(
@@ -1218,74 +1234,24 @@ export async function recordInventoryMovement(
     throw new Error('Quantity must be at least 1.');
   }
 
-  const quantityDelta = input.movementType === 'restock' ? qty : -qty;
-
   if (isSupabaseConfigured && supabase) {
-    const { data: product, error: prodErr } = await supabase
-      .from('products')
-      .select('id, name, stock, price_pesewas')
-      .eq('id', input.productId)
-      .single();
+    const { data, error } = await supabase.rpc('record_inventory_movement', {
+      p_product_id: input.productId,
+      p_movement_type: input.movementType,
+      p_quantity: qty,
+      p_unit_price_pesewas: input.unitPricePesewas ?? null,
+      p_payment_method: input.paymentMethod ?? 'cash',
+      p_buyer_name: input.buyerName ?? '',
+      p_notes: input.notes ?? '',
+    });
+    if (error) throw new Error(error.message || 'Could not update product stock.');
 
-    if (prodErr || !product) {
-      throw new Error('Selected product could not be found.');
-    }
-
-    const currentStock = Number(product.stock ?? 0);
-    const nextStock = currentStock + quantityDelta;
-    if (nextStock < 0) {
-      throw new Error(
-        `Cannot subtract ${qty} units — only ${currentStock} currently in stock for ${product.name}.`,
-      );
-    }
-
-    const unitPrice =
-      input.movementType === 'walk_in_sale'
-        ? Math.max(0, Math.round(input.unitPricePesewas ?? Number(product.price_pesewas ?? 0)))
-        : 0;
-    const totalPesewas = input.movementType === 'walk_in_sale' ? unitPrice * qty : 0;
-
-    const { error: stockErr } = await supabase
-      .from('products')
-      .update({ stock: nextStock })
-      .eq('id', product.id);
-
-    if (stockErr) {
-      throw new Error(stockErr.message || 'Could not update product stock.');
-    }
-
-    const { data: movement, error: moveErr } = await supabase
-      .from('inventory_movements')
-      .insert({
-        product_id: product.id,
-        product_name: product.name,
-        movement_type: input.movementType,
-        quantity_delta: quantityDelta,
-        unit_price_pesewas: unitPrice,
-        total_pesewas: totalPesewas,
-        payment_method:
-          input.movementType === 'walk_in_sale' ? (input.paymentMethod ?? 'cash') : 'none',
-        buyer_name:
-          input.movementType === 'walk_in_sale'
-            ? input.buyerName?.trim() || 'Walk-in Buyer'
-            : '',
-        notes: input.notes?.trim() ?? '',
-        recorded_by: input.recordedBy ?? null,
-        recorded_by_name: input.recordedByName?.trim() || 'Admin',
-      })
-      .select('*')
-      .single();
-
-    if (moveErr || !movement) {
-      // Roll back stock update if movement logging failed
-      await supabase.from('products').update({ stock: currentStock }).eq('id', product.id);
-      throw new Error(moveErr?.message || 'Could not save inventory movement.');
-    }
-
-    return { movement: movement as InventoryMovement, nextStock };
+    const result = data as { movement: InventoryMovement; next_stock: number };
+    return { movement: result.movement, nextStock: result.next_stock };
   }
 
   // Demo / offline fallback
+  const quantityDelta = input.movementType === 'restock' ? qty : -qty;
   const demoProducts = readDemoProducts();
   const product = demoProducts.find((p) => p.id === input.productId);
   if (!product) throw new Error('Selected product could not be found.');
@@ -1320,8 +1286,8 @@ export async function recordInventoryMovement(
     buyer_name:
       input.movementType === 'walk_in_sale' ? input.buyerName?.trim() || 'Walk-in Buyer' : '',
     notes: input.notes?.trim() ?? '',
-    recorded_by: input.recordedBy ?? null,
-    recorded_by_name: input.recordedByName?.trim() || 'Admin',
+    recorded_by: null,
+    recorded_by_name: 'Admin',
     created_at: new Date().toISOString(),
   };
 
@@ -1331,29 +1297,10 @@ export async function recordInventoryMovement(
 
 export async function revertInventoryMovement(movement: InventoryMovement): Promise<void> {
   if (isSupabaseConfigured && supabase) {
-    const { error: delErr } = await supabase
-      .from('inventory_movements')
-      .delete()
-      .eq('id', movement.id);
-    if (delErr) {
-      throw new Error(delErr.message || 'Could not undo inventory entry.');
-    }
-
-    if (movement.product_id) {
-      const { data: prod } = await supabase
-        .from('products')
-        .select('stock')
-        .eq('id', movement.product_id)
-        .maybeSingle();
-
-      if (prod && typeof prod.stock === 'number') {
-        const restored = Math.max(0, prod.stock - movement.quantity_delta);
-        await supabase
-          .from('products')
-          .update({ stock: restored })
-          .eq('id', movement.product_id);
-      }
-    }
+    const { error } = await supabase.rpc('undo_inventory_movement', {
+      p_movement_id: movement.id,
+    });
+    if (error) throw new Error(error.message || 'Could not undo inventory entry.');
     return;
   }
 
@@ -1372,103 +1319,17 @@ export async function revertInventoryMovement(movement: InventoryMovement): Prom
 }
 
 // ---------------------------------------------------------------------------
-// Append-only Admin Accountability & Security Audit Trail
+// Activity log. The database writes every entry itself, so the browser can only read it.
 // ---------------------------------------------------------------------------
 
-const DEMO_AUDIT_LOGS_KEY = 'de_sistas_demo_audit_logs_v1';
-
-function readDemoAuditLogs(): AdminAuditLog[] {
-  try {
-    const raw = localStorage.getItem(DEMO_AUDIT_LOGS_KEY);
-    if (raw) return JSON.parse(raw) as AdminAuditLog[];
-  } catch {
-    // Ignore
-  }
-  return [];
-}
-
-function writeDemoAuditLogs(rows: AdminAuditLog[]) {
-  try {
-    localStorage.setItem(DEMO_AUDIT_LOGS_KEY, JSON.stringify(rows.slice(0, 500)));
-  } catch {
-    // Ignore
-  }
-}
-
 export async function fetchAdminAuditLogs(): Promise<AdminAuditLog[]> {
-  if (isSupabaseConfigured && supabase) {
-    const { data, error } = await supabase
-      .from('admin_audit_logs')
-      .select('*')
-      .order('created_at', { ascending: false })
-      .limit(300);
+  if (!isSupabaseConfigured || !supabase) return [];
 
-    if (!error && data) {
-      return data as AdminAuditLog[];
-    }
-  }
-  return readDemoAuditLogs();
-}
-
-export interface LogAdminAuditInput {
-  actorId: string | null;
-  actorName: string;
-  actorEmail: string;
-  actorRole: AdminRole;
-  action: AdminAuditAction;
-  targetType: 'product' | 'inventory';
-  targetId?: string | null;
-  targetName: string;
-  summary: string;
-  metadata?: Record<string, unknown>;
-}
-
-export async function logAdminAudit(input: LogAdminAuditInput): Promise<AdminAuditLog | null> {
-  const actorName = input.actorName.trim() || input.actorEmail.split('@')[0] || 'Admin';
-
-  if (isSupabaseConfigured && supabase) {
-    try {
-      const { data, error } = await supabase
-        .from('admin_audit_logs')
-        .insert({
-          actor_id: input.actorId,
-          actor_name: actorName,
-          actor_email: input.actorEmail.trim(),
-          actor_role: input.actorRole,
-          action: input.action,
-          target_type: input.targetType,
-          target_id: input.targetId ?? null,
-          target_name: input.targetName,
-          summary: input.summary,
-          metadata: input.metadata ?? {},
-        })
-        .select('*')
-        .single();
-
-      if (!error && data) {
-        return data as AdminAuditLog;
-      }
-    } catch {
-      // Never block primary admin actions if audit insert encounters a transient network error
-    }
-    return null;
-  }
-
-  const created: AdminAuditLog = {
-    id: `audit-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-    actor_id: input.actorId,
-    actor_name: actorName,
-    actor_email: input.actorEmail.trim(),
-    actor_role: input.actorRole,
-    action: input.action,
-    target_type: input.targetType,
-    target_id: input.targetId ?? null,
-    target_name: input.targetName,
-    summary: input.summary,
-    metadata: input.metadata ?? {},
-    created_at: new Date().toISOString(),
-  };
-
-  writeDemoAuditLogs([created, ...readDemoAuditLogs()]);
-  return created;
+  const { data, error } = await supabase
+    .from('admin_audit_logs')
+    .select('*')
+    .order('created_at', { ascending: false })
+    .limit(300);
+  if (error) throw new Error(error.message);
+  return data as AdminAuditLog[];
 }

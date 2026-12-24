@@ -30,7 +30,7 @@ npm test           # Vitest unit & component tests
    npx supabase db reset
    ```
 3. Grant your owner account admin access by inserting your Auth user UUID into `public.admin_users`.
-4. Deploy Edge Functions (`create-order`, `verify-payment`, `payment-webhook`, `confirm-pickup`, `record-cash-payment`, `send-order-email`) and set server-only secrets via `supabase secrets set`. Checkout refuses Mobile Money orders until `PAYSTACK_SECRET_KEY` is set.
+4. Deploy Edge Functions (`create-order`, `verify-payment`, `payment-webhook`, `confirm-pickup`, `record-cash-payment`, `manage-admins`, `send-order-email`) and set server-only secrets via `supabase secrets set`. Checkout refuses Mobile Money orders until `PAYSTACK_SECRET_KEY` is set.
 
 ## Stock and payments
 
@@ -41,6 +41,12 @@ Cash orders are for pickup only, one open order per phone number, and are held f
 If a buyer pays after the hold ended and the item has sold out, the order is marked paid with `stock_status = 'short'`, is not confirmed, and the owner is emailed to restock or refund.
 
 `npm test` runs these rules against an in-memory Postgres. `supabase/tests/race.sh` checks them with truly simultaneous connections on a throwaway local Postgres.
+
+Staff stock changes go through the `record_inventory_movement` and `undo_inventory_movement` database functions, which add to or subtract from the current stock. The product form only saves a stock figure if nobody changed the stock while it was open.
+
+## Activity log
+
+Database triggers write `admin_audit_logs` in the same transaction as each staff change to products, stock, order status and settings. Cash payments and staff accounts are logged by `record_cash_payment` and the `manage-admins` function. Nobody can write to the log through the Data API. Changes made in the Supabase dashboard are not logged, because no staff member is signed in there.
 
 ## Configuration & Launch Checklist
 

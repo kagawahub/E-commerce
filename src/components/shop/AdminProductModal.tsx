@@ -4,6 +4,7 @@ import { ImagePlus, Loader2, Save, Trash2, Upload, X } from 'lucide-react';
 import { Badge, Button, Input } from '@/components/ui/Primitives';
 import {
   createProductAdmin,
+  StockChangedError,
   updateFullProductAdmin,
   uploadProductImage,
 } from '@/lib/dataService';
@@ -35,6 +36,7 @@ export function AdminProductModal({
   const [unitPriceGhs, setUnitPriceGhs] = useState('');
   const [unitPriceBasis, setUnitPriceBasis] = useState('');
   const [stock, setStock] = useState('20');
+  const [loadedStock, setLoadedStock] = useState(0);
   const [shortDesc, setShortDesc] = useState('');
   const [description, setDescription] = useState('');
   const [tags, setTags] = useState('New');
@@ -92,6 +94,7 @@ export function AdminProductModal({
       );
       setUnitPriceBasis(productToEdit.unit_price_basis ?? '');
       setStock(String(productToEdit.stock));
+      setLoadedStock(productToEdit.stock);
       setShortDesc(productToEdit.short_description);
       setDescription(productToEdit.description);
       setTags(productToEdit.tags.join(', '));
@@ -240,7 +243,12 @@ export function AdminProductModal({
     setSubmitting(true);
     try {
       if (productToEdit) {
-        const updated = await updateFullProductAdmin(productToEdit.id, parsed.data, images);
+        const updated = await updateFullProductAdmin(
+          productToEdit.id,
+          parsed.data,
+          images,
+          loadedStock,
+        );
         onSaved(updated, 'edit');
       } else {
         const created = await createProductAdmin(parsed.data, images);
@@ -249,6 +257,7 @@ export function AdminProductModal({
       resetForm();
       onOpenChange(false);
     } catch (err) {
+      if (err instanceof StockChangedError) setLoadedStock(err.currentStock);
       setSubmitError(err instanceof Error ? err.message : 'Unable to save product');
     } finally {
       setSubmitting(false);
