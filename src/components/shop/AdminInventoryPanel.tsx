@@ -18,13 +18,11 @@ import {
 import { Badge, Button, Input } from '@/components/ui/Primitives';
 import { useInventoryMovements } from '@/hooks/useCatalog';
 import {
-  logAdminAudit,
   recordInventoryMovement,
   revertInventoryMovement,
 } from '@/lib/dataService';
 import { isOrderPaid } from '@/lib/orderPayment';
 import { cn, formatDateTime, formatMoney } from '@/lib/utils';
-import { useAuthStore } from '@/store/authStore';
 import type {
   InventoryMovement,
   InventoryPaymentMethod,
@@ -67,7 +65,6 @@ function getPeriodStart(period: PeriodKey): Date | null {
 }
 
 export function AdminInventoryPanel({ products, orders, onToast }: AdminInventoryPanelProps) {
-  const user = useAuthStore((s) => s.user);
   const queryClient = useQueryClient();
   const { data: movements = [], isLoading: movementsLoading } = useInventoryMovements(true);
 
@@ -245,20 +242,6 @@ export function AdminInventoryPanel({ products, orders, onToast }: AdminInventor
         paymentMethod,
         buyerName: buyerName.trim() || 'Walk-in Buyer',
         notes: saleNote.trim(),
-        recordedBy: user?.id ?? null,
-        recordedByName: user?.fullName || user?.email || 'Admin',
-      });
-      await logAdminAudit({
-        actorId: user?.id ?? null,
-        actorName: user?.fullName || user?.email || 'Admin',
-        actorEmail: user?.email ?? '',
-        actorRole: user?.adminRole === 'manager' ? 'manager' : 'admin',
-        action: 'walk_in_sale_logged',
-        targetType: 'inventory',
-        targetId: selectedProduct.id,
-        targetName: selectedProduct.name,
-        summary: `Walk-in sale: -${parsedSaleQty} units (${formatMoney(estimatedSaleTotal)} via ${PAYMENT_METHOD_LABELS[paymentMethod]}). Stock ${selectedProduct.stock} → ${nextStock}.`,
-        metadata: { quantity: parsedSaleQty, total_pesewas: estimatedSaleTotal, next_stock: nextStock },
       });
       await refreshInventoryCaches();
       setSaleQty('1');
@@ -296,23 +279,6 @@ export function AdminInventoryPanel({ products, orders, onToast }: AdminInventor
         notes:
           adjustNote.trim() ||
           (adjustDirection === 'restock' ? 'Manual restock added' : 'Manual stock deduction'),
-        recordedBy: user?.id ?? null,
-        recordedByName: user?.fullName || user?.email || 'Admin',
-      });
-      await logAdminAudit({
-        actorId: user?.id ?? null,
-        actorName: user?.fullName || user?.email || 'Admin',
-        actorEmail: user?.email ?? '',
-        actorRole: user?.adminRole === 'manager' ? 'manager' : 'admin',
-        action: adjustDirection === 'restock' ? 'stock_added' : 'stock_subtracted',
-        targetType: 'inventory',
-        targetId: selectedProduct.id,
-        targetName: selectedProduct.name,
-        summary: `${adjustDirection === 'restock' ? `Added +${parsedAdjustQty}` : `Subtracted -${parsedAdjustQty}`} units (stock ${selectedProduct.stock} → ${nextStock})${adjustNote.trim() ? ` · ${adjustNote.trim()}` : ''}`,
-        metadata: {
-          delta: adjustDirection === 'restock' ? parsedAdjustQty : -parsedAdjustQty,
-          next_stock: nextStock,
-        },
       });
       await refreshInventoryCaches();
       setAdjustQty('5');
@@ -339,20 +305,6 @@ export function AdminInventoryPanel({ products, orders, onToast }: AdminInventor
         movementType: delta > 0 ? 'restock' : 'adjustment_out',
         quantity: 1,
         notes: delta > 0 ? 'Quick +1 restock' : 'Quick -1 stock adjustment',
-        recordedBy: user?.id ?? null,
-        recordedByName: user?.fullName || user?.email || 'Admin',
-      });
-      await logAdminAudit({
-        actorId: user?.id ?? null,
-        actorName: user?.fullName || user?.email || 'Admin',
-        actorEmail: user?.email ?? '',
-        actorRole: user?.adminRole === 'manager' ? 'manager' : 'admin',
-        action: delta > 0 ? 'stock_added' : 'stock_subtracted',
-        targetType: 'inventory',
-        targetId: product.id,
-        targetName: product.name,
-        summary: `Quick ${delta > 0 ? '+1 restock' : '-1 stock deduction'} (stock ${product.stock} → ${nextStock})`,
-        metadata: { delta, next_stock: nextStock },
       });
       await refreshInventoryCaches();
       onToast(`${product.name} stock updated to ${nextStock}.`);
@@ -367,18 +319,6 @@ export function AdminInventoryPanel({ products, orders, onToast }: AdminInventor
     setUndoBusyId(movement.id);
     try {
       await revertInventoryMovement(movement);
-      await logAdminAudit({
-        actorId: user?.id ?? null,
-        actorName: user?.fullName || user?.email || 'Admin',
-        actorEmail: user?.email ?? '',
-        actorRole: user?.adminRole === 'manager' ? 'manager' : 'admin',
-        action: 'inventory_movement_undone',
-        targetType: 'inventory',
-        targetId: movement.product_id,
-        targetName: movement.product_name,
-        summary: `Reversed ${movement.movement_type.replaceAll('_', ' ')} (${movement.quantity_delta > 0 ? `+${movement.quantity_delta}` : movement.quantity_delta} units, originally logged by ${movement.recorded_by_name || 'Admin'})`,
-        metadata: { reversed_movement_id: movement.id, quantity_delta: movement.quantity_delta },
-      });
       await refreshInventoryCaches();
       onToast(`Reversed entry for ${movement.product_name} and restored stock.`);
     } catch (err) {
