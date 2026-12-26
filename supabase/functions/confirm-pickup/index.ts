@@ -13,7 +13,7 @@ const corsHeaders = {
 };
 
 const confirmSchema = z.object({
-  orderNumber: z.string().trim().min(5).max(40),
+  orderNumber: z.string().trim().min(4).max(40),
   phone: z.string().trim().optional().default(''),
 });
 
@@ -54,29 +54,71 @@ Deno.serve(async (req) => {
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
     );
 
-    const { data: order, error } = await adminClient
-      .from('orders')
-      .select('id, order_number, customer_id, guest_phone, shipping_zone_id, payment_status, pickup_confirmed, pickup_confirmed_at')
-      .eq('order_number', parsed.data.orderNumber.toUpperCase())
-      .maybeSingle();
-
-    if (error || !order) {
-      return jsonResponse({ error: 'Order not found. Check your order reference number.' }, 404);
-    }
-
-    // Authorize either via signed-in customer_id OR matching order phone number
-    let authorized = false;
+    let authUserId: string | null = null;
     const authHeader = req.headers.get('Authorization');
     if (authHeader?.startsWith('Bearer ')) {
       const token = authHeader.replace('Bearer ', '');
       const { data: userData } = await adminClient.auth.getUser(token);
-      if (userData.user && order.customer_id && userData.user.id === order.customer_id) {
-        authorized = true;
-      }
+      authUserId = userData.user?.id ?? null;
     }
 
-    if (!authorized && parsed.data.phone) {
-      if (normalizePhone(parsed.data.phone) === normalizePhone(order.guest_phone)) {
+    const inputRef = parsed.data.orderNumber.trim();
+    const isFourDigitCode = /^\d{4}$/.test(inputRef);
+    const normalizedInputPhone = parsed.data.phone ? normalizePhone(parsed.data.phone) : '';
+
+    type PickupOrderRow = {
+      id: string;
+      order_number: string;
+      customer_id: string | null;
+      guest_phone: string;
+      shipping_zone_id: string;
+      payment_status: string;
+      pickup_confirmed: boolean;
+      pickup_confirmed_at: string | null;
+    };
+
+    let order: PickupOrderRow | null = null;
+    let authorized = false;
+
+    if (isFourDigitCode) {
+      const { data: candidates, error } = await adminClient
+        .from('orders')
+        .select('id, order_number, customer_id, guest_phone, shipping_zone_id, payment_status, pickup_confirmed, pickup_confirmed_at')
+        .eq('pickup_code', inputRef)
+        .order('created_at', { ascending: false })
+        .limit(10);
+
+      if (error || !candidates || candidates.length === 0) {
+        return jsonResponse({ error: 'Order not found. Check your 4-digit pickup code or order number.' }, 404);
+      }
+
+      const matched = (candidates as PickupOrderRow[]).find(
+        (row) =>
+          (authUserId && row.customer_id === authUserId) ||
+          (normalizedInputPhone && normalizePhone(row.guest_phone) === normalizedInputPhone),
+      );
+
+      if (matched) {
+        order = matched;
+        authorized = true;
+      } else {
+        order = candidates[0] as PickupOrderRow;
+      }
+    } else {
+      const { data, error } = await adminClient
+        .from('orders')
+        .select('id, order_number, customer_id, guest_phone, shipping_zone_id, payment_status, pickup_confirmed, pickup_confirmed_at')
+        .eq('order_number', inputRef.toUpperCase())
+        .maybeSingle();
+
+      if (error || !data) {
+        return jsonResponse({ error: 'Order not found. Check your 4-digit pickup code or order number.' }, 404);
+      }
+
+      order = data as PickupOrderRow;
+      if (authUserId && order.customer_id && authUserId === order.customer_id) {
+        authorized = true;
+      } else if (normalizedInputPhone && normalizedInputPhone === normalizePhone(order.guest_phone)) {
         authorized = true;
       }
     }

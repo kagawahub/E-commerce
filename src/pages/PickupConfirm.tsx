@@ -23,7 +23,7 @@ export function PickupConfirmPage() {
     e.preventDefault();
     setError(null);
     if (!orderNumber.trim()) {
-      setError('Enter your order reference number (e.g. DS-2026-XXXXXX)');
+      setError('Enter your 4-digit pickup code (e.g. 1547) or order number (e.g. DS-2026-XXXXXX)');
       return;
     }
     setLoading(true);
@@ -78,13 +78,13 @@ export function PickupConfirmPage() {
           <form onSubmit={(e) => void handleConfirm(e)} className="mt-6 space-y-4">
             <div>
               <label htmlFor="pickup-order" className="text-xs font-medium text-[var(--color-ink)]">
-                Order Reference Number *
+                4-Digit Pickup Code or Order Number *
               </label>
               <Input
                 id="pickup-order"
                 value={orderNumber}
                 onChange={(e) => setOrderNumber(e.target.value)}
-                placeholder="e.g. DS-2026-AB12CD"
+                placeholder="e.g. 1547 or DS-2026-AB12CD"
                 required
                 className="mt-1.5 uppercase"
               />
