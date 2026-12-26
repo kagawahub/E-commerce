@@ -105,7 +105,7 @@ export function FlashSalesSection() {
         {/* Header Row */}
         <div className="relative flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-3">
-            <h2 className="inline-flex items-center gap-2 font-serif-editorial text-2xl font-bold tracking-tight text-white sm:text-[1.75rem]">
+            <h2 className="inline-flex items-center gap-2 font-serif-editorial text-2xl font-bold tracking-tight !text-white sm:text-[1.75rem]">
               <Zap className="h-6 w-6 fill-[#4ADE80] text-[#4ADE80]" aria-hidden="true" />
               {config.title || 'Flash Sales'}
             </h2>

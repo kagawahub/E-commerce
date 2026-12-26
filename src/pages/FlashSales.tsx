@@ -81,7 +81,7 @@ export function FlashSalesPage() {
         <div className="relative flex flex-wrap items-center justify-between gap-4">
           <div>
             <div className="flex flex-wrap items-center gap-3">
-              <h1 className="inline-flex items-center gap-2 font-serif-editorial text-3xl font-bold tracking-tight sm:text-4xl">
+              <h1 className="inline-flex items-center gap-2 font-serif-editorial text-3xl font-bold tracking-tight !text-white sm:text-4xl">
                 <Zap className="h-7 w-7 fill-[#4ADE80] text-[#4ADE80]" aria-hidden="true" />
                 {title}
               </h1>
