@@ -65,6 +65,7 @@ export function useSiteSettings() {
     queryKey: ['site-settings'],
     queryFn: fetchSiteSettings,
     initialData: DEFAULT_SITE_SETTINGS,
+    initialDataUpdatedAt: 0,
     staleTime: 1000 * 60 * 2,
   });
 }
@@ -98,6 +99,8 @@ export function useFlashSales() {
     queryKey: ['flash-sales'],
     queryFn: fetchFlashSales,
     initialData: DEFAULT_FLASH_SALE_DATA,
-    staleTime: 1000 * 60,
+    initialDataUpdatedAt: 0,
+    staleTime: 1000 * 30,
+    refetchOnMount: 'always',
   });
 }

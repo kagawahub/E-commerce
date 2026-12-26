@@ -30,14 +30,11 @@ export function FlashSalesSection() {
   const scrollerRef = useRef<HTMLDivElement | null>(null);
 
   const config = flashSales?.config;
-  const startsMs = config ? new Date(config.starts_at).getTime() : 0;
   const endsMs = config ? new Date(config.ends_at).getTime() : 0;
 
   const isLive = Boolean(
     config?.is_visible &&
-      Number.isFinite(startsMs) &&
       Number.isFinite(endsMs) &&
-      nowMs >= startsMs &&
       nowMs < endsMs,
   );
 

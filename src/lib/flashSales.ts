@@ -8,9 +8,8 @@ export interface ActiveFlashDeal {
 
 export function isFlashSaleLive(config?: FlashSaleConfig | null, nowMs = Date.now()): boolean {
   if (!config?.is_visible) return false;
-  const startsMs = new Date(config.starts_at).getTime();
   const endsMs = new Date(config.ends_at).getTime();
-  return Number.isFinite(startsMs) && Number.isFinite(endsMs) && nowMs >= startsMs && nowMs < endsMs;
+  return Number.isFinite(endsMs) && nowMs < endsMs;
 }
 
 export function getActiveFlashDeal(
