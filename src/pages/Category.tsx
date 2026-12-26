@@ -15,7 +15,7 @@ type SortOption = 'featured' | 'price-asc' | 'price-desc' | 'newest';
 const BANNER_STYLES: Record<string, string> = {
   food: 'bg-[var(--color-cat-food-bg)] border-[#ECD6BA]',
   wine: 'bg-[var(--color-cat-wine-bg)] border-[#E7C6CE]',
-  laundry: 'bg-[var(--color-cat-laundry-bg)] border-[#C8DCE9]',
+  laundry: 'bg-[var(--color-cat-laundry-bg)] border-[#FDE68A]',
   'body-essentials': 'bg-[var(--color-cat-body-bg)] border-[#CADBCE]',
   gadgets: 'bg-[var(--color-cat-gadgets-bg)] border-[#CFD6E0]',
   all: 'bg-[var(--color-surface-subtle)] border-[var(--color-border)]',

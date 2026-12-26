@@ -53,7 +53,7 @@ const badgeVariants = cva(
         accent: 'bg-[#22C55E] text-[#14532D] font-semibold border border-[#16A34A]/30',
         wine: 'bg-[#DCFCE7] text-[#14532D] border border-[#86EFAC]',
         food: 'bg-[#DCFCE7] text-[#14532D] border border-[#86EFAC]',
-        laundry: 'bg-[#E0F2FE] text-[#0369A1] border border-[#7DD3FC]',
+        laundry: 'bg-[#FEF3C7] text-[#92400E] border border-[#FDE68A]',
         body: 'bg-[#F0FDF4] text-[#15803D] border border-[#86EFAC]',
         gadgets: 'bg-[#E2E8F0] text-[#334155] border border-[#CBD5E1]',
         neutral: 'bg-[#F0FDF4] text-[#334155] border border-[#D1F2DC]',
