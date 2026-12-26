@@ -131,7 +131,7 @@ export function Header() {
       )}
 
       {/* Main bar */}
-      <div className="mx-auto flex h-18 max-w-7xl items-center justify-between gap-2 px-4 sm:px-6 lg:gap-3 lg:px-8">
+      <div className="mx-auto flex h-18 max-w-[1440px] items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
         <div className="flex shrink-0 items-center gap-2">
           <button
             type="button"
@@ -147,10 +147,10 @@ export function Header() {
           </Link>
         </div>
 
-        {/* Desktop Nav with Category Mega-Menu */}
-        <nav aria-label="Main navigation" className="hidden min-w-0 items-center gap-0.5 lg:flex">
+        {/* Desktop Nav: compact Departments dropdown on lg, full category links on xl+, All Goods always visible */}
+        <nav aria-label="Main navigation" className="hidden shrink-0 items-center gap-1 lg:flex">
           <div
-            className="relative"
+            className="relative xl:hidden"
             onMouseEnter={() => setMegaOpen(true)}
             onMouseLeave={() => setMegaOpen(false)}
           >
@@ -158,7 +158,7 @@ export function Header() {
               type="button"
               aria-expanded={megaOpen}
               onClick={() => setMegaOpen((o) => !o)}
-              className="inline-flex shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-2 text-[13px] font-medium text-[var(--color-ink)] transition-colors hover:bg-[var(--color-surface-subtle)] xl:px-3 xl:text-sm"
+              className="inline-flex shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-full px-3 py-2 text-sm font-medium text-[var(--color-ink)] transition-colors hover:bg-[var(--color-surface-subtle)]"
             >
               {t.nav.departments}
               <ChevronDown
@@ -216,7 +216,7 @@ export function Header() {
               to={`/category/${cat.slug}`}
               className={({ isActive }) =>
                 cn(
-                  'shrink-0 whitespace-nowrap rounded-full px-2.5 py-2 text-[13px] font-medium transition-colors xl:px-3 xl:text-sm',
+                  'hidden shrink-0 whitespace-nowrap rounded-full px-2.5 py-2 text-[13px] font-medium transition-colors xl:inline-flex 2xl:px-3 2xl:text-sm',
                   isActive
                     ? 'bg-[var(--color-primary-soft)] text-[var(--color-primary)]'
                     : 'text-[var(--color-ink)]/85 hover:bg-[var(--color-surface-subtle)] hover:text-[var(--color-ink)]',
@@ -231,7 +231,7 @@ export function Header() {
             to="/shop"
             className={({ isActive }) =>
               cn(
-                'hidden shrink-0 whitespace-nowrap rounded-full px-2.5 py-2 text-[13px] font-medium transition-colors 2xl:inline-flex xl:px-3 xl:text-sm',
+                'inline-flex shrink-0 whitespace-nowrap rounded-full px-2.5 py-2 text-[13px] font-medium transition-colors 2xl:px-3 2xl:text-sm',
                 isActive
                   ? 'bg-[var(--color-primary-soft)] text-[var(--color-primary)]'
                   : 'text-[var(--color-ink)]/85 hover:bg-[var(--color-surface-subtle)]',
@@ -243,7 +243,7 @@ export function Header() {
         </nav>
 
         {/* Actions */}
-        <div className="flex shrink-0 items-center gap-1.5">
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
           {siteSettings.language_switcher_enabled && (
             <LanguageSwitcher className="hidden sm:inline-flex" />
           )}
@@ -252,20 +252,17 @@ export function Header() {
             type="button"
             onClick={() => setSearchOpen(true)}
             aria-label="Search products"
-            className="inline-flex h-10 shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] px-2.5 text-sm text-[var(--color-muted)] transition-colors hover:border-[var(--color-primary)] hover:text-[var(--color-ink)] xl:px-3.5"
+            className="inline-flex h-10 shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] px-2.5 text-sm text-[var(--color-muted)] transition-colors hover:border-[var(--color-primary)] hover:text-[var(--color-ink)] xl:px-3"
           >
             <Search className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span className="hidden xl:inline">{t.nav.searchShort}</span>
-            <kbd className="hidden rounded border border-[var(--color-border)] bg-[var(--color-bg)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--color-muted)] 2xl:inline">
-              Ctrl K
-            </kbd>
           </button>
 
           {user?.isAdmin && (
             <Link
               to="/admin"
               title={user.adminRole === 'manager' ? 'Manager Portal' : 'Owner Admin'}
-              className="hidden h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-[#86EFAC] bg-[#DCFCE7] px-3 text-xs font-semibold text-[#14532D] transition-colors hover:bg-[#BBF7D0] 2xl:inline-flex"
+              className="hidden h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-[#86EFAC] bg-[#DCFCE7] px-3 text-xs font-semibold text-[#14532D] transition-colors hover:bg-[#BBF7D0] xl:inline-flex"
             >
               <ShieldCheck className="h-4 w-4 text-[#15803D]" aria-hidden="true" />
               {user.adminRole === 'manager' ? 'Manager' : t.nav.admin}
