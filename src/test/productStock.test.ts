@@ -57,3 +57,35 @@ it('refuses a stock edit based on an outdated figure, then accepts it once re-ch
   await updateFullProductAdmin('p', form(20), [], 14);
   expect(requests.at(-1)).toMatchObject({ patch: { stock: 20 }, stock: 14 });
 });
+
+it('preserves untouched nested attributes like nutritionPer100g when editing price', async () => {
+  const existingAttributes = {
+    kind: 'food' as const,
+    origin: 'Germany',
+    ingredients: '100% Pure Sunflower Oil',
+    allergens: [],
+    dietary: ['vegan' as const],
+    nutritionPer100g: {
+      energy: '3404 kJ / 828 kcal',
+      fat: '92.0 g',
+      carbs: '0 g',
+      fibre: '0 g',
+      protein: '0 g',
+      salt: '0 g',
+    },
+  };
+
+  const edited = createProductSchema.parse({
+    name: 'Pure Sunflower Cooking Oil',
+    categorySlug: 'food',
+    priceGhs: 45,
+    stock: 15,
+    foodOrigin: 'Germany',
+    foodIngredients: '100% Pure Sunflower Oil',
+    foodAllergens: '',
+    foodDietary: ['vegan'],
+  });
+
+  await updateFullProductAdmin('p', edited, [], 15, existingAttributes);
+  expect(requests[0]!.patch?.attributes).toEqual(existingAttributes);
+});

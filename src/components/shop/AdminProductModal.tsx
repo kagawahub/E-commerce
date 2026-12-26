@@ -248,6 +248,7 @@ export function AdminProductModal({
           parsed.data,
           images,
           loadedStock,
+          productToEdit.attributes,
         );
         onSaved(updated, 'edit');
       } else {

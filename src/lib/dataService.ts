@@ -436,18 +436,28 @@ export async function uploadProductImage(file: File, slugHint: string): Promise<
   });
 }
 
-function buildAttributesFromForm(values: CreateProductFormValues): ProductAttributes {
+function buildAttributesFromForm(
+  values: CreateProductFormValues,
+  existing?: ProductAttributes,
+): ProductAttributes {
   switch (values.categorySlug) {
-    case 'food':
+    case 'food': {
+      const prev = existing?.kind === 'food' ? existing : null;
+      const parsedAllergens = values.foodAllergens
+        ? values.foodAllergens.split(',').map((s) => s.trim()).filter(Boolean)
+        : prev
+          ? []
+          : ['See packaging label'];
       return {
         kind: 'food',
-        origin: values.foodOrigin || 'Germany',
-        ingredients: values.foodIngredients || 'See packaging label for full ingredients.',
-        allergens: values.foodAllergens
-          ? values.foodAllergens.split(',').map((s) => s.trim()).filter(Boolean)
-          : ['See packaging label'],
+        origin: values.foodOrigin || prev?.origin || 'Germany',
+        ingredients:
+          values.foodIngredients ||
+          prev?.ingredients ||
+          'See packaging label for full ingredients.',
+        allergens: parsedAllergens,
         dietary: values.foodDietary,
-        nutritionPer100g: {
+        nutritionPer100g: prev?.nutritionPer100g ?? {
           energy: 'See pack label',
           fat: '—',
           carbs: '—',
@@ -456,48 +466,64 @@ function buildAttributesFromForm(values: CreateProductFormValues): ProductAttrib
           salt: '—',
         },
       };
-    case 'wine':
+    }
+    case 'wine': {
+      const prev = existing?.kind === 'wine' ? existing : null;
       return {
         kind: 'wine',
         vintage: values.wineVintage,
-        grape: values.wineGrape || 'German Varietal',
-        region: values.wineRegion || 'Germany',
-        abv: values.wineAbv || 'See bottle label',
-        volumeMl: 750,
+        grape: values.wineGrape || prev?.grape || 'German Varietal',
+        region: values.wineRegion || prev?.region || 'Germany',
+        abv: values.wineAbv || prev?.abv || 'See bottle label',
+        volumeMl: prev?.volumeMl ?? 750,
         sweetness: values.wineSweetness,
-        tastingNotes: [values.wineRegion || 'Germany', values.wineSweetness],
-        pairings: ['Grilled seafood', 'Poultry', 'Aged cheeses'],
-        allergens: ['Contains sulfites'],
+        tastingNotes: prev?.tastingNotes ?? [values.wineRegion || 'Germany', values.wineSweetness],
+        pairings: prev?.pairings ?? ['Grilled seafood', 'Poultry', 'Aged cheeses'],
+        allergens: prev?.allergens ?? ['Contains sulfites'],
       };
-    case 'laundry':
+    }
+    case 'laundry': {
+      const prev = existing?.kind === 'laundry' ? existing : null;
       return {
         kind: 'laundry',
         washes: values.laundryWashes,
-        scent: values.laundryScent || 'Classic Clean',
+        scent: values.laundryScent || prev?.scent || 'Classic Clean',
         ecoFriendly: values.laundryEco,
         sensitiveSkin: values.laundrySensitive,
-        usageNotes: values.laundryUsage || 'Follow dosage guide on pack.',
-        keyIngredients: 'See German pack label for full surfactant declaration.',
+        usageNotes: values.laundryUsage || prev?.usageNotes || 'Follow dosage guide on pack.',
+        keyIngredients:
+          prev?.keyIngredients ?? 'See German pack label for full surfactant declaration.',
       };
-    case 'body-essentials':
+    }
+    case 'body-essentials': {
+      const prev = existing?.kind === 'body' ? existing : null;
       return {
         kind: 'body',
-        skinType: values.bodySkinType || 'All skin types',
-        scent: values.bodyScent || 'Natural Botanical',
-        dermatologicallyTested: true,
+        skinType: values.bodySkinType || prev?.skinType || 'All skin types',
+        scent: values.bodyScent || prev?.scent || 'Natural Botanical',
+        dermatologicallyTested: prev?.dermatologicallyTested ?? true,
         vegan: values.bodyVegan,
-        keyIngredients: values.bodyIngredients || 'See German pack label for full INCI list.',
+        keyIngredients:
+          values.bodyIngredients ||
+          prev?.keyIngredients ||
+          'See German pack label for full INCI list.',
       };
-    case 'gadgets':
+    }
+    case 'gadgets': {
+      const prev = existing?.kind === 'gadgets' ? existing : null;
+      const parsedFeatures = values.gadgetFeatures
+        ? values.gadgetFeatures.split(',').map((s) => s.trim()).filter(Boolean)
+        : prev
+          ? []
+          : ['Engineered in Germany', 'Built for daily durability'];
       return {
         kind: 'gadgets',
-        powerSpec: values.gadgetPower || '220–240V (Ghana compatible)',
-        warranty: values.gadgetWarranty || '12-month store warranty',
-        keyFeatures: values.gadgetFeatures
-          ? values.gadgetFeatures.split(',').map((s) => s.trim()).filter(Boolean)
-          : ['Engineered in Germany', 'Built for daily durability'],
-        whatsInBox: values.gadgetBox || 'Main unit, power cord, and manual.',
+        powerSpec: values.gadgetPower || prev?.powerSpec || '220–240V (Ghana compatible)',
+        warranty: values.gadgetWarranty || prev?.warranty || '12-month store warranty',
+        keyFeatures: parsedFeatures,
+        whatsInBox: values.gadgetBox || prev?.whatsInBox || 'Main unit, power cord, and manual.',
       };
+    }
   }
 }
 
@@ -620,6 +646,7 @@ export async function updateFullProductAdmin(
   values: CreateProductFormValues,
   imageUrls: string[],
   loadedStock: number,
+  existingAttributes?: ProductAttributes,
 ): Promise<Product> {
   const brand = values.brand.trim() || "De Sista's";
   const unitLabel = values.unit_label.trim();
@@ -639,7 +666,7 @@ export async function updateFullProductAdmin(
 
   const images =
     imageUrls.length > 0 ? imageUrls : [DEFAULT_CATEGORY_IMAGES[values.categorySlug]];
-  const attributes = buildAttributesFromForm(values);
+  const attributes = buildAttributesFromForm(values, existingAttributes);
 
   if (isSupabaseConfigured && supabase) {
     const { data: catRow, error: catErr } = await supabase
