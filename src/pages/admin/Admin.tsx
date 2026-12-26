@@ -100,8 +100,14 @@ export function AdminPage() {
   const { data: orders = [] } = useOrders({ allForAdmin: true, enabled: Boolean(user?.isAdmin) });
   const { data: auditLogs = [] } = useAdminAuditLogs(Boolean(user?.isAdmin));
 
+  // Count of non-cancelled orders shown on the Orders tab label
+  const nonCancelledOrdersCount = useMemo(
+    () => orders.filter((o) => o.order_status !== 'cancelled').length,
+    [orders],
+  );
+
   // Count of actionable new orders (Paid or Cash-at-Pickup orders still Pending/Confirmed).
-  // Abandoned unpaid Paystack attempts do not trigger the badge.
+  // Abandoned unpaid Paystack attempts and cancelled orders do not trigger the badge.
   const newOrdersCount = useMemo(
     () =>
       orders.filter(
@@ -346,7 +352,7 @@ export function AdminPage() {
             className="relative"
           >
             <Package className="h-4 w-4" />
-            Orders ({orders.length})
+            Orders ({nonCancelledOrdersCount})
             {newOrdersCount > 0 && (
               <span
                 title={`${newOrdersCount} new ${newOrdersCount === 1 ? 'order' : 'orders'} to process`}
@@ -833,7 +839,10 @@ export function AdminPage() {
             orders.map((order) => (
               <div
                 key={order.id}
-                className="min-w-0 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-4 sm:p-5"
+                className={cn(
+                  'min-w-0 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-4 sm:p-5',
+                  order.order_status === 'cancelled' && 'opacity-70',
+                )}
               >
                 <div className="flex flex-wrap items-center justify-between gap-4">
                   <div className="min-w-0 break-words">
@@ -841,9 +850,13 @@ export function AdminPage() {
                       <p className="text-base font-semibold text-[var(--color-ink)]">
                         {order.order_number} · {order.guest_name}
                       </p>
-                      <Badge tone={isOrderPaid(order) ? 'success' : 'warning'}>
-                        {PAYMENT_STATUS_LABELS[order.payment_status]}
-                      </Badge>
+                      {order.order_status === 'cancelled' && !isOrderPaid(order) ? (
+                        <Badge tone="neutral">Cancelled</Badge>
+                      ) : (
+                        <Badge tone={isOrderPaid(order) ? 'success' : 'warning'}>
+                          {PAYMENT_STATUS_LABELS[order.payment_status]}
+                        </Badge>
+                      )}
                       {!isOrderPaid(order) &&
                         order.stock_status === 'released' &&
                         order.order_status !== 'cancelled' && (
