@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
+import { createJSONStorage, persist } from 'zustand/middleware';
 import {
   clearSessionActivity,
   recordSessionActivity,
@@ -267,6 +267,7 @@ export const useAuthStore = create<AuthState>()(
     }),
     {
       name: 'de-sistas-auth-v1',
+      storage: createJSONStorage(() => window.sessionStorage),
       partialize: (state) => ({ user: state.user }),
     },
   ),

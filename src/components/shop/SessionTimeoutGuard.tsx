@@ -12,7 +12,7 @@ const EXPIRED_MSG_KEY = 'de_sistas_session_expired_msg_v1';
 
 export function recordSessionActivity(nowMs = Date.now()): void {
   try {
-    localStorage.setItem(ACTIVITY_KEY, String(nowMs));
+    sessionStorage.setItem(ACTIVITY_KEY, String(nowMs));
   } catch {
     // Ignore storage quota errors
   }
@@ -20,7 +20,7 @@ export function recordSessionActivity(nowMs = Date.now()): void {
 
 export function readSessionActivity(): number | null {
   try {
-    const raw = localStorage.getItem(ACTIVITY_KEY);
+    const raw = sessionStorage.getItem(ACTIVITY_KEY);
     if (!raw) return null;
     const parsed = Number(raw);
     return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
@@ -31,7 +31,7 @@ export function readSessionActivity(): number | null {
 
 export function clearSessionActivity(): void {
   try {
-    localStorage.removeItem(ACTIVITY_KEY);
+    sessionStorage.removeItem(ACTIVITY_KEY);
   } catch {
     // Ignore storage quota errors
   }
