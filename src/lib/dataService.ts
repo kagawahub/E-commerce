@@ -15,6 +15,7 @@ import type {
   AdminRole,
   Category,
   CategorySlug,
+  CustomerNotification,
   FlashSaleConfig,
   FlashSaleData,
   FlashSaleItem,
@@ -810,6 +811,15 @@ export async function updateOrderStatusAdmin(
       .update({ order_status: orderStatus })
       .eq('id', orderId);
     if (error) throw new Error(error.message);
+
+    // Fire-and-forget customer status email via Resend (non-blocking)
+    try {
+      await supabase.functions.invoke('send-order-email', {
+        body: { type: 'status_update', orderId, orderStatus },
+      });
+    } catch {
+      // Status update already saved; email delivery is best-effort
+    }
     return;
   }
 
@@ -1528,4 +1538,44 @@ export async function removeFlashSaleItemAdmin(productId: string): Promise<void>
     ...current,
     items: current.items.filter((i) => i.product_id !== productId),
   });
+}
+
+// ---------------------------------------------------------------------------
+// Customer Order Status Notifications
+// ---------------------------------------------------------------------------
+
+export async function fetchCustomerNotifications(
+  customerId?: string,
+): Promise<CustomerNotification[]> {
+  if (!customerId || !isSupabaseConfigured || !supabase) return [];
+
+  const { data, error } = await supabase
+    .from('customer_notifications')
+    .select('*')
+    .eq('customer_id', customerId)
+    .order('created_at', { ascending: false })
+    .limit(30);
+
+  if (error || !data) return [];
+  return data as CustomerNotification[];
+}
+
+export async function markNotificationsRead(
+  customerId: string,
+  notificationId?: string,
+): Promise<void> {
+  if (!isSupabaseConfigured || !supabase) return;
+
+  let query = supabase
+    .from('customer_notifications')
+    .update({ is_read: true })
+    .eq('customer_id', customerId);
+
+  if (notificationId) {
+    query = query.eq('id', notificationId);
+  } else {
+    query = query.eq('is_read', false);
+  }
+
+  await query;
 }

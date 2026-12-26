@@ -152,3 +152,176 @@ export async function dispatchOrderEmails(
   );
   return { customerSent, ownerSent };
 }
+
+export interface OrderStatusEmailInput {
+  orderNumber: string;
+  orderStatus: string;
+  customerName: string;
+  customerEmail: string;
+  shippingZoneId: string;
+  totalPesewas: number;
+  items: OrderEmailLineItem[];
+}
+
+function getStatusCopy(orderStatus: string, isPickup: boolean): {
+  subjectPrefix: string;
+  heading: string;
+  body: string;
+  badgeBg: string;
+  badgeText: string;
+  step: number;
+} {
+  switch (orderStatus) {
+    case 'confirmed':
+      return {
+        subjectPrefix: 'Order Confirmed',
+        heading: 'Your order is confirmed!',
+        body: 'We have confirmed your order and our team is preparing your items at Agblezaa, Spintex.',
+        badgeBg: '#DCFCE7',
+        badgeText: '#14532D',
+        step: 1,
+      };
+    case 'packed':
+      return {
+        subjectPrefix: 'Order Packed',
+        heading: 'Your order has been packed!',
+        body: isPickup
+          ? 'Your items are packed and ready for collection at Agblezaa, Spintex.'
+          : 'Your items are packed and ready for rider dispatch across Greater Accra.',
+        badgeBg: '#DCFCE7',
+        badgeText: '#14532D',
+        step: 2,
+      };
+    case 'out_for_delivery':
+      return {
+        subjectPrefix: isPickup ? 'Ready for Pickup' : 'Out for Delivery',
+        heading: isPickup ? 'Your order is ready for handover!' : 'Your order is on the way!',
+        body: isPickup
+          ? 'Visit De Sista\'s at Agblezaa, Spintex (or send your rider) and tap Confirm Pickup before handover.'
+          : 'Your order has left our Spintex shop and is on its way to you.',
+        badgeBg: '#22C55E',
+        badgeText: '#14532D',
+        step: 3,
+      };
+    case 'delivered':
+      return {
+        subjectPrefix: isPickup ? 'Order Collected' : 'Order Delivered',
+        heading: isPickup ? 'Order collected — thank you!' : 'Order delivered — thank you!',
+        body: 'Thank you for shopping with De Sista\'s. We hope you love your German goods!',
+        badgeBg: '#14532D',
+        badgeText: '#FFFFFF',
+        step: 4,
+      };
+    case 'cancelled':
+      return {
+        subjectPrefix: 'Order Cancelled',
+        heading: 'Your order has been cancelled',
+        body: 'This order has been cancelled. If you have any questions or need assistance, reply or message us on WhatsApp.',
+        badgeBg: '#FEE2E2',
+        badgeText: '#991B1B',
+        step: -1,
+      };
+    default:
+      return {
+        subjectPrefix: 'Order Update',
+        heading: `Order status updated to ${orderStatus.replaceAll('_', ' ')}`,
+        body: 'There is a new status update on your order with De Sista\'s.',
+        badgeBg: '#F0FDF4',
+        badgeText: '#14532D',
+        step: 0,
+      };
+  }
+}
+
+export async function dispatchOrderStatusEmail(
+  input: OrderStatusEmailInput,
+): Promise<{ customerSent: boolean; skipped?: boolean }> {
+  const resendApiKey = Deno.env.get('RESEND_API_KEY');
+  if (!resendApiKey) {
+    return { customerSent: false, skipped: true };
+  }
+
+  const fromAddress = Deno.env.get('EMAIL_FROM') || "De Sista's <onboarding@resend.dev>";
+  const isPickup = input.shippingZoneId === 'accra-pickup';
+  const copy = getStatusCopy(input.orderStatus, isPickup);
+  const itemsHtml = buildItemsTableHtml(input.items);
+
+  const steps = isPickup
+    ? ['Confirmed', 'Packed', 'Ready', 'Collected']
+    : ['Confirmed', 'Packed', 'On the Way', 'Delivered'];
+
+  const progressHtml =
+    copy.step >= 0
+      ? `<table width="100%" cellspacing="0" cellpadding="0" style="margin:20px 0 22px;table-layout:fixed;">
+          <tr>
+            ${steps
+              .map((label, idx) => {
+                const reached = copy.step >= idx + 1;
+                return `<td style="padding:0 3px;vertical-align:top;">
+                  <div style="height:6px;border-radius:999px;background:${reached ? '#14532D' : '#DCFCE7'};"></div>
+                  <div style="margin-top:6px;font-family:sans-serif;font-size:11px;font-weight:600;color:${reached ? '#14532D' : '#64748B'};">${label}</div>
+                </td>`;
+              })
+              .join('')}
+          </tr>
+        </table>`
+      : '';
+
+  const html = `
+    <div style="background:#F0FDF4;padding:32px 16px;font-family:Inter,Arial,sans-serif;color:#1E293B;">
+      <div style="max-width:560px;margin:0 auto;background:#FFFFFF;border:1px solid #BBF7D0;border-radius:16px;padding:32px;">
+        <p style="margin:0;font-size:11px;letter-spacing:0.16em;text-transform:uppercase;color:#15803D;font-weight:700;">De Sista's · Order Status Update</p>
+        <div style="margin-top:12px;">
+          <span style="display:inline-block;padding:4px 12px;border-radius:999px;background:${copy.badgeBg};color:${copy.badgeText};font-size:12px;font-weight:700;">
+            ${escapeHtml(copy.subjectPrefix)}
+          </span>
+        </div>
+        <h1 style="margin:12px 0 8px;font-size:24px;color:#14532D;">${escapeHtml(copy.heading)}</h1>
+        <p style="margin:0;font-size:14px;line-height:1.6;color:#334155;">
+          Hi ${escapeHtml(input.customerName)}, ${escapeHtml(copy.body)}
+        </p>
+
+        ${progressHtml}
+
+        <p style="margin:0 0 8px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:#64748B;">
+          Order ${escapeHtml(input.orderNumber)}
+        </p>
+        <table width="100%" cellspacing="0" cellpadding="0" style="border-collapse:collapse;margin-bottom:16px;">
+          ${itemsHtml}
+        </table>
+
+        <table width="100%" cellspacing="0" cellpadding="0" style="font-size:14px;">
+          <tr>
+            <td style="padding:8px 0 0;font-weight:700;color:#14532D;">Total (GHS)</td>
+            <td align="right" style="padding:8px 0 0;font-weight:700;font-size:17px;color:#14532D;">${formatGhs(input.totalPesewas)}</td>
+          </tr>
+        </table>
+
+        <div style="margin-top:24px;text-align:center;">
+          <a href="https://desistas.vercel.app/account" style="display:inline-block;background:#14532D;color:#FFFFFF;text-decoration:none;padding:12px 22px;border-radius:999px;font-size:13px;font-weight:700;">
+            Track Your Order Status →
+          </a>
+        </div>
+      </div>
+    </div>
+  `;
+
+  try {
+    const res = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${resendApiKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        from: fromAddress,
+        to: [input.customerEmail],
+        subject: `${copy.subjectPrefix} — ${input.orderNumber} | De Sista's`,
+        html,
+      }),
+    });
+    return { customerSent: res.ok };
+  } catch {
+    return { customerSent: false };
+  }
+}

@@ -14,6 +14,7 @@ import {
   X,
 } from 'lucide-react';
 import { LanguageSwitcher } from '@/components/shop/LanguageSwitcher';
+import { NotificationBell } from '@/components/shop/NotificationBell';
 import { BrandLogo, Button } from '@/components/ui/Primitives';
 import { useCategories, useFlashSales, useProducts, useSiteSettings } from '@/hooks/useCatalog';
 import { translateCategory } from '@/i18n/translations';
@@ -259,6 +260,8 @@ export function Header() {
             <Search className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span className="hidden xl:inline">{t.nav.searchShort}</span>
           </button>
+
+          {user && !isAdminRoute && !user.isAdmin && <NotificationBell />}
 
           {user?.isAdmin && (
             <Link

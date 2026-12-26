@@ -1,15 +1,35 @@
 // Supabase Edge Function: send-order-email
-// Standalone endpoint for sending / resending branded customer receipts & owner alerts via Resend.
-// Staff only (public.admin_users). Checkout and Paystack settlement do not call this endpoint:
-// they import dispatchOrderEmails directly, so automatic order emails need no staff session.
+// Staff-only endpoint for sending order receipts OR automatic customer status-update emails via Resend.
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.95.3';
-import { dispatchOrderEmails, type OrderEmailInput } from '../_shared/orderEmail.ts';
+import {
+  dispatchOrderEmails,
+  dispatchOrderStatusEmail,
+  type OrderEmailInput,
+  type OrderEmailLineItem,
+} from '../_shared/orderEmail.ts';
 import { requireStaff } from '../_shared/staffAuth.ts';
 
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+};
+
+function jsonResponse(body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+  });
+}
+
 Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') {
+    return new Response('ok', { headers: corsHeaders });
+  }
+
   if (req.method !== 'POST') {
-    return new Response('Method Not Allowed', { status: 405 });
+    return new Response('Method Not Allowed', { status: 405, headers: corsHeaders });
   }
 
   const adminClient = createClient(
@@ -18,23 +38,55 @@ Deno.serve(async (req) => {
   );
   const staff = await requireStaff(req, adminClient);
   if (!staff.ok) {
-    return new Response(JSON.stringify({ error: staff.error }), {
-      status: staff.status,
-      headers: { 'Content-Type': 'application/json' },
+    return jsonResponse({ error: staff.error }, staff.status);
+  }
+
+  const body = (await req.json()) as
+    | ({ type: 'status_update'; orderId: string; orderStatus?: string })
+    | ({ type?: 'receipt' } & OrderEmailInput);
+
+  if (body.type === 'status_update' && 'orderId' in body && body.orderId) {
+    const { data: order, error } = await adminClient
+      .from('orders')
+      .select('order_number, order_status, guest_name, guest_email, shipping_zone_id, total_pesewas, order_items(product_name, unit_label, quantity, line_total_pesewas)')
+      .eq('id', body.orderId)
+      .maybeSingle();
+
+    if (error || !order) {
+      return jsonResponse({ error: 'Order not found' }, 404);
+    }
+
+    if (!order.guest_email) {
+      return jsonResponse({ customerSent: false, skipped: true });
+    }
+
+    const result = await dispatchOrderStatusEmail({
+      orderNumber: order.order_number as string,
+      orderStatus: (body.orderStatus || order.order_status) as string,
+      customerName: (order.guest_name as string) || 'Customer',
+      customerEmail: order.guest_email as string,
+      shippingZoneId: (order.shipping_zone_id as string) || 'greater-accra-delivery',
+      totalPesewas: Number(order.total_pesewas ?? 0),
+      items: ((order.order_items ?? []) as OrderEmailLineItem[]),
+    });
+
+    return jsonResponse({
+      ...result,
+      orderNumber: order.order_number,
+      note: result.skipped
+        ? 'RESEND_API_KEY not configured yet. Set RESEND_API_KEY in Supabase Secrets to enable live status emails.'
+        : undefined,
     });
   }
 
-  const payload = (await req.json()) as OrderEmailInput;
+  const payload = body as OrderEmailInput;
   const result = await dispatchOrderEmails(payload);
 
-  return new Response(
-    JSON.stringify({
-      ...result,
-      orderNumber: payload.orderNumber,
-      note: result.skipped
-        ? 'RESEND_API_KEY not configured yet. Run `npx supabase secrets set RESEND_API_KEY=... OWNER_ALERT_EMAIL=...` to enable live emails.'
-        : undefined,
-    }),
-    { status: 200, headers: { 'Content-Type': 'application/json' } },
-  );
+  return jsonResponse({
+    ...result,
+    orderNumber: payload.orderNumber,
+    note: result.skipped
+      ? 'RESEND_API_KEY not configured yet. Run `npx supabase secrets set RESEND_API_KEY=... OWNER_ALERT_EMAIL=...` to enable live emails.'
+      : undefined,
+  });
 });

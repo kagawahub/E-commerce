@@ -305,3 +305,15 @@ export interface FlashSaleData {
   config: FlashSaleConfig;
   items: FlashSaleItem[];
 }
+
+export interface CustomerNotification {
+  id: string;
+  customer_id: string;
+  order_id: string | null;
+  order_number: string;
+  order_status: OrderStatus;
+  title: string;
+  message: string;
+  is_read: boolean;
+  created_at: string;
+}

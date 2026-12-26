@@ -5,6 +5,7 @@ import {
   fetchAddresses,
   fetchAdminAuditLogs,
   fetchCategories,
+  fetchCustomerNotifications,
   fetchFlashSales,
   fetchInventoryMovements,
   fetchOrders,
@@ -102,5 +103,14 @@ export function useFlashSales() {
     initialDataUpdatedAt: 0,
     staleTime: 1000 * 30,
     refetchOnMount: 'always',
+  });
+}
+
+export function useCustomerNotifications(customerId?: string) {
+  return useQuery({
+    queryKey: ['customer-notifications', customerId ?? 'guest'],
+    queryFn: () => fetchCustomerNotifications(customerId),
+    enabled: Boolean(customerId),
+    refetchInterval: 30_000,
   });
 }
