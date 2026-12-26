@@ -7,6 +7,7 @@ import { CookieConsent } from '@/components/shop/CookieConsent';
 import { ErrorBoundary } from '@/components/shop/ErrorBoundary';
 import { Footer } from '@/components/shop/Footer';
 import { Header } from '@/components/shop/Header';
+import { SessionTimeoutGuard } from '@/components/shop/SessionTimeoutGuard';
 import { WhatsAppButton } from '@/components/shop/WhatsAppButton';
 import { AccountPage } from '@/pages/account/Account';
 import { AdminPage } from '@/pages/admin/Admin';
@@ -89,6 +90,7 @@ function AppShell() {
       </main>
       <Footer />
       <CartDrawer />
+      <SessionTimeoutGuard />
       <CookieConsent />
       <WhatsAppButton />
     </div>

@@ -14,6 +14,7 @@ import {
   Trash2,
   User,
 } from 'lucide-react';
+import { consumeSessionExpiredMessage } from '@/components/shop/SessionTimeoutGuard';
 import { Badge, Button, Input } from '@/components/ui/Primitives';
 import { getPaymentMethod } from '@/config/shop';
 import { useAddresses, useOrders } from '@/hooks/useCatalog';
@@ -77,7 +78,8 @@ export function AccountPage({ defaultMode = 'login' }: AccountPageProps) {
 
   useEffect(() => {
     setMode(defaultMode);
-    setFeedback(null);
+    const expiredMsg = consumeSessionExpiredMessage();
+    setFeedback(expiredMsg ? { type: 'error', text: expiredMsg } : null);
   }, [defaultMode]);
 
   useEffect(() => {

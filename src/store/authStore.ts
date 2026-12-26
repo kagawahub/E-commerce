@@ -1,5 +1,9 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import {
+  clearSessionActivity,
+  recordSessionActivity,
+} from '@/components/shop/SessionTimeoutGuard';
 import { isSupabaseConfigured, supabase } from '@/lib/supabase';
 import { useCartStore } from '@/store/cartStore';
 import type { UserProfile } from '@/types/database';
@@ -102,8 +106,12 @@ export const useAuthStore = create<AuthState>()(
           authListenerAttached = true;
           supabase.auth.onAuthStateChange((_event, session) => {
             if (!session?.user) {
+              clearSessionActivity();
               set({ user: null });
               return;
+            }
+            if (_event === 'SIGNED_IN') {
+              recordSessionActivity();
             }
             void hydrateProfile(session.user).then((profile) => {
               set({ user: profile });
@@ -250,6 +258,7 @@ export const useAuthStore = create<AuthState>()(
       },
 
       signOut: async () => {
+        clearSessionActivity();
         if (isSupabaseConfigured && supabase) {
           await supabase.auth.signOut();
         }
