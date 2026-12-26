@@ -1,8 +1,10 @@
 import { useMemo, useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
+import { useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import {
   ArrowRight,
+  CheckCircle2,
   Clock,
   Loader2,
   Minus,
@@ -15,8 +17,9 @@ import {
 import { Badge, Button } from '@/components/ui/Primitives';
 import { useOrders } from '@/hooks/useCatalog';
 import { useI18n } from '@/i18n/useI18n';
+import { confirmOrderPickup } from '@/lib/dataService';
 import { isOrderPaid, PAYMENT_STATUS_LABELS } from '@/lib/orderPayment';
-import { ORDER_STATUS_META, readRecentOrders } from '@/lib/recentOrders';
+import { ORDER_STATUS_META, readRecentOrders, saveRecentOrder } from '@/lib/recentOrders';
 import { cn, formatMoney, formatShortDate } from '@/lib/utils';
 import { useAuthStore } from '@/store/authStore';
 import {
@@ -33,8 +36,11 @@ export function CartDrawer() {
   const updateQuantity = useCartStore((s) => s.updateQuantity);
   const removeItem = useCartStore((s) => s.removeItem);
   const user = useAuthStore((s) => s.user);
+  const queryClient = useQueryClient();
 
   const [drawerTab, setDrawerTab] = useState<'basket' | 'orders'>('basket');
+  const [confirmingOrderNum, setConfirmingOrderNum] = useState<string | null>(null);
+  const [recentRevision, setRecentRevision] = useState(0);
 
   const { data: accountOrders = [], isLoading: ordersLoading } = useOrders({
     customerId: user?.id,
@@ -42,9 +48,26 @@ export function CartDrawer() {
   });
 
   const displayedOrders = useMemo(() => {
+    void recentRevision;
     if (user?.id) return accountOrders;
     return isOpen ? readRecentOrders() : [];
-  }, [user?.id, accountOrders, isOpen]);
+  }, [user?.id, accountOrders, isOpen, recentRevision]);
+
+  async function handleConfirmDrawerPickup(order: (typeof displayedOrders)[number]) {
+    setConfirmingOrderNum(order.order_number);
+    try {
+      const res = await confirmOrderPickup(order.order_number, order.guest_phone);
+      saveRecentOrder({
+        ...order,
+        pickup_confirmed: res.pickup_confirmed,
+        pickup_confirmed_at: res.pickup_confirmed_at,
+      });
+      setRecentRevision((r) => r + 1);
+      await queryClient.invalidateQueries({ queryKey: ['orders'] });
+    } finally {
+      setConfirmingOrderNum(null);
+    }
+  }
 
   const subtotal = selectCartSubtotal(items);
   const count = selectCartCount(items);
@@ -228,6 +251,45 @@ export function CartDrawer() {
                             {formatMoney(order.total_pesewas)}
                           </span>
                         </div>
+
+                        {order.shipping_zone_id === 'accra-pickup' &&
+                          order.order_status !== 'delivered' &&
+                          order.order_status !== 'cancelled' && (
+                            <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--color-border)]/70 pt-2">
+                              {order.pickup_confirmed ? (
+                                <Badge tone="success">
+                                  <CheckCircle2 className="h-3 w-3" />
+                                  Pickup Confirmed
+                                </Badge>
+                              ) : (
+                                <>
+                                  <span className="text-[11px] text-[var(--color-muted)]">
+                                    {order.pickup_code ? (
+                                      <>
+                                        Code:{' '}
+                                        <strong className="font-mono text-[var(--color-heading)]">
+                                          {order.pickup_code}
+                                        </strong>
+                                      </>
+                                    ) : (
+                                      'Confirm at handover'
+                                    )}
+                                  </span>
+                                  <Button
+                                    type="button"
+                                    size="sm"
+                                    disabled={confirmingOrderNum === order.order_number}
+                                    onClick={() => void handleConfirmDrawerPickup(order)}
+                                  >
+                                    <CheckCircle2 className="h-3.5 w-3.5" />
+                                    {confirmingOrderNum === order.order_number
+                                      ? 'Confirming…'
+                                      : 'Confirm Pickup'}
+                                  </Button>
+                                </>
+                              )}
+                            </div>
+                          )}
                       </div>
                     );
                   })}

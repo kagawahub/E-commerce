@@ -70,6 +70,7 @@ export async function settlePaidOrder(
         totalPesewas: order.total_pesewas,
         items: order.items,
         notes: order.notes ?? '',
+        pickupCode: (order as SettledOrder & { pickup_code?: string | null }).pickup_code ?? null,
       });
     } else if (outcome !== 'already_settled') {
       // Paid, but it cannot simply be fulfilled: the owner has to refund or restock

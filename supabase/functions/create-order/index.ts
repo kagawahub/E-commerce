@@ -302,6 +302,7 @@ Deno.serve(async (req) => {
           totalPesewas,
           items: lineItems,
           notes: input.notes,
+          pickupCode,
         });
       } catch (err) {
         // The order stands even if the email service is unavailable

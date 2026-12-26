@@ -21,6 +21,7 @@ export interface OrderEmailInput {
   totalPesewas: number;
   items: OrderEmailLineItem[];
   notes?: string;
+  pickupCode?: string | null;
 }
 
 function escapeHtml(raw: string): string {
@@ -87,6 +88,21 @@ export async function dispatchOrderEmails(
           <div><strong style="color:#1B1B1F;">Payment:</strong> ${escapeHtml(input.paymentMethodLabel)}</div>
           <div><strong style="color:#1B1B1F;">Delivery Address:</strong> ${escapeHtml(input.addressSummary)}</div>
         </div>
+
+        ${
+          input.pickupCode
+            ? `<div style="margin-top:18px;padding:16px;background:#F0FDF4;border:1px solid #86EFAC;border-radius:12px;font-family:sans-serif;text-align:center;">
+                <p style="margin:0;font-size:11px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:#15803D;">Spintex Pickup Handover Code</p>
+                <p style="margin:6px 0 10px;font-size:28px;font-weight:800;letter-spacing:0.18em;color:#14532D;font-family:monospace;">${escapeHtml(input.pickupCode)}</p>
+                <p style="margin:0 0 14px;font-size:12px;color:#334155;line-height:1.5;">
+                  Show this code to our staff at Agblezaa, Spintex and tap Confirm Pickup right before your parcel is handed to you or your rider.
+                </p>
+                <a href="https://desistas.vercel.app/pickup/${encodeURIComponent(input.orderNumber)}" style="display:inline-block;background:#14532D;color:#FFFFFF;text-decoration:none;padding:10px 20px;border-radius:999px;font-size:13px;font-weight:700;">
+                  Confirm Pickup Now →
+                </a>
+              </div>`
+            : ''
+        }
       </div>
     </div>
   `;
@@ -161,6 +177,8 @@ export interface OrderStatusEmailInput {
   shippingZoneId: string;
   totalPesewas: number;
   items: OrderEmailLineItem[];
+  pickupCode?: string | null;
+  pickupConfirmed?: boolean;
 }
 
 function getStatusCopy(orderStatus: string, isPickup: boolean): {
@@ -296,6 +314,22 @@ export async function dispatchOrderStatusEmail(
             <td align="right" style="padding:8px 0 0;font-weight:700;font-size:17px;color:#14532D;">${formatGhs(input.totalPesewas)}</td>
           </tr>
         </table>
+
+        ${
+          isPickup &&
+          input.pickupCode &&
+          !input.pickupConfirmed &&
+          input.orderStatus !== 'delivered' &&
+          input.orderStatus !== 'cancelled'
+            ? `<div style="margin-top:18px;padding:16px;background:#F0FDF4;border:1px solid #86EFAC;border-radius:12px;text-align:center;">
+                <p style="margin:0;font-size:11px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:#15803D;">Pickup Handover Code</p>
+                <p style="margin:6px 0 10px;font-size:26px;font-weight:800;letter-spacing:0.18em;color:#14532D;font-family:monospace;">${escapeHtml(input.pickupCode)}</p>
+                <a href="https://desistas.vercel.app/pickup/${encodeURIComponent(input.orderNumber)}" style="display:inline-block;background:#15803D;color:#FFFFFF;text-decoration:none;padding:10px 20px;border-radius:999px;font-size:13px;font-weight:700;">
+                  Confirm Pickup Now →
+                </a>
+              </div>`
+            : ''
+        }
 
         <div style="margin-top:24px;text-align:center;">
           <a href="https://desistas.vercel.app/account" style="display:inline-block;background:#14532D;color:#FFFFFF;text-decoration:none;padding:12px 22px;border-radius:999px;font-size:13px;font-weight:700;">

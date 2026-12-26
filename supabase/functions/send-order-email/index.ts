@@ -48,7 +48,7 @@ Deno.serve(async (req) => {
   if (body.type === 'status_update' && 'orderId' in body && body.orderId) {
     const { data: order, error } = await adminClient
       .from('orders')
-      .select('order_number, order_status, guest_name, guest_email, shipping_zone_id, total_pesewas, order_items(product_name, unit_label, quantity, line_total_pesewas)')
+      .select('order_number, order_status, guest_name, guest_email, shipping_zone_id, total_pesewas, pickup_code, pickup_confirmed, order_items(product_name, unit_label, quantity, line_total_pesewas)')
       .eq('id', body.orderId)
       .maybeSingle();
 
@@ -68,6 +68,8 @@ Deno.serve(async (req) => {
       shippingZoneId: (order.shipping_zone_id as string) || 'greater-accra-delivery',
       totalPesewas: Number(order.total_pesewas ?? 0),
       items: ((order.order_items ?? []) as OrderEmailLineItem[]),
+      pickupCode: (order.pickup_code as string | null) ?? null,
+      pickupConfirmed: Boolean(order.pickup_confirmed),
     });
 
     return jsonResponse({
