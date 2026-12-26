@@ -100,11 +100,14 @@ export function AdminPage() {
   const { data: orders = [] } = useOrders({ allForAdmin: true, enabled: Boolean(user?.isAdmin) });
   const { data: auditLogs = [] } = useAdminAuditLogs(Boolean(user?.isAdmin));
 
-  // Count of new orders that still need staff action (Pending or Confirmed, not yet Packed/Delivered/Cancelled)
+  // Count of actionable new orders (Paid or Cash-at-Pickup orders still Pending/Confirmed).
+  // Abandoned unpaid Paystack attempts do not trigger the badge.
   const newOrdersCount = useMemo(
     () =>
       orders.filter(
-        (o) => o.order_status === 'pending' || o.order_status === 'confirmed',
+        (o) =>
+          (o.order_status === 'pending' || o.order_status === 'confirmed') &&
+          (isOrderPaid(o) || o.payment_status === 'cod_due'),
       ).length,
     [orders],
   );
