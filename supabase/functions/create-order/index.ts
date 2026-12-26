@@ -115,13 +115,6 @@ Deno.serve(async (req) => {
       );
     }
 
-    if (!isCash) {
-      const cleanMomo = input.momoNumber.replace(/[\s-()]/g, '');
-      if (!/^(\+233|0)[235]\d{8}$/.test(cleanMomo)) {
-        return jsonResponse({ error: 'Enter a valid Ghana Mobile Money number' }, 400);
-      }
-    }
-
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
     const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
     const adminClient = createClient(supabaseUrl, serviceRoleKey);

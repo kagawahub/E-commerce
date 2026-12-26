@@ -87,12 +87,12 @@ describe('Ghana Checkout Zod Validator (Greater Accra Delivery, Pickup & MoMo)',
     expect(pickupOrder.success).toBe(true);
   });
 
-  it('requires a valid Ghana MoMo phone number for Mobile Money payments', () => {
+  it('allows online Paystack checkout without requiring a pre-entered MoMo number', () => {
     const res = checkoutFormSchema.safeParse({
       ...validBase,
-      momoNumber: '12345',
+      momoNumber: '',
     });
-    expect(res.success).toBe(false);
+    expect(res.success).toBe(true);
   });
 });
 

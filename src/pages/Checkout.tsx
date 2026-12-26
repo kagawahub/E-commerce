@@ -4,12 +4,12 @@ import {
   Banknote,
   Bike,
   CheckCircle2,
+  CreditCard,
   ExternalLink,
   Loader2,
   MapPin,
   MessageCircle,
   ShieldCheck,
-  Smartphone,
   Store,
 } from 'lucide-react';
 import { DeliveryPlatformModal } from '@/components/shop/DeliveryPlatformModal';
@@ -46,18 +46,6 @@ export function CheckoutPage() {
   const { data: catalogProducts = [] } = useProducts();
   const { data: siteSettings } = useSiteSettings();
 
-  const availablePaymentMethods = useMemo(
-    () =>
-      SHOP_CONFIG.paymentMethods.filter((m) => {
-        if (m.id === 'cash_on_delivery') return siteSettings.pickup_enabled;
-        if (m.id === 'momo_mtn') return siteSettings.momo_mtn_enabled;
-        if (m.id === 'momo_telecel') return siteSettings.momo_telecel_enabled;
-        if (m.id === 'momo_airteltigo') return siteSettings.momo_airteltigo_enabled;
-        return true;
-      }),
-    [siteSettings],
-  );
-
   const subtotal = selectCartSubtotal(items);
   const hasWine = selectCartHasWine(items);
 
@@ -79,7 +67,6 @@ export function CheckoutPage() {
   const [pickupConfirmError, setPickupConfirmError] = useState<string | null>(null);
 
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethodId>('momo_mtn');
-  const [momoNumber, setMomoNumber] = useState(user?.phone ?? '');
   const [notes, setNotes] = useState('');
 
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -141,9 +128,7 @@ export function CheckoutPage() {
   function chooseDelivery() {
     setShippingZoneId('greater-accra-delivery');
     if (isCash) {
-      setPaymentMethod(
-        availablePaymentMethods.find((m) => m.category === 'momo')?.id ?? 'momo_mtn',
-      );
+      setPaymentMethod('momo_mtn');
     }
   }
 
@@ -199,7 +184,7 @@ export function CheckoutPage() {
       deliveryPlatform: null,
       pickupConfirmed: false,
       paymentMethod,
-      momoNumber,
+      momoNumber: '',
       ageVerified18Plus: true,
       notes: noteParts.join(' · '),
       containsAlcohol: hasWine,
@@ -674,51 +659,56 @@ export function CheckoutPage() {
             </div>
           </section>
 
-          {/* 2. Pay First via Mobile Money */}
+          {/* 2. Payment via Paystack or Cash at Pickup */}
           <section className="rounded-[var(--radius-xl)] border border-[var(--color-border)] bg-[var(--color-surface)] p-6">
             <h2 className="font-serif-editorial text-xl font-semibold">
               2. Payment (GHS ₵)
             </h2>
             <p className="mt-1 text-xs text-[var(--color-muted)]">
-              Pay by Mobile Money first, then book your rider or pick up at Agblezaa, Spintex. You
-              can also pay in cash when you pick up.
+              Pay securely via Paystack (MTN MoMo, Telecel Cash, AT Money, or Card)
+              {siteSettings.pickup_enabled ? ', or pay cash when you pick up at Agblezaa, Spintex.' : '.'}
             </p>
 
-            <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-              {availablePaymentMethods.map((method) => {
-                const active = paymentMethod === method.id;
-                return (
-                  <button
-                    key={method.id}
-                    type="button"
-                    onClick={() => choosePaymentMethod(method.id)}
-                    className={cn(
-                      'flex cursor-pointer items-center justify-center gap-2 rounded-[var(--radius-md)] border px-4 py-3.5 text-sm font-semibold transition-all',
-                      active
-                        ? 'border-[var(--color-primary)] bg-[var(--color-primary-soft)]/55 text-[var(--color-ink)] ring-1 ring-[var(--color-primary)]'
-                        : 'border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-ink)] hover:border-[var(--color-border-strong)]',
-                    )}
-                  >
-                    <span
-                      className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full"
-                      style={{ backgroundColor: method.accentBg, color: method.accentText }}
-                    >
-                      {method.category === 'cash' ? (
-                        <Banknote className="h-3.5 w-3.5" aria-hidden="true" />
-                      ) : (
-                        <Smartphone className="h-3.5 w-3.5" aria-hidden="true" />
-                      )}
-                    </span>
-                    <span>{method.shortLabel}</span>
-                  </button>
-                );
-              })}
+            <div className={cn('mt-4 grid grid-cols-1 gap-2.5', siteSettings.pickup_enabled && 'sm:grid-cols-2')}>
+              <button
+                type="button"
+                onClick={() => choosePaymentMethod('momo_mtn')}
+                className={cn(
+                  'flex cursor-pointer items-center justify-center gap-2.5 rounded-[var(--radius-md)] border px-4 py-3.5 text-sm font-semibold transition-all',
+                  !isCash
+                    ? 'border-[var(--color-primary)] bg-[var(--color-primary-soft)]/55 text-[var(--color-ink)] ring-1 ring-[var(--color-primary)]'
+                    : 'border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-ink)] hover:border-[var(--color-border-strong)]',
+                )}
+              >
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--color-primary-soft)] text-[var(--color-primary)]">
+                  <CreditCard className="h-3.5 w-3.5" aria-hidden="true" />
+                </span>
+                <span>Pay Online (Paystack)</span>
+              </button>
+
+              {siteSettings.pickup_enabled && (
+                <button
+                  type="button"
+                  onClick={() => choosePaymentMethod('cash_on_delivery')}
+                  className={cn(
+                    'flex cursor-pointer items-center justify-center gap-2.5 rounded-[var(--radius-md)] border px-4 py-3.5 text-sm font-semibold transition-all',
+                    isCash
+                      ? 'border-[var(--color-primary)] bg-[var(--color-primary-soft)]/55 text-[var(--color-ink)] ring-1 ring-[var(--color-primary)]'
+                      : 'border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-ink)] hover:border-[var(--color-border-strong)]',
+                  )}
+                >
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#DCFCE7] text-[#14532D]">
+                    <Banknote className="h-3.5 w-3.5" aria-hidden="true" />
+                  </span>
+                  <span>Cash at Pickup</span>
+                </button>
+              )}
             </div>
             {errors.paymentMethod && (
               <p className="mt-2 text-xs text-[var(--color-danger)]">{errors.paymentMethod}</p>
             )}
 
-            {isCash ? (
+            {isCash && (
               <p className="mt-4 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-bg)] p-4 text-xs leading-relaxed text-[var(--color-muted)]">
                 Pay {formatMoney(totalPesewas)} in cash when you collect. We keep your items for{' '}
                 <strong className="text-[var(--color-ink)]">
@@ -726,26 +716,6 @@ export function CheckoutPage() {
                 </strong>
                 , then they go back on sale.
               </p>
-            ) : (
-              <div className="mt-4">
-                <label
-                  htmlFor="momoNumber"
-                  className="text-xs font-semibold text-[var(--color-ink)]"
-                >
-                  {getPaymentMethod(paymentMethod).shortLabel} Number *
-                </label>
-                <Input
-                  id="momoNumber"
-                  type="tel"
-                  value={momoNumber}
-                  onChange={(e) => setMomoNumber(e.target.value)}
-                  placeholder="024 123 4567"
-                  className="mt-1.5"
-                />
-                {errors.momoNumber && (
-                  <p className="mt-1 text-xs text-[var(--color-danger)]">{errors.momoNumber}</p>
-                )}
-              </div>
             )}
 
             <div className="mt-4">
