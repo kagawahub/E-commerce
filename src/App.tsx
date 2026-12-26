@@ -15,6 +15,7 @@ import { CartPage } from '@/pages/Cart';
 import { CategoryPage } from '@/pages/Category';
 import { CheckoutPage } from '@/pages/Checkout';
 import { DeliverLaunchPage } from '@/pages/DeliverLaunch';
+import { FlashSalesPage } from '@/pages/FlashSales';
 import { HomePage } from '@/pages/Home';
 import { LegalPage } from '@/pages/Legal';
 import { NotFoundPage } from '@/pages/NotFound';
@@ -69,6 +70,7 @@ function AppShell() {
             >
               <Routes location={location}>
                 <Route path="/" element={<HomePage />} />
+                <Route path="/flash-sales" element={<FlashSalesPage />} />
                 <Route path="/shop" element={<CategoryPage />} />
                 <Route path="/category/:slug" element={<CategoryPage />} />
                 <Route path="/product/:slug" element={<ProductPage />} />

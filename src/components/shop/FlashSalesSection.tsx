@@ -121,7 +121,7 @@ export function FlashSalesSection() {
           </div>
 
           <Link
-            to="/shop"
+            to="/flash-sales"
             className="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-xs font-bold text-[#14532D] shadow-sm transition-transform duration-200 hover:-translate-y-0.5 hover:bg-[#F0FDF4] sm:text-sm"
           >
             See All
