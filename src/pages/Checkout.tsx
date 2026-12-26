@@ -662,89 +662,17 @@ export function CheckoutPage() {
             </div>
           </section>
 
-          {/* 2. Payment via Paystack or Cash at Pickup */}
-          <section className="rounded-[var(--radius-xl)] border border-[var(--color-border)] bg-[var(--color-surface)] p-6">
-            <h2 className="font-serif-editorial text-xl font-semibold">
-              2. Payment (GHS ₵)
-            </h2>
-            <p className="mt-1 text-xs text-[var(--color-muted)]">
-              Pay securely via Paystack (MTN MoMo, Telecel Cash, AT Money, or Card)
-              {siteSettings.pickup_enabled ? ', or pay cash when you pick up at Agblezaa, Spintex.' : '.'}
-            </p>
-
-            <div className={cn('mt-4 grid grid-cols-1 gap-2.5', siteSettings.pickup_enabled && 'sm:grid-cols-2')}>
-              <button
-                type="button"
-                onClick={() => choosePaymentMethod('momo_mtn')}
-                className={cn(
-                  'flex cursor-pointer items-center justify-center gap-2.5 rounded-[var(--radius-md)] border px-4 py-3.5 text-sm font-semibold transition-all',
-                  !isCash
-                    ? 'border-[var(--color-primary)] bg-[var(--color-primary-soft)]/55 text-[var(--color-ink)] ring-1 ring-[var(--color-primary)]'
-                    : 'border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-ink)] hover:border-[var(--color-border-strong)]',
-                )}
-              >
-                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--color-primary-soft)] text-[var(--color-primary)]">
-                  <CreditCard className="h-3.5 w-3.5" aria-hidden="true" />
-                </span>
-                <span>Pay Online (Paystack)</span>
-              </button>
-
-              {siteSettings.pickup_enabled && (
-                <button
-                  type="button"
-                  onClick={() => choosePaymentMethod('cash_on_delivery')}
-                  className={cn(
-                    'flex cursor-pointer items-center justify-center gap-2.5 rounded-[var(--radius-md)] border px-4 py-3.5 text-sm font-semibold transition-all',
-                    isCash
-                      ? 'border-[var(--color-primary)] bg-[var(--color-primary-soft)]/55 text-[var(--color-ink)] ring-1 ring-[var(--color-primary)]'
-                      : 'border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-ink)] hover:border-[var(--color-border-strong)]',
-                  )}
-                >
-                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#DCFCE7] text-[#14532D]">
-                    <Banknote className="h-3.5 w-3.5" aria-hidden="true" />
-                  </span>
-                  <span>Cash at Pickup</span>
-                </button>
-              )}
-            </div>
-            {errors.paymentMethod && (
-              <p className="mt-2 text-xs text-[var(--color-danger)]">{errors.paymentMethod}</p>
-            )}
-
-            {isCash && (
-              <p className="mt-4 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-bg)] p-4 text-xs leading-relaxed text-[var(--color-muted)]">
-                Pay {formatMoney(totalPesewas)} in cash when you collect. We keep your items for{' '}
-                <strong className="text-[var(--color-ink)]">
-                  {SHOP_CONFIG.cashHoldHours} hours
-                </strong>
-                , then they go back on sale.
-              </p>
-            )}
-
-            <div className="mt-4">
-              <label htmlFor="notes" className="text-xs font-medium text-[var(--color-ink)]">
-                Order Notes (optional)
-              </label>
-              <Input
-                id="notes"
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-                placeholder="Preferred pickup time or gift note…"
-                className="mt-1.5"
-              />
-            </div>
-          </section>
-
-          {/* 3. Greater Accra Fulfillment: Delivery OR Pick up (No address form needed!) */}
+          {/* 2. Combined Delivery / Pick up & Payment */}
           <section className="rounded-[var(--radius-xl)] border border-[var(--color-border)] bg-[var(--color-surface)] p-6">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="flex items-center gap-2 font-serif-editorial text-xl font-semibold">
                 <MapPin className="h-5 w-5 text-[var(--color-primary)]" aria-hidden="true" />
-                3. Delivery or Pick up
+                2. Delivery, Pick up &amp; Payment
               </h2>
               <Badge tone="primary">{SHOP_CONFIG.serviceAreaLabel}</Badge>
             </div>
 
+            {/* Delivery or Pick up */}
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
               {siteSettings.delivery_enabled && (
                 <button
@@ -767,8 +695,7 @@ export function CheckoutPage() {
                   </div>
                   <p className="mt-3 text-base font-semibold text-[var(--color-ink)]">Delivery</p>
                   <p className="mt-1 text-xs leading-relaxed text-[var(--color-muted)]">
-                    After payment, choose Uber, Bolt, or Yango — our Agblezaa, Spintex pickup is
-                    pre-set and you enter your destination on the app.
+                    Pay online first, then dispatch via Uber, Bolt, or Yango from Agblezaa, Spintex.
                   </p>
                 </button>
               )}
@@ -793,22 +720,13 @@ export function CheckoutPage() {
                   <p className="mt-3 text-base font-semibold text-[var(--color-ink)]">Pick up</p>
                   <p className="mt-1 text-xs leading-relaxed text-[var(--color-muted)]">
                     Collect in person or send your own rider to{' '}
-                    {siteSettings.pickup_address || 'Agblezaa, Spintex'}. You confirm pickup before
-                    handover.
+                    {siteSettings.pickup_address || 'Agblezaa, Spintex'}.
                   </p>
                 </button>
               )}
             </div>
 
-            {shippingZoneId === 'greater-accra-delivery' ? (
-              <div className="mt-4 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-bg)] p-4 text-xs leading-relaxed text-[var(--color-muted)]">
-                <strong className="text-[var(--color-ink)]">How Delivery works:</strong> Pay for
-                your order below first. Right after payment, the{' '}
-                <strong className="text-[var(--color-ink)]">Uber / Bolt / Yango</strong> selector
-                opens with <strong className="text-[var(--color-ink)]">Agblezaa, Spintex</strong> as
-                the pickup location so you can enter your destination directly in the app.
-              </div>
-            ) : (
+            {shippingZoneId === 'accra-pickup' && (
               <div className="mt-4 space-y-3 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-bg)] p-4">
                 <div>
                   <p className="text-xs font-semibold uppercase tracking-wider text-[var(--color-primary)]">
@@ -867,13 +785,87 @@ export function CheckoutPage() {
                     />
                   </div>
                 )}
-
-                <p className="text-xs text-[var(--color-muted)]">
-                  {isCash ? 'After you order' : 'After payment'}, you&apos;ll get a <strong>Confirm Pickup</strong> button &amp;
-                  handover code to confirm right before we release the parcel.
-                </p>
               </div>
             )}
+
+            {/* Payment Option (GHS ₵) */}
+            <div className="mt-5 border-t border-[var(--color-border)] pt-5">
+              <p className="text-xs font-semibold uppercase tracking-wider text-[var(--color-muted)]">
+                Payment Method (GHS ₵)
+              </p>
+              <p className="mt-1 text-xs text-[var(--color-muted)]">
+                Pay securely via Paystack (MTN MoMo, Telecel Cash, AT Money, or Card)
+                {siteSettings.pickup_enabled ? ', or pay cash at pickup.' : '.'}
+              </p>
+
+              <div
+                className={cn(
+                  'mt-3 grid grid-cols-1 gap-2.5',
+                  siteSettings.pickup_enabled && 'sm:grid-cols-2',
+                )}
+              >
+                <button
+                  type="button"
+                  onClick={() => choosePaymentMethod('momo_mtn')}
+                  className={cn(
+                    'flex cursor-pointer items-center justify-center gap-2.5 rounded-[var(--radius-md)] border px-4 py-3 text-sm font-semibold transition-all',
+                    !isCash
+                      ? 'border-[var(--color-primary)] bg-[var(--color-primary-soft)]/55 text-[var(--color-ink)] ring-1 ring-[var(--color-primary)]'
+                      : 'border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-ink)] hover:border-[var(--color-border-strong)]',
+                  )}
+                >
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--color-primary-soft)] text-[var(--color-primary)]">
+                    <CreditCard className="h-3.5 w-3.5" aria-hidden="true" />
+                  </span>
+                  <span>Pay Online (Paystack)</span>
+                </button>
+
+                {siteSettings.pickup_enabled && (
+                  <button
+                    type="button"
+                    onClick={() => choosePaymentMethod('cash_on_delivery')}
+                    className={cn(
+                      'flex cursor-pointer items-center justify-center gap-2.5 rounded-[var(--radius-md)] border px-4 py-3 text-sm font-semibold transition-all',
+                      isCash
+                        ? 'border-[var(--color-primary)] bg-[var(--color-primary-soft)]/55 text-[var(--color-ink)] ring-1 ring-[var(--color-primary)]'
+                        : 'border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-ink)] hover:border-[var(--color-border-strong)]',
+                    )}
+                  >
+                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#DCFCE7] text-[#14532D]">
+                      <Banknote className="h-3.5 w-3.5" aria-hidden="true" />
+                    </span>
+                    <span>Cash at Pickup</span>
+                  </button>
+                )}
+              </div>
+              {errors.paymentMethod && (
+                <p className="mt-2 text-xs text-[var(--color-danger)]">{errors.paymentMethod}</p>
+              )}
+
+              {isCash && (
+                <p className="mt-3 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-bg)] p-3.5 text-xs leading-relaxed text-[var(--color-muted)]">
+                  Pay {formatMoney(totalPesewas)} in cash when you collect. We keep your items for{' '}
+                  <strong className="text-[var(--color-ink)]">
+                    {SHOP_CONFIG.cashHoldHours} hours
+                  </strong>
+                  , then they go back on sale.
+                </p>
+              )}
+            </div>
+
+            {/* Optional Order Notes */}
+            <div className="mt-4">
+              <label htmlFor="notes" className="text-xs font-medium text-[var(--color-ink)]">
+                Order Notes (optional)
+              </label>
+              <Input
+                id="notes"
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                placeholder="Preferred pickup time or gift note…"
+                className="mt-1.5"
+              />
+            </div>
           </section>
         </div>
 
