@@ -27,12 +27,12 @@
   --color-cat-food-bg: #dcfce7;
   --color-cat-wine: #14532d;
   --color-cat-wine-bg: #dcfce7;
-  --color-cat-laundry: #92400e;
-  --color-cat-laundry-bg: #fef3c7;
+  --color-cat-laundry: #14532d;
+  --color-cat-laundry-bg: #dcfce7;
   --color-cat-body: #14532d;
   --color-cat-body-bg: #dcfce7;
-  --color-cat-gadgets: #334155;
-  --color-cat-gadgets-bg: #e2e8f0;
+  --color-cat-gadgets: #14532d;
+  --color-cat-gadgets-bg: #dcfce7;
 
   /* Status tokens */
   --color-success: #15803d;
