@@ -644,7 +644,9 @@ export function AccountPage({ defaultMode = 'login' }: AccountPageProps) {
                       ))}
                     </ul>
 
-                  {order.shipping_zone_id === 'accra-pickup' && (
+                  {order.shipping_zone_id === 'accra-pickup' &&
+                    order.order_status !== 'delivered' &&
+                    order.order_status !== 'cancelled' && (
                     <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--color-border)] pt-3">
                       {order.pickup_confirmed ? (
                         <Badge tone="success">

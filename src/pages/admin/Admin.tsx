@@ -856,6 +856,8 @@ export function AdminPage() {
                         </Badge>
                       )}
                       {order.shipping_zone_id === 'accra-pickup' &&
+                        order.order_status !== 'delivered' &&
+                        order.order_status !== 'cancelled' &&
                         (!isOrderPaid(order) || order.stock_status === 'short' ? (
                           <Badge tone="warning">
                             <ShieldAlert className="h-3 w-3" />
@@ -872,9 +874,11 @@ export function AdminPage() {
                             Awaiting Buyer Pickup Confirmation
                           </Badge>
                         ))}
-                      {order.pickup_code && (
-                        <Badge tone="neutral">Code: {order.pickup_code}</Badge>
-                      )}
+                      {order.pickup_code &&
+                        order.order_status !== 'delivered' &&
+                        order.order_status !== 'cancelled' && (
+                          <Badge tone="neutral">Code: {order.pickup_code}</Badge>
+                        )}
                     </div>
                     <p className="mt-1 text-xs text-[var(--color-muted)]">
                       {formatShortDate(order.created_at)} · {order.guest_phone} ·{' '}
