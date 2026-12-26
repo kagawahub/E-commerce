@@ -1,9 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
 import {
+  DEFAULT_FLASH_SALE_DATA,
   DEFAULT_SITE_SETTINGS,
   fetchAddresses,
   fetchAdminAuditLogs,
   fetchCategories,
+  fetchFlashSales,
   fetchInventoryMovements,
   fetchOrders,
   fetchProductBySlug,
@@ -88,5 +90,14 @@ export function useAdminAuditLogs(enabled: boolean) {
     queryKey: ['admin-audit-logs'],
     queryFn: fetchAdminAuditLogs,
     enabled,
+  });
+}
+
+export function useFlashSales() {
+  return useQuery({
+    queryKey: ['flash-sales'],
+    queryFn: fetchFlashSales,
+    initialData: DEFAULT_FLASH_SALE_DATA,
+    staleTime: 1000 * 60,
   });
 }

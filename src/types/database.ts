@@ -282,3 +282,26 @@ export interface AdminAuditLog {
   metadata: Record<string, unknown>;
   created_at: string;
 }
+
+export interface FlashSaleConfig {
+  id: 'default';
+  is_visible: boolean;
+  title: string;
+  starts_at: string;
+  ends_at: string;
+  updated_at?: string;
+}
+
+export interface FlashSaleItem {
+  id: string;
+  product_id: string;
+  sale_price_pesewas: number;
+  sort_order: number;
+  created_at?: string;
+  updated_at?: string;
+}
+
+export interface FlashSaleData {
+  config: FlashSaleConfig;
+  items: FlashSaleItem[];
+}

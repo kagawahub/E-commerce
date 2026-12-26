@@ -79,6 +79,13 @@ const FIELD_LABELS: Record<string, string> = {
   momo_airteltigo_enabled: 'AT Money',
   whatsapp_button_enabled: 'WhatsApp Button',
   language_switcher_enabled: 'Language Switcher',
+
+  // Flash Sales
+  is_visible: 'Landing Page Visibility',
+  title: 'Section Title',
+  starts_at: 'Sale Start',
+  ends_at: 'Sale End',
+  sale_price_pesewas: 'Flash Sale Price',
 };
 
 const YES_NO_KEYS = new Set([

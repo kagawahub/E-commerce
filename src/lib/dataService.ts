@@ -15,6 +15,9 @@ import type {
   AdminRole,
   Category,
   CategorySlug,
+  FlashSaleConfig,
+  FlashSaleData,
+  FlashSaleItem,
   InventoryMovement,
   InventoryMovementType,
   InventoryPaymentMethod,
@@ -1359,4 +1362,170 @@ export async function fetchAdminAuditLogs(): Promise<AdminAuditLog[]> {
     .limit(300);
   if (error) throw new Error(error.message);
   return data as AdminAuditLog[];
+}
+
+// ---------------------------------------------------------------------------
+// Flash Sales (landing page deals + admin management)
+// ---------------------------------------------------------------------------
+
+const DEMO_FLASH_SALES_KEY = 'de_sistas_demo_flash_sales_v1';
+
+export const DEFAULT_FLASH_SALE_DATA: FlashSaleData = {
+  config: {
+    id: 'default',
+    is_visible: false,
+    title: 'Flash Sales',
+    starts_at: new Date().toISOString(),
+    ends_at: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
+  },
+  items: [],
+};
+
+function readDemoFlashSales(): FlashSaleData {
+  try {
+    const raw = localStorage.getItem(DEMO_FLASH_SALES_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as FlashSaleData;
+      if (parsed?.config && Array.isArray(parsed.items)) return parsed;
+    }
+  } catch {
+    // Fallback to default
+  }
+  return DEFAULT_FLASH_SALE_DATA;
+}
+
+function writeDemoFlashSales(data: FlashSaleData) {
+  try {
+    localStorage.setItem(DEMO_FLASH_SALES_KEY, JSON.stringify(data));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+export async function fetchFlashSales(): Promise<FlashSaleData> {
+  if (isSupabaseConfigured && supabase) {
+    const [configRes, itemsRes] = await Promise.all([
+      supabase.from('flash_sale_config').select('*').eq('id', 'default').maybeSingle(),
+      supabase
+        .from('flash_sale_items')
+        .select('*')
+        .order('sort_order', { ascending: true })
+        .order('created_at', { ascending: true }),
+    ]);
+
+    if (configRes.error && itemsRes.error) {
+      return DEFAULT_FLASH_SALE_DATA;
+    }
+
+    const config: FlashSaleConfig = configRes.data
+      ? (configRes.data as FlashSaleConfig)
+      : DEFAULT_FLASH_SALE_DATA.config;
+
+    const items: FlashSaleItem[] = Array.isArray(itemsRes.data)
+      ? (itemsRes.data as FlashSaleItem[])
+      : [];
+
+    return { config, items };
+  }
+
+  return readDemoFlashSales();
+}
+
+export async function updateFlashSaleConfigAdmin(
+  patch: Partial<Pick<FlashSaleConfig, 'is_visible' | 'title' | 'starts_at' | 'ends_at'>>,
+): Promise<FlashSaleConfig> {
+  if (isSupabaseConfigured && supabase) {
+    const { data, error } = await supabase
+      .from('flash_sale_config')
+      .upsert(
+        {
+          id: 'default',
+          ...patch,
+        },
+        { onConflict: 'id' },
+      )
+      .select('*')
+      .single();
+
+    if (error || !data) {
+      throw new Error(error?.message ?? 'Could not save Flash Sales settings.');
+    }
+    return data as FlashSaleConfig;
+  }
+
+  const current = readDemoFlashSales();
+  const nextConfig: FlashSaleConfig = {
+    ...current.config,
+    ...patch,
+    updated_at: new Date().toISOString(),
+  };
+  writeDemoFlashSales({ ...current, config: nextConfig });
+  return nextConfig;
+}
+
+export async function upsertFlashSaleItemAdmin(
+  productId: string,
+  salePricePesewas: number,
+  sortOrder = 0,
+): Promise<FlashSaleItem> {
+  const cleanPrice = Math.round(salePricePesewas);
+  if (!Number.isFinite(cleanPrice) || cleanPrice <= 0) {
+    throw new Error('Flash sale price must be greater than ₵0.00.');
+  }
+
+  if (isSupabaseConfigured && supabase) {
+    const { data, error } = await supabase
+      .from('flash_sale_items')
+      .upsert(
+        {
+          product_id: productId,
+          sale_price_pesewas: cleanPrice,
+          sort_order: sortOrder,
+        },
+        { onConflict: 'product_id' },
+      )
+      .select('*')
+      .single();
+
+    if (error || !data) {
+      throw new Error(error?.message ?? 'Could not save Flash Sale item.');
+    }
+    return data as FlashSaleItem;
+  }
+
+  const current = readDemoFlashSales();
+  const existing = current.items.find((i) => i.product_id === productId);
+  const now = new Date().toISOString();
+  const nextItem: FlashSaleItem = existing
+    ? { ...existing, sale_price_pesewas: cleanPrice, sort_order: sortOrder, updated_at: now }
+    : {
+        id: `fs-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        product_id: productId,
+        sale_price_pesewas: cleanPrice,
+        sort_order: sortOrder,
+        created_at: now,
+        updated_at: now,
+      };
+  const nextItems = existing
+    ? current.items.map((i) => (i.product_id === productId ? nextItem : i))
+    : [...current.items, nextItem];
+  writeDemoFlashSales({ ...current, items: nextItems });
+  return nextItem;
+}
+
+export async function removeFlashSaleItemAdmin(productId: string): Promise<void> {
+  if (isSupabaseConfigured && supabase) {
+    const { error } = await supabase
+      .from('flash_sale_items')
+      .delete()
+      .eq('product_id', productId);
+    if (error) throw new Error(error.message);
+    return;
+  }
+
+  const current = readDemoFlashSales();
+  writeDemoFlashSales({
+    ...current,
+    items: current.items.filter((i) => i.product_id !== productId),
+  });
 }

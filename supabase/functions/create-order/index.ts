@@ -173,7 +173,7 @@ Deno.serve(async (req) => {
     });
     if (releaseError) console.error('release_stock_holds failed:', releaseError.message);
 
-    // Authoritative server-side price lookup. create_held_order makes the final stock check.
+    // Authoritative server-side price lookup (including active Flash Sales). create_held_order makes the final stock check.
     const productIds = Array.from(new Set(input.items.map((i) => i.productId)));
     const { data: products, error: prodError } = await adminClient
       .from('products')
@@ -182,6 +182,32 @@ Deno.serve(async (req) => {
 
     if (prodError || !products || products.length !== productIds.length) {
       return jsonResponse({ error: 'One or more products are unavailable' }, 400);
+    }
+
+    // Apply discounted Flash Sale prices only when the sale is visible and within its live window
+    const flashPriceByProduct = new Map<string, number>();
+    const { data: flashConfig } = await adminClient
+      .from('flash_sale_config')
+      .select('is_visible, starts_at, ends_at')
+      .eq('id', 'default')
+      .maybeSingle();
+
+    const nowMs = Date.now();
+    const flashIsLive =
+      Boolean(flashConfig?.is_visible) &&
+      new Date(flashConfig!.starts_at).getTime() <= nowMs &&
+      new Date(flashConfig!.ends_at).getTime() > nowMs;
+
+    if (flashIsLive) {
+      const { data: flashItems } = await adminClient
+        .from('flash_sale_items')
+        .select('product_id, sale_price_pesewas')
+        .in('product_id', productIds);
+      for (const fi of flashItems ?? []) {
+        if (typeof fi.sale_price_pesewas === 'number' && fi.sale_price_pesewas > 0) {
+          flashPriceByProduct.set(fi.product_id as string, fi.sale_price_pesewas);
+        }
+      }
     }
 
     let subtotalPesewas = 0;
@@ -194,7 +220,12 @@ Deno.serve(async (req) => {
         : (product.categories as { slug: string } | null)?.slug;
       if (categorySlug === 'wine') containsAlcohol = true;
 
-      const lineTotal = product.price_pesewas * item.quantity;
+      const flashPrice = flashPriceByProduct.get(product.id);
+      const effectivePrice =
+        flashPrice !== undefined && flashPrice < product.price_pesewas
+          ? flashPrice
+          : product.price_pesewas;
+      const lineTotal = effectivePrice * item.quantity;
       subtotalPesewas += lineTotal;
 
       return {
@@ -203,7 +234,7 @@ Deno.serve(async (req) => {
         product_slug: product.slug,
         unit_label: product.unit_label,
         quantity: item.quantity,
-        unit_price_pesewas: product.price_pesewas,
+        unit_price_pesewas: effectivePrice,
         line_total_pesewas: lineTotal,
       };
     });

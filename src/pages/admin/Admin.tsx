@@ -25,9 +25,11 @@ import {
   Store,
   Trash2,
   Users,
+  Zap,
 } from 'lucide-react';
 import { AdminAccountsPanel } from '@/components/shop/AdminAccountsPanel';
 import { AdminAuditLogPanel } from '@/components/shop/AdminAuditLogPanel';
+import { AdminFlashSalesPanel } from '@/components/shop/AdminFlashSalesPanel';
 import { AdminInventoryPanel } from '@/components/shop/AdminInventoryPanel';
 import { AdminProductModal } from '@/components/shop/AdminProductModal';
 import { CashPaymentButton } from '@/components/shop/CashPaymentButton';
@@ -70,7 +72,7 @@ export function AdminPage() {
   const isOwner = user?.adminRole === 'admin';
 
   const [tab, setTab] = useState<
-    'products' | 'orders' | 'inventory' | 'activity' | 'admins' | 'settings'
+    'products' | 'flash_sales' | 'orders' | 'inventory' | 'activity' | 'admins' | 'settings'
   >('products');
   const activeTab = !isOwner && tab === 'admins' ? 'products' : tab;
 
@@ -316,6 +318,14 @@ export function AdminPage() {
           >
             <Store className="h-4 w-4" />
             Products ({products.length})
+          </Button>
+          <Button
+            variant={activeTab === 'flash_sales' ? 'primary' : 'outline'}
+            size="sm"
+            onClick={() => setTab('flash_sales')}
+          >
+            <Zap className="h-4 w-4" />
+            Flash Sales
           </Button>
           <Button
             variant={activeTab === 'orders' ? 'primary' : 'outline'}
@@ -917,6 +927,10 @@ export function AdminPage() {
             ))
           )}
         </div>
+      )}
+
+      {activeTab === 'flash_sales' && (
+        <AdminFlashSalesPanel products={products} onToast={showToast} />
       )}
 
       {activeTab === 'inventory' && (

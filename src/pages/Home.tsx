@@ -9,6 +9,7 @@ import {
   Truck,
   Wine,
 } from 'lucide-react';
+import { FlashSalesSection } from '@/components/shop/FlashSalesSection';
 import { ProductCard, ProductCardSkeleton } from '@/components/shop/ProductCard';
 import { Badge, Button, Input } from '@/components/ui/Primitives';
 import { useCategories, useProducts, useSiteSettings } from '@/hooks/useCatalog';
@@ -171,6 +172,9 @@ export function HomePage() {
           </motion.div>
         </div>
       </section>
+
+      {/* FLASH SALES SECTION (shown when enabled & live in Admin) */}
+      <FlashSalesSection />
 
       {/* FOUR DEPARTMENTS */}
       <section className="mx-auto max-w-7xl px-4 pt-16 sm:px-6 lg:px-8 lg:pt-24">
