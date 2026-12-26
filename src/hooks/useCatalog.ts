@@ -50,7 +50,7 @@ export function useOrders(options?: { customerId?: string; allForAdmin?: boolean
         allForAdmin: options?.allForAdmin,
       }),
     enabled: options?.enabled ?? true,
-    refetchInterval: options?.allForAdmin ? 15_000 : false,
+    refetchInterval: options?.allForAdmin ? 5_000 : false,
   });
 }
 
