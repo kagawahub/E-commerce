@@ -15,9 +15,10 @@ import {
 } from 'lucide-react';
 import { LanguageSwitcher } from '@/components/shop/LanguageSwitcher';
 import { BrandLogo, Button } from '@/components/ui/Primitives';
-import { useCategories, useProducts, useSiteSettings } from '@/hooks/useCatalog';
+import { useCategories, useFlashSales, useProducts, useSiteSettings } from '@/hooks/useCatalog';
 import { translateCategory } from '@/i18n/translations';
 import { useI18n } from '@/i18n/useI18n';
+import { getActiveFlashDeal } from '@/lib/flashSales';
 import { cn, formatMoney } from '@/lib/utils';
 import { useAuthStore } from '@/store/authStore';
 import { selectCartCount, useCartStore } from '@/store/cartStore';
@@ -27,6 +28,7 @@ export function Header() {
   const { locale, t } = useI18n();
   const { data: categories = [] } = useCategories();
   const { data: products = [] } = useProducts();
+  const { data: flashSales } = useFlashSales();
   const { data: siteSettings } = useSiteSettings();
   const items = useCartStore((s) => s.items);
   const openCart = useCartStore((s) => s.openCart);
@@ -459,17 +461,38 @@ export function Header() {
                           className="h-12 w-10 shrink-0 rounded-lg object-cover"
                         />
                         <div className="min-w-0 flex-1">
-                          <p className="truncate text-sm font-medium text-[var(--color-ink)]">
-                            {p.name}
-                          </p>
+                          <div className="flex items-center gap-1.5">
+                            <p className="truncate text-sm font-medium text-[var(--color-ink)]">
+                              {p.name}
+                            </p>
+                            {getActiveFlashDeal(flashSales, p.id, p.price_pesewas) && (
+                              <span className="shrink-0 rounded-full bg-[#14532D] px-1.5 py-0.5 text-[10px] font-bold text-white">
+                                Flash Sale
+                              </span>
+                            )}
+                          </div>
                           <p className="text-xs text-[var(--color-muted)]">
                             {p.brand}
                             {p.unit_label ? ` · ${p.unit_label}` : ''}
                           </p>
                         </div>
-                        <span className="text-sm font-semibold text-[var(--color-primary)]">
-                          {formatMoney(p.price_pesewas)}
-                        </span>
+                        {(() => {
+                          const deal = getActiveFlashDeal(flashSales, p.id, p.price_pesewas);
+                          return deal ? (
+                            <div className="text-right">
+                              <span className="block text-sm font-semibold text-[var(--color-primary)]">
+                                {formatMoney(deal.salePricePesewas)}
+                              </span>
+                              <span className="block text-[11px] text-[var(--color-muted)] line-through">
+                                {formatMoney(p.price_pesewas)}
+                              </span>
+                            </div>
+                          ) : (
+                            <span className="text-sm font-semibold text-[var(--color-primary)]">
+                              {formatMoney(p.price_pesewas)}
+                            </span>
+                          );
+                        })()}
                       </button>
                     </li>
                   ))}

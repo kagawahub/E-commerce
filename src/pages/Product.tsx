@@ -10,13 +10,15 @@ import {
   ShieldCheck,
   ShoppingBag,
   Truck,
+  Zap,
 } from 'lucide-react';
 import { ProductCard } from '@/components/shop/ProductCard';
 import { Badge, Button, Skeleton } from '@/components/ui/Primitives';
-import { useProduct, useProducts } from '@/hooks/useCatalog';
+import { useFlashSales, useProduct, useProducts } from '@/hooks/useCatalog';
 import { useDocumentMeta } from '@/hooks/useDocumentMeta';
 import { translateBadge, translateCategory } from '@/i18n/translations';
 import { useI18n } from '@/i18n/useI18n';
+import { getActiveFlashDeal } from '@/lib/flashSales';
 import { buildWhatsAppUrl, cn, formatMoney, formatUnitPrice } from '@/lib/utils';
 import { useCartStore } from '@/store/cartStore';
 
@@ -24,6 +26,7 @@ export function ProductPage() {
   const { locale, t } = useI18n();
   const { slug } = useParams<{ slug: string }>();
   const { data: product, isLoading } = useProduct(slug);
+  const { data: flashSales } = useFlashSales();
   const { data: relatedAll = [] } = useProducts({
     categorySlug: product?.category_slug,
   });
@@ -31,6 +34,13 @@ export function ProductPage() {
   const addItem = useCartStore((s) => s.addItem);
   const [selectedImageIdx, setSelectedImageIdx] = useState(0);
   const [quantity, setQuantity] = useState(1);
+
+  const flashDeal = product
+    ? getActiveFlashDeal(flashSales, product.id, product.price_pesewas)
+    : null;
+  const effectivePricePesewas = flashDeal
+    ? flashDeal.salePricePesewas
+    : (product?.price_pesewas ?? 0);
 
   const jsonLd = useMemo(() => {
     if (!product) return null;
@@ -44,12 +54,12 @@ export function ProductPage() {
       offers: {
         '@type': 'Offer',
         priceCurrency: 'GHS',
-        price: (product.price_pesewas / 100).toFixed(2),
+        price: (effectivePricePesewas / 100).toFixed(2),
         availability:
           product.stock > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
       },
     };
-  }, [product]);
+  }, [product, effectivePricePesewas]);
 
   useDocumentMeta({
     title: product ? `${product.brand} ${product.name}` : 'Product Details',
@@ -159,6 +169,12 @@ export function ProductPage() {
             <span className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--color-primary)]">
               {product.brand}
             </span>
+            {flashDeal && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-[#14532D] px-2.5 py-0.5 text-[11px] font-bold text-white">
+                <Zap className="h-3 w-3 fill-[#4ADE80] text-[#4ADE80]" aria-hidden="true" />
+                Flash Sale -{flashDeal.discountPct}%
+              </span>
+            )}
             {product.tags
               .filter((tag) => tag !== '18+')
               .map((tag) => (
@@ -186,12 +202,22 @@ export function ProductPage() {
           {/* Price Block */}
           <div className="mt-5 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <div>
+              <div className="flex flex-wrap items-baseline gap-2.5">
                 <span className="font-serif-editorial text-3xl font-semibold text-[var(--color-ink)]">
-                  {formatMoney(product.price_pesewas)}
+                  {formatMoney(effectivePricePesewas)}
                 </span>
-                {unitPriceText && (
-                  <span className="ml-2.5 text-xs text-[var(--color-muted)]">
+                {flashDeal && (
+                  <>
+                    <span className="text-base font-medium text-[var(--color-muted)] line-through">
+                      {formatMoney(product.price_pesewas)}
+                    </span>
+                    <span className="rounded-md bg-[#16A34A] px-2 py-0.5 text-xs font-bold text-white">
+                      -{flashDeal.discountPct}% OFF
+                    </span>
+                  </>
+                )}
+                {!flashDeal && unitPriceText && (
+                  <span className="text-xs text-[var(--color-muted)]">
                     ({unitPriceText})
                   </span>
                 )}
@@ -233,11 +259,11 @@ export function ProductPage() {
                 size="lg"
                 variant={isWine ? 'wine' : 'primary'}
                 disabled={product.stock <= 0}
-                onClick={() => addItem(product, quantity)}
+                onClick={() => addItem({ ...product, price_pesewas: effectivePricePesewas }, quantity)}
                 className="flex-1"
               >
                 <ShoppingBag className="h-4 w-4" aria-hidden="true" />
-                {t.product.addToBasket} — {formatMoney(product.price_pesewas * quantity)}
+                {t.product.addToBasket} — {formatMoney(effectivePricePesewas * quantity)}
               </Button>
             </div>
 

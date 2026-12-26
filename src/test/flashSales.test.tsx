@@ -43,6 +43,7 @@ vi.mock('@/hooks/useCatalog', () => ({
 }));
 
 const { FlashSalesSection } = await import('@/components/shop/FlashSalesSection');
+const { ProductCard } = await import('@/components/shop/ProductCard');
 
 function renderSection() {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -103,5 +104,32 @@ describe('FlashSalesSection', () => {
     mockFlashSales.current.config.ends_at = new Date(Date.now() - 5_000).toISOString();
     const { container } = renderSection();
     expect(container.firstChild).toBeNull();
+  });
+
+  it('shows Flash Sale tag and discounted price on ProductCard across catalog pages', () => {
+    const prod = {
+      ...DEMO_PRODUCTS[0]!,
+      id: 'prod-1',
+      name: 'Pure Sunflower Cooking Oil',
+      price_pesewas: 10000,
+      stock: 10,
+      is_active: true,
+    };
+
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={qc}>
+        <MemoryRouter>
+          <ProductCard product={prod} />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    expect(screen.getByText('Flash Sale -50%')).toBeInTheDocument();
+    expect(screen.getByText('₵50.00')).toBeInTheDocument();
+    expect(screen.getByText('₵100.00')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByLabelText('Add Pure Sunflower Cooking Oil to cart'));
+    expect(useCartStore.getState().items[0]!.pricePesewas).toBe(5000);
   });
 });
