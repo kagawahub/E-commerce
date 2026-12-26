@@ -143,6 +143,7 @@ export function SessionTimeoutGuard() {
 
     const events: Array<keyof WindowEventMap> = [
       'pointerdown',
+      'mousemove',
       'keydown',
       'scroll',
       'touchstart',

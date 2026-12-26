@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import * as Dialog from '@radix-ui/react-dialog';
 import { useQueryClient } from '@tanstack/react-query';
@@ -45,7 +45,7 @@ import {
   uploadProductImage,
 } from '@/lib/dataService';
 import { canTakeCash, isOrderPaid, isReleaseStatus, PAYMENT_STATUS_LABELS } from '@/lib/orderPayment';
-import { isSupabaseConfigured } from '@/lib/supabase';
+import { isSupabaseConfigured, supabase } from '@/lib/supabase';
 import { cn, formatDateTime, formatMoney, formatShortDate } from '@/lib/utils';
 import { useAuthStore } from '@/store/authStore';
 import type { CategorySlug, OrderStatus, Product } from '@/types/database';
@@ -99,6 +99,27 @@ export function AdminPage() {
   const { data: products = [] } = useProducts({ includeInactive: true });
   const { data: orders = [] } = useOrders({ allForAdmin: true, enabled: Boolean(user?.isAdmin) });
   const { data: auditLogs = [] } = useAdminAuditLogs(Boolean(user?.isAdmin));
+
+  // Instant real-time order updates via Supabase Realtime (plus 5s fallback poll)
+  useEffect(() => {
+    const client = supabase;
+    if (!user?.isAdmin || !isSupabaseConfigured || !client) return;
+
+    const channel = client
+      .channel('admin-orders-realtime')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'orders' },
+        () => {
+          void queryClient.invalidateQueries({ queryKey: ['orders', 'admin'] });
+        },
+      )
+      .subscribe();
+
+    return () => {
+      void client.removeChannel(channel);
+    };
+  }, [user?.isAdmin, queryClient]);
 
   // Count of non-cancelled orders shown on the Orders tab label
   const nonCancelledOrdersCount = useMemo(
