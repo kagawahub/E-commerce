@@ -120,43 +120,42 @@ export function FlashSalesSection() {
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
-            {saleCards.length > 4 && (
-              <div className="hidden items-center gap-1.5 md:flex">
-                <button
-                  type="button"
-                  onClick={() => scrollByCards(-1)}
-                  aria-label="Scroll flash sales left"
-                  className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-white/15 text-white transition-colors hover:bg-white/25"
-                >
-                  <ChevronLeft className="h-4 w-4" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => scrollByCards(1)}
-                  aria-label="Scroll flash sales right"
-                  className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-white/15 text-white transition-colors hover:bg-white/25"
-                >
-                  <ChevronRight className="h-4 w-4" />
-                </button>
-              </div>
-            )}
-
-            <Link
-              to="/shop"
-              className="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-xs font-bold text-[#14532D] shadow-sm transition-transform duration-200 hover:-translate-y-0.5 hover:bg-[#F0FDF4] sm:text-sm"
-            >
-              See All
-              <ArrowRight className="h-3.5 w-3.5 text-[#15803D]" aria-hidden="true" />
-            </Link>
-          </div>
+          <Link
+            to="/shop"
+            className="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-xs font-bold text-[#14532D] shadow-sm transition-transform duration-200 hover:-translate-y-0.5 hover:bg-[#F0FDF4] sm:text-sm"
+          >
+            See All
+            <ArrowRight className="h-3.5 w-3.5 text-[#15803D]" aria-hidden="true" />
+          </Link>
         </div>
 
-        {/* Horizontal Scrollable Flash Sale Cards */}
-        <div
-          ref={scrollerRef}
-          className="relative mt-5 flex snap-x snap-mandatory gap-3.5 overflow-x-auto pb-2 [scrollbar-color:rgba(255,255,255,0.35)_transparent] [scrollbar-width:thin]"
-        >
+        {/* Horizontal Scrollable Flash Sale Cards with Extreme Left/Right Arrows */}
+        <div className="relative mt-5">
+          {saleCards.length > 1 && (
+            <>
+              <button
+                type="button"
+                onClick={() => scrollByCards(-1)}
+                aria-label="Scroll flash sales left"
+                className="absolute -left-2 top-1/2 z-10 flex h-10 w-10 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-[#BBF7D0] bg-white/95 text-[#14532D] shadow-lg transition-all hover:scale-105 hover:bg-white sm:-left-3"
+              >
+                <ChevronLeft className="h-5 w-5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => scrollByCards(1)}
+                aria-label="Scroll flash sales right"
+                className="absolute -right-2 top-1/2 z-10 flex h-10 w-10 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-[#BBF7D0] bg-white/95 text-[#14532D] shadow-lg transition-all hover:scale-105 hover:bg-white sm:-right-3"
+              >
+                <ChevronRight className="h-5 w-5" />
+              </button>
+            </>
+          )}
+
+          <div
+            ref={scrollerRef}
+            className="flex snap-x snap-mandatory gap-3.5 overflow-x-auto px-1 pb-2 [scrollbar-color:rgba(255,255,255,0.35)_transparent] [scrollbar-width:thin]"
+          >
           {saleCards.map(({ item, product, discountPct }) => {
             const outOfStock = product.stock <= 0;
             const justAdded = Boolean(addedIds[product.id]);
@@ -245,6 +244,7 @@ export function FlashSalesSection() {
               </article>
             );
           })}
+          </div>
         </div>
       </div>
     </section>
