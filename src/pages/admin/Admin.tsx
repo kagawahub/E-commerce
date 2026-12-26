@@ -100,6 +100,15 @@ export function AdminPage() {
   const { data: orders = [] } = useOrders({ allForAdmin: true, enabled: Boolean(user?.isAdmin) });
   const { data: auditLogs = [] } = useAdminAuditLogs(Boolean(user?.isAdmin));
 
+  // Count of new orders that still need staff action (Pending or Confirmed, not yet Packed/Delivered/Cancelled)
+  const newOrdersCount = useMemo(
+    () =>
+      orders.filter(
+        (o) => o.order_status === 'pending' || o.order_status === 'confirmed',
+      ).length,
+    [orders],
+  );
+
   // Latest audit entry per product id so every product row shows who last modified it and when
   const latestAuditByProductId = useMemo(() => {
     const map = new Map<string, (typeof auditLogs)[number]>();
@@ -331,9 +340,19 @@ export function AdminPage() {
             variant={activeTab === 'orders' ? 'primary' : 'outline'}
             size="sm"
             onClick={() => setTab('orders')}
+            className="relative"
           >
             <Package className="h-4 w-4" />
             Orders ({orders.length})
+            {newOrdersCount > 0 && (
+              <span
+                title={`${newOrdersCount} new ${newOrdersCount === 1 ? 'order' : 'orders'} to process`}
+                aria-label={`${newOrdersCount} new orders to process`}
+                className="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#DC2626] px-1 text-[10px] font-bold text-white shadow-sm ring-2 ring-white"
+              >
+                {newOrdersCount > 99 ? '99+' : newOrdersCount}
+              </span>
+            )}
           </Button>
           <Button
             variant={activeTab === 'inventory' ? 'primary' : 'outline'}
