@@ -9,6 +9,7 @@ import {
   Mail,
   MapPin,
   Package,
+  RefreshCw,
   ShieldCheck,
   Trash2,
   User,
@@ -19,6 +20,8 @@ import { useAddresses, useOrders } from '@/hooks/useCatalog';
 import { useDocumentMeta } from '@/hooks/useDocumentMeta';
 import { useI18n } from '@/i18n/useI18n';
 import { addAddress, confirmOrderPickup, deleteAddress } from '@/lib/dataService';
+import { isOrderPaid, PAYMENT_STATUS_LABELS } from '@/lib/orderPayment';
+import { ORDER_STATUS_META } from '@/lib/recentOrders';
 import { isSupabaseConfigured } from '@/lib/supabase';
 import { cn, formatMoney, formatShortDate } from '@/lib/utils';
 import { authSchema } from '@/lib/validators';
@@ -518,10 +521,21 @@ export function AccountPage({ defaultMode = 'login' }: AccountPageProps) {
       <div className="mt-8 grid gap-8 lg:grid-cols-12">
         {/* Orders */}
         <section className="lg:col-span-7">
-          <h2 className="flex items-center gap-2 font-serif-editorial text-2xl font-semibold">
-            <Package className="h-5 w-5 text-[var(--color-primary)]" />
-            Order History
-          </h2>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="flex items-center gap-2 font-serif-editorial text-2xl font-semibold">
+              <Package className="h-5 w-5 text-[var(--color-primary)]" />
+              Order History ({orders.length})
+            </h2>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => void queryClient.invalidateQueries({ queryKey: ['orders'] })}
+            >
+              <RefreshCw className="h-3.5 w-3.5" />
+              Refresh Status
+            </Button>
+          </div>
 
           {pickupFeedback && (
             <div className="mt-3 rounded-[var(--radius-md)] bg-[var(--color-success-bg)] px-4 py-2.5 text-xs font-medium text-[var(--color-success)]">
@@ -540,40 +554,93 @@ export function AccountPage({ defaultMode = 'login' }: AccountPageProps) {
             </div>
           ) : (
             <div className="mt-4 space-y-4">
-              {orders.map((order) => (
-                <div
-                  key={order.id}
-                  className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5"
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                      <p className="text-sm font-semibold text-[var(--color-ink)]">
-                        {order.order_number}
-                      </p>
-                      <p className="text-xs text-[var(--color-muted)]">
-                        {formatShortDate(order.created_at)} ·{' '}
-                        {getPaymentMethod(order.payment_method).shortLabel}
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <Badge tone="primary" className="capitalize">
-                        {order.order_status.replaceAll('_', ' ')}
-                      </Badge>
-                      <span className="text-sm font-semibold text-[var(--color-ink)]">
-                        {formatMoney(order.total_pesewas)}
-                      </span>
-                    </div>
-                  </div>
-                  <ul className="mt-3 space-y-1 border-t border-[var(--color-border)] pt-3 text-xs text-[var(--color-muted)]">
-                    {order.items.map((item) => (
-                      <li key={item.id} className="flex justify-between">
-                        <span>
-                          {item.quantity} × {item.product_name}
+              {orders.map((order) => {
+                const statusMeta = ORDER_STATUS_META[order.order_status] ?? {
+                  label: order.order_status.replaceAll('_', ' '),
+                  tone: 'neutral' as const,
+                  step: 0,
+                };
+                const paid = isOrderPaid(order);
+                const steps =
+                  order.shipping_zone_id === 'accra-pickup'
+                    ? ['Confirmed', 'Packed', 'Ready', 'Collected']
+                    : ['Confirmed', 'Packed', 'On the Way', 'Delivered'];
+
+                return (
+                  <div
+                    key={order.id}
+                    className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <p className="text-sm font-semibold text-[var(--color-ink)]">
+                          {order.order_number}
+                        </p>
+                        <p className="text-xs text-[var(--color-muted)]">
+                          {formatShortDate(order.created_at)} ·{' '}
+                          {getPaymentMethod(order.payment_method).shortLabel} ·{' '}
+                          {order.shipping_zone_id === 'accra-pickup'
+                            ? 'Spintex Pickup'
+                            : 'Greater Accra Delivery'}
+                        </p>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <Badge tone={paid ? 'success' : 'neutral'}>
+                          {PAYMENT_STATUS_LABELS[order.payment_status] ?? order.payment_status}
+                        </Badge>
+                        <Badge tone={statusMeta.tone}>{statusMeta.label}</Badge>
+                        <span className="ml-1 text-sm font-semibold text-[var(--color-ink)]">
+                          {formatMoney(order.total_pesewas)}
                         </span>
-                        <span>{formatMoney(item.line_total_pesewas)}</span>
-                      </li>
-                    ))}
-                  </ul>
+                      </div>
+                    </div>
+
+                    {/* Visual Order Progress Bar */}
+                    {order.order_status !== 'cancelled' && (
+                      <div className="mt-3.5 grid grid-cols-4 gap-1.5">
+                        {steps.map((stepLabel, idx) => {
+                          const reached = statusMeta.step >= idx + 1;
+                          return (
+                            <div key={stepLabel} className="space-y-1">
+                              <div
+                                className={cn(
+                                  'h-1.5 rounded-full transition-colors',
+                                  reached ? 'bg-[var(--color-primary)]' : 'bg-[var(--color-border)]',
+                                )}
+                              />
+                              <p
+                                className={cn(
+                                  'text-[10px] font-semibold',
+                                  reached ? 'text-[var(--color-primary)]' : 'text-[var(--color-muted)]',
+                                )}
+                              >
+                                {stepLabel}
+                              </p>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+
+                    <ul className="mt-3 space-y-1.5 border-t border-[var(--color-border)] pt-3 text-xs text-[var(--color-ink)]">
+                      {order.items.map((item) => (
+                        <li key={item.id} className="flex justify-between gap-2">
+                          <Link
+                            to={`/product/${item.product_slug}`}
+                            className="hover:text-[var(--color-primary)] hover:underline"
+                          >
+                            <span className="font-semibold">{item.quantity} ×</span>{' '}
+                            {item.product_name}
+                            {item.unit_label && (
+                              <span className="text-[var(--color-muted)]"> · {item.unit_label}</span>
+                            )}
+                          </Link>
+                          <span className="shrink-0 font-medium text-[var(--color-muted)]">
+                            {formatMoney(item.line_total_pesewas)}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
 
                   {order.shipping_zone_id === 'accra-pickup' && (
                     <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--color-border)] pt-3">
@@ -613,8 +680,9 @@ export function AccountPage({ defaultMode = 'login' }: AccountPageProps) {
                       )}
                     </div>
                   )}
-                </div>
-              ))}
+                  </div>
+                );
+              })}
             </div>
           )}
         </section>

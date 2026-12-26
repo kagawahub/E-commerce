@@ -1,9 +1,24 @@
+import { useMemo, useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Minus, Plus, ShoppingBag, Trash2, X } from 'lucide-react';
-import { Button } from '@/components/ui/Primitives';
+import {
+  ArrowRight,
+  Clock,
+  Loader2,
+  Minus,
+  Package,
+  Plus,
+  ShoppingBag,
+  Trash2,
+  X,
+} from 'lucide-react';
+import { Badge, Button } from '@/components/ui/Primitives';
+import { useOrders } from '@/hooks/useCatalog';
 import { useI18n } from '@/i18n/useI18n';
-import { formatMoney } from '@/lib/utils';
+import { isOrderPaid, PAYMENT_STATUS_LABELS } from '@/lib/orderPayment';
+import { ORDER_STATUS_META, readRecentOrders } from '@/lib/recentOrders';
+import { cn, formatMoney, formatShortDate } from '@/lib/utils';
+import { useAuthStore } from '@/store/authStore';
 import {
   selectCartCount,
   selectCartSubtotal,
@@ -17,6 +32,19 @@ export function CartDrawer() {
   const closeCart = useCartStore((s) => s.closeCart);
   const updateQuantity = useCartStore((s) => s.updateQuantity);
   const removeItem = useCartStore((s) => s.removeItem);
+  const user = useAuthStore((s) => s.user);
+
+  const [drawerTab, setDrawerTab] = useState<'basket' | 'orders'>('basket');
+
+  const { data: accountOrders = [], isLoading: ordersLoading } = useOrders({
+    customerId: user?.id,
+    enabled: Boolean(user?.id) && isOpen,
+  });
+
+  const displayedOrders = useMemo(() => {
+    if (user?.id) return accountOrders;
+    return isOpen ? readRecentOrders() : [];
+  }, [user?.id, accountOrders, isOpen]);
 
   const subtotal = selectCartSubtotal(items);
   const count = selectCartCount(items);
@@ -52,11 +80,51 @@ export function CartDrawer() {
           </div>
 
           <p id="cart-drawer-description" className="sr-only">
-            Review items in your shopping basket, adjust quantities, or proceed to checkout.
+            Review items in your shopping basket, adjust quantities, check your order history, or proceed to checkout.
           </p>
 
+          {/* Drawer Tab Switcher: Basket | My Orders */}
+          <div className="border-b border-[var(--color-border)] bg-[var(--color-surface)] px-5 pb-3 pt-2">
+            <div
+              role="tablist"
+              aria-label="Basket and order history"
+              className="grid grid-cols-2 rounded-full border border-[var(--color-border)] bg-[var(--color-bg)] p-1"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={drawerTab === 'basket'}
+                onClick={() => setDrawerTab('basket')}
+                className={cn(
+                  'inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-full py-1.5 text-xs font-semibold transition-colors',
+                  drawerTab === 'basket'
+                    ? 'bg-[var(--color-primary)] text-white shadow-xs'
+                    : 'text-[var(--color-muted)] hover:text-[var(--color-ink)]',
+                )}
+              >
+                <ShoppingBag className="h-3.5 w-3.5" aria-hidden="true" />
+                Basket ({count})
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={drawerTab === 'orders'}
+                onClick={() => setDrawerTab('orders')}
+                className={cn(
+                  'inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-full py-1.5 text-xs font-semibold transition-colors',
+                  drawerTab === 'orders'
+                    ? 'bg-[var(--color-primary)] text-white shadow-xs'
+                    : 'text-[var(--color-muted)] hover:text-[var(--color-ink)]',
+                )}
+              >
+                <Package className="h-3.5 w-3.5" aria-hidden="true" />
+                My Orders ({displayedOrders.length})
+              </button>
+            </div>
+          </div>
+
           {/* Greater Accra fulfillment strip */}
-          {items.length > 0 && (
+          {drawerTab === 'basket' && items.length > 0 && (
             <div className="border-b border-[var(--color-border)] bg-[var(--color-surface-subtle)]/70 px-5 py-3">
               <p className="text-xs font-medium text-[var(--color-ink)]">
                 Greater Accra: Delivery via <strong>Uber, Bolt &amp; Yango</strong> or Free Spintex
@@ -65,9 +133,114 @@ export function CartDrawer() {
             </div>
           )}
 
-          {/* Items list or Empty state */}
+          {/* Drawer Body */}
           <div className="flex-1 overflow-y-auto px-5 py-5">
-            {items.length === 0 ? (
+            {drawerTab === 'orders' ? (
+              ordersLoading ? (
+                <div className="flex items-center justify-center py-12 text-sm text-[var(--color-muted)]">
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  Loading your orders…
+                </div>
+              ) : displayedOrders.length === 0 ? (
+                <div className="flex h-full flex-col items-center justify-center py-12 text-center">
+                  <div className="flex h-16 w-16 items-center justify-center rounded-full bg-[var(--color-surface-subtle)] text-[var(--color-primary)]">
+                    <Package className="h-7 w-7" aria-hidden="true" />
+                  </div>
+                  <h3 className="mt-4 font-serif-editorial text-xl font-medium text-[var(--color-ink)]">
+                    No orders yet
+                  </h3>
+                  <p className="mt-2 max-w-xs text-sm text-[var(--color-muted)]">
+                    {user
+                      ? 'Once you buy or order items, they will appear here with their live status.'
+                      : 'Sign in to view your full order history and live delivery or pickup status.'}
+                  </p>
+                  <div className="mt-6 flex flex-wrap justify-center gap-2">
+                    {!user && (
+                      <Link to="/login?redirect=/account" onClick={closeCart}>
+                        <Button size="sm">Sign In to View Orders</Button>
+                      </Link>
+                    )}
+                    <Link to="/shop" onClick={closeCart}>
+                      <Button size="sm" variant={user ? 'primary' : 'outline'}>
+                        Browse All Goods
+                      </Button>
+                    </Link>
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-3.5">
+                  {displayedOrders.map((order) => {
+                    const statusMeta = ORDER_STATUS_META[order.order_status] ?? {
+                      label: order.order_status.replaceAll('_', ' '),
+                      tone: 'neutral' as const,
+                      step: 0,
+                    };
+                    const paid = isOrderPaid(order);
+
+                    return (
+                      <div
+                        key={order.id}
+                        className="rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] p-3.5"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <p className="text-xs font-bold text-[var(--color-heading)]">
+                              {order.order_number}
+                            </p>
+                            <p className="mt-0.5 inline-flex items-center gap-1 text-[11px] text-[var(--color-muted)]">
+                              <Clock className="h-3 w-3" aria-hidden="true" />
+                              {formatShortDate(order.created_at)}
+                            </p>
+                          </div>
+                          <div className="flex flex-wrap justify-end gap-1">
+                            <Badge tone={statusMeta.tone}>{statusMeta.label}</Badge>
+                            <Badge tone={paid ? 'success' : 'neutral'}>
+                              {PAYMENT_STATUS_LABELS[order.payment_status] ?? order.payment_status}
+                            </Badge>
+                          </div>
+                        </div>
+
+                        <ul className="mt-2.5 space-y-1 border-t border-[var(--color-border)]/70 pt-2 text-xs text-[var(--color-ink)]">
+                          {order.items.map((item) => (
+                            <li key={item.id} className="flex items-center justify-between gap-2">
+                              <Link
+                                to={`/product/${item.product_slug}`}
+                                onClick={closeCart}
+                                className="min-w-0 truncate hover:text-[var(--color-primary)] hover:underline"
+                              >
+                                <span className="font-semibold">{item.quantity} ×</span>{' '}
+                                {item.product_name}
+                              </Link>
+                              <span className="shrink-0 text-[var(--color-muted)]">
+                                {formatMoney(item.line_total_pesewas)}
+                              </span>
+                            </li>
+                          ))}
+                        </ul>
+
+                        <div className="mt-2.5 flex items-center justify-between border-t border-[var(--color-border)]/70 pt-2 text-xs">
+                          <span className="text-[var(--color-muted)]">
+                            {order.shipping_zone_id === 'accra-pickup'
+                              ? 'Spintex Pickup'
+                              : 'Greater Accra Delivery'}
+                          </span>
+                          <span className="font-bold text-[var(--color-primary)]">
+                            {formatMoney(order.total_pesewas)}
+                          </span>
+                        </div>
+                      </div>
+                    );
+                  })}
+
+                  <Link to="/account" onClick={closeCart} className="block pt-1">
+                    <Button variant="outline" size="sm" className="w-full">
+                      View Full Order Details
+                      <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                    </Button>
+                  </Link>
+                </div>
+              )
+            ) : items.length === 0 ? (
               <div className="flex h-full flex-col items-center justify-center py-12 text-center">
                 <div className="flex h-16 w-16 items-center justify-center rounded-full bg-[var(--color-surface-subtle)] text-[var(--color-primary)]">
                   <ShoppingBag className="h-7 w-7" aria-hidden="true" />
@@ -195,7 +368,7 @@ export function CartDrawer() {
           </div>
 
           {/* Footer */}
-          {items.length > 0 && (
+          {drawerTab === 'basket' && items.length > 0 && (
             <div className="border-t border-[var(--color-border)] bg-[var(--color-surface)] p-5">
               <div className="flex items-baseline justify-between">
                 <span className="text-sm text-[var(--color-muted)]">{t.cart.subtotal}</span>

@@ -25,6 +25,7 @@ import { useProducts, useSiteSettings } from '@/hooks/useCatalog';
 import { useDocumentMeta } from '@/hooks/useDocumentMeta';
 import { useI18n } from '@/i18n/useI18n';
 import { confirmOrderPickup, submitOrder, verifyPaystackPayment } from '@/lib/dataService';
+import { saveRecentOrder } from '@/lib/recentOrders';
 import { buildWhatsAppUrl, cn, formatMoney } from '@/lib/utils';
 import { checkoutFormSchema } from '@/lib/validators';
 import { useAuthStore } from '@/store/authStore';
@@ -96,6 +97,7 @@ export function CheckoutPage() {
     void verifyPaystackPayment(paystackRef)
       .then((verifiedOrder) => {
         if (!mountedRef.current) return;
+        saveRecentOrder(verifiedOrder);
         setConfirmedOrder(verifiedOrder);
         setVerifyingPaystack(false);
         clearCart();
@@ -258,6 +260,7 @@ export function CheckoutPage() {
       }
 
       // Cash orders, and every order in demo mode, are placed without leaving the site
+      saveRecentOrder(created);
       setConfirmedOrder(created);
       clearCart();
       if (shippingZoneId === 'greater-accra-delivery') {
