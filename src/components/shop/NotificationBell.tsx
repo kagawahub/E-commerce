@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { Bell, CheckCheck, Package } from 'lucide-react';
 import { useCustomerNotifications } from '@/hooks/useCatalog';
 import { markNotificationsRead } from '@/lib/dataService';
+import { isSupabaseConfigured, supabase } from '@/lib/supabase';
 import { cn, formatDateTime } from '@/lib/utils';
 import { useAuthStore } from '@/store/authStore';
 
@@ -17,6 +18,33 @@ export function NotificationBell() {
   const containerRef = useRef<HTMLDivElement | null>(null);
 
   const unreadCount = notifications.filter((n) => !n.is_read).length;
+
+  // Instant real-time order-status notifications for the signed-in customer
+  useEffect(() => {
+    const client = supabase;
+    if (!user?.id || !isSupabaseConfigured || !client) return;
+
+    const channel = client
+      .channel(`customer-notifs-${user.id}`)
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'customer_notifications',
+          filter: `customer_id=eq.${user.id}`,
+        },
+        () => {
+          void queryClient.invalidateQueries({ queryKey: ['customer-notifications', user.id] });
+          void queryClient.invalidateQueries({ queryKey: ['orders', user.id] });
+        },
+      )
+      .subscribe();
+
+    return () => {
+      void client.removeChannel(channel);
+    };
+  }, [user?.id, queryClient]);
 
   useEffect(() => {
     function onPointerDown(e: MouseEvent) {

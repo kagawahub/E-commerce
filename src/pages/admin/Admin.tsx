@@ -109,20 +109,50 @@ export function AdminPage() {
   const { data: orders = [] } = useOrders({ allForAdmin: true, enabled: Boolean(user?.isAdmin) });
   const { data: auditLogs = [] } = useAdminAuditLogs(Boolean(user?.isAdmin));
 
-  // Instant real-time order updates via Supabase Realtime (plus 5s fallback poll)
+  // Instant real-time sync across every Admin section (Orders, Products, Flash Sales,
+  // Inventory, Subscribers, Activity Log, Admins, and Site Settings) via Supabase Realtime.
   useEffect(() => {
     const client = supabase;
     if (!user?.isAdmin || !isSupabaseConfigured || !client) return;
 
     const channel = client
-      .channel('admin-orders-realtime')
+      .channel('admin-portal-realtime')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, () => {
+        void queryClient.invalidateQueries({ queryKey: ['orders', 'admin'] });
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'products' }, () => {
+        void queryClient.invalidateQueries({ queryKey: ['products'] });
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'flash_sale_config' }, () => {
+        void queryClient.invalidateQueries({ queryKey: ['flash-sales'] });
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'flash_sale_items' }, () => {
+        void queryClient.invalidateQueries({ queryKey: ['flash-sales'] });
+      })
       .on(
         'postgres_changes',
-        { event: '*', schema: 'public', table: 'orders' },
+        { event: '*', schema: 'public', table: 'inventory_movements' },
         () => {
-          void queryClient.invalidateQueries({ queryKey: ['orders', 'admin'] });
+          void queryClient.invalidateQueries({ queryKey: ['inventory-movements'] });
+          void queryClient.invalidateQueries({ queryKey: ['products'] });
         },
       )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'newsletter_subscribers' },
+        () => {
+          void queryClient.invalidateQueries({ queryKey: ['newsletter-subscribers'] });
+        },
+      )
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'admin_audit_logs' }, () => {
+        void queryClient.invalidateQueries({ queryKey: ['admin-audit-logs'] });
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'admin_users' }, () => {
+        void queryClient.invalidateQueries({ queryKey: ['admin-accounts'] });
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'site_settings' }, () => {
+        void queryClient.invalidateQueries({ queryKey: ['site-settings'] });
+      })
       .subscribe();
 
     return () => {
@@ -367,7 +397,14 @@ export function AdminPage() {
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <Badge tone="accent">{isOwner ? 'Owner Portal' : 'Manager Portal'}</Badge>
-              {!isSupabaseConfigured && <Badge tone="neutral">Demo Local Storage Mode</Badge>}
+              {isSupabaseConfigured ? (
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#86EFAC] bg-[#F0FDF4] px-2.5 py-0.5 text-[11px] font-semibold text-[#14532D]">
+                  <span className="h-2 w-2 animate-pulse rounded-full bg-[#22C55E]" />
+                  Live Real-Time
+                </span>
+              ) : (
+                <Badge tone="neutral">Demo Local Storage Mode</Badge>
+              )}
             </div>
             <h1 className="mt-2 font-serif-editorial text-3xl font-semibold">
               De Sista&apos;s Shop Management
