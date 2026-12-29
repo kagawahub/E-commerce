@@ -16,6 +16,7 @@ import { useCategories, useProducts, useSiteSettings } from '@/hooks/useCatalog'
 import { useDocumentMeta } from '@/hooks/useDocumentMeta';
 import { translateCategory } from '@/i18n/translations';
 import { useI18n } from '@/i18n/useI18n';
+import { subscribeNewsletter } from '@/lib/dataService';
 import { cn } from '@/lib/utils';
 import type { CategorySlug } from '@/types/database';
 
@@ -42,6 +43,9 @@ export function HomePage() {
   const [activeFilter, setActiveFilter] = useState<'featured' | CategorySlug>('featured');
   const [newsletterEmail, setNewsletterEmail] = useState('');
   const [newsletterSaved, setNewsletterSaved] = useState(false);
+  const [newsletterAlready, setNewsletterAlready] = useState(false);
+  const [newsletterSubmitting, setNewsletterSubmitting] = useState(false);
+  const [newsletterError, setNewsletterError] = useState<string | null>(null);
 
   const displayedProducts = useMemo(() => {
     if (activeFilter === 'featured') {
@@ -50,11 +54,21 @@ export function HomePage() {
     return products.filter((p) => p.category_slug === activeFilter).slice(0, 8);
   }, [products, activeFilter]);
 
-  function handleNewsletter(e: React.FormEvent) {
+  async function handleNewsletter(e: React.FormEvent) {
     e.preventDefault();
-    if (!newsletterEmail.trim()) return;
-    setNewsletterSaved(true);
-    setNewsletterEmail('');
+    if (!newsletterEmail.trim() || newsletterSubmitting) return;
+    setNewsletterError(null);
+    setNewsletterSubmitting(true);
+    try {
+      const res = await subscribeNewsletter(newsletterEmail);
+      setNewsletterAlready(res.alreadySubscribed);
+      setNewsletterSaved(true);
+      setNewsletterEmail('');
+    } catch (err) {
+      setNewsletterError(err instanceof Error ? err.message : 'Unable to subscribe right now.');
+    } finally {
+      setNewsletterSubmitting(false);
+    }
   }
 
   return (
@@ -439,28 +453,41 @@ export function HomePage() {
             {newsletterSaved ? (
               <div className="mt-6 inline-flex items-center gap-2 rounded-full bg-white/15 px-5 py-2.5 text-sm font-semibold text-white backdrop-blur-sm">
                 <CheckCircle2 className="h-4 w-4 text-[#22C55E]" />
-                {t.home.newsletterSuccess}
+                {newsletterAlready
+                  ? "You're already on the arrival list!"
+                  : t.home.newsletterSuccess}
               </div>
             ) : (
               <form
-                onSubmit={handleNewsletter}
-                className="mt-7 flex w-full max-w-md flex-col gap-2.5 sm:flex-row"
+                onSubmit={(e) => void handleNewsletter(e)}
+                className="mt-7 w-full max-w-md"
               >
-                <label htmlFor="newsletter-email" className="sr-only">
-                  Email address
-                </label>
-                <Input
-                  id="newsletter-email"
-                  type="email"
-                  required
-                  value={newsletterEmail}
-                  onChange={(e) => setNewsletterEmail(e.target.value)}
-                  placeholder={t.home.newsletterPlaceholder}
-                  className="border-white/50 bg-white text-[#334155] shadow-sm"
-                />
-                <Button type="submit" variant="accent" className="shrink-0 rounded-full px-6">
-                  {t.home.newsletterCta}
-                </Button>
+                <div className="flex flex-col gap-2.5 sm:flex-row">
+                  <label htmlFor="newsletter-email" className="sr-only">
+                    Email address
+                  </label>
+                  <Input
+                    id="newsletter-email"
+                    type="email"
+                    required
+                    disabled={newsletterSubmitting}
+                    value={newsletterEmail}
+                    onChange={(e) => setNewsletterEmail(e.target.value)}
+                    placeholder={t.home.newsletterPlaceholder}
+                    className="border-white/50 bg-white text-[#334155] shadow-sm"
+                  />
+                  <Button
+                    type="submit"
+                    variant="accent"
+                    disabled={newsletterSubmitting}
+                    className="shrink-0 rounded-full px-6"
+                  >
+                    {newsletterSubmitting ? 'Joining…' : t.home.newsletterCta}
+                  </Button>
+                </div>
+                {newsletterError && (
+                  <p className="mt-2.5 text-xs font-medium text-[#FEF08A]">{newsletterError}</p>
+                )}
               </form>
             )}
           </div>

@@ -319,3 +319,9 @@ export interface CustomerNotification {
   is_read: boolean;
   created_at: string;
 }
+
+export interface NewsletterSubscriber {
+  id: string;
+  email: string;
+  created_at: string;
+}

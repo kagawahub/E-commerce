@@ -22,6 +22,7 @@ import type {
   InventoryMovement,
   InventoryMovementType,
   InventoryPaymentMethod,
+  NewsletterSubscriber,
   Order,
   OrderStatus,
   Product,
@@ -1597,4 +1598,124 @@ export async function markNotificationsRead(
   }
 
   await query;
+}
+
+// ---------------------------------------------------------------------------
+// Fresh Arrivals Newsletter Subscribers & Broadcast
+// ---------------------------------------------------------------------------
+
+const DEMO_NEWSLETTER_KEY = 'de_sistas_demo_newsletter_v1';
+
+function readDemoSubscribers(): NewsletterSubscriber[] {
+  try {
+    const raw = localStorage.getItem(DEMO_NEWSLETTER_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as NewsletterSubscriber[];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeDemoSubscribers(list: NewsletterSubscriber[]) {
+  try {
+    localStorage.setItem(DEMO_NEWSLETTER_KEY, JSON.stringify(list));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+export async function subscribeNewsletter(
+  email: string,
+): Promise<{ subscribed: boolean; alreadySubscribed: boolean; welcomeSent?: boolean }> {
+  const clean = email.trim().toLowerCase();
+  if (!clean || !clean.includes('@')) {
+    throw new Error('Please enter a valid email address.');
+  }
+
+  if (isSupabaseConfigured && supabase) {
+    const { data, error } = await supabase.functions.invoke('newsletter', {
+      body: { action: 'subscribe', email: clean },
+    });
+    if (error) {
+      throw new Error(error.message || 'Could not subscribe right now.');
+    }
+    const payload = data as {
+      error?: string;
+      subscribed?: boolean;
+      alreadySubscribed?: boolean;
+      welcomeSent?: boolean;
+    };
+    if (payload?.error) throw new Error(payload.error);
+    return {
+      subscribed: Boolean(payload?.subscribed ?? true),
+      alreadySubscribed: Boolean(payload?.alreadySubscribed),
+      welcomeSent: Boolean(payload?.welcomeSent),
+    };
+  }
+
+  const current = readDemoSubscribers();
+  if (current.some((s) => s.email === clean)) {
+    return { subscribed: true, alreadySubscribed: true };
+  }
+  const created: NewsletterSubscriber = {
+    id: `sub-${Date.now()}`,
+    email: clean,
+    created_at: new Date().toISOString(),
+  };
+  writeDemoSubscribers([created, ...current]);
+  return { subscribed: true, alreadySubscribed: false };
+}
+
+export async function fetchNewsletterSubscribers(): Promise<NewsletterSubscriber[]> {
+  if (isSupabaseConfigured && supabase) {
+    const { data, error } = await supabase
+      .from('newsletter_subscribers')
+      .select('*')
+      .order('created_at', { ascending: false });
+    if (error) throw new Error(error.message);
+    return (data ?? []) as NewsletterSubscriber[];
+  }
+  return readDemoSubscribers();
+}
+
+export async function removeNewsletterSubscriberAdmin(subscriberId: string): Promise<void> {
+  if (isSupabaseConfigured && supabase) {
+    const { error } = await supabase
+      .from('newsletter_subscribers')
+      .delete()
+      .eq('id', subscriberId);
+    if (error) throw new Error(error.message);
+    return;
+  }
+  writeDemoSubscribers(readDemoSubscribers().filter((s) => s.id !== subscriberId));
+}
+
+export async function sendNewsletterBroadcastAdmin(input: {
+  subject: string;
+  message: string;
+  ctaLabel?: string;
+  ctaPath?: string;
+}): Promise<{ sentCount: number; totalCount: number; skipped?: boolean }> {
+  if (isSupabaseConfigured && supabase) {
+    const { data, error } = await supabase.functions.invoke('newsletter', {
+      body: { action: 'broadcast', ...input },
+    });
+    if (error) throw new Error(error.message || 'Could not send newsletter update.');
+    const payload = data as {
+      error?: string;
+      sentCount?: number;
+      totalCount?: number;
+      skipped?: boolean;
+    };
+    if (payload?.error) throw new Error(payload.error);
+    return {
+      sentCount: payload?.sentCount ?? 0,
+      totalCount: payload?.totalCount ?? 0,
+      skipped: payload?.skipped,
+    };
+  }
+
+  const total = readDemoSubscribers().length;
+  return { sentCount: total, totalCount: total };
 }

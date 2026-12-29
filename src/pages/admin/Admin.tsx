@@ -14,6 +14,7 @@ import {
   KeyRound,
   Loader2,
   LogOut,
+  Mail,
   Package,
   Pencil,
   Plus,
@@ -33,6 +34,7 @@ import { AdminAuditLogPanel } from '@/components/shop/AdminAuditLogPanel';
 import { AdminFlashSalesPanel } from '@/components/shop/AdminFlashSalesPanel';
 import { AdminInventoryPanel } from '@/components/shop/AdminInventoryPanel';
 import { AdminProductModal } from '@/components/shop/AdminProductModal';
+import { AdminSubscribersPanel } from '@/components/shop/AdminSubscribersPanel';
 import { CashPaymentButton } from '@/components/shop/CashPaymentButton';
 import { AdminSettingsPanel } from '@/components/shop/AdminSettingsPanel';
 import { Badge, Button, Input } from '@/components/ui/Primitives';
@@ -73,7 +75,7 @@ export function AdminPage() {
   const isOwner = user?.adminRole === 'admin';
 
   const [tab, setTab] = useState<
-    'products' | 'flash_sales' | 'orders' | 'inventory' | 'activity' | 'admins' | 'settings'
+    'products' | 'flash_sales' | 'orders' | 'inventory' | 'subscribers' | 'activity' | 'admins' | 'settings'
   >('products');
   const activeTab = !isOwner && tab === 'admins' ? 'products' : tab;
 
@@ -446,6 +448,14 @@ export function AdminPage() {
           >
             <BarChart3 className="h-4 w-4" />
             Inventory
+          </Button>
+          <Button
+            variant={activeTab === 'subscribers' ? 'primary' : 'outline'}
+            size="sm"
+            onClick={() => setTab('subscribers')}
+          >
+            <Mail className="h-4 w-4" />
+            Subscribers
           </Button>
           <Button
             variant={activeTab === 'activity' ? 'primary' : 'outline'}
@@ -1253,6 +1263,8 @@ export function AdminPage() {
       {activeTab === 'inventory' && (
         <AdminInventoryPanel products={products} orders={orders} onToast={showToast} />
       )}
+
+      {activeTab === 'subscribers' && <AdminSubscribersPanel onToast={showToast} />}
 
       {activeTab === 'activity' && <AdminAuditLogPanel />}
 

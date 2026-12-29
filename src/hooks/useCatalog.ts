@@ -8,6 +8,7 @@ import {
   fetchCustomerNotifications,
   fetchFlashSales,
   fetchInventoryMovements,
+  fetchNewsletterSubscribers,
   fetchOrders,
   fetchProductBySlug,
   fetchProducts,
@@ -113,5 +114,13 @@ export function useCustomerNotifications(customerId?: string) {
     queryFn: () => fetchCustomerNotifications(customerId),
     enabled: Boolean(customerId),
     refetchInterval: 30_000,
+  });
+}
+
+export function useNewsletterSubscribers(enabled: boolean) {
+  return useQuery({
+    queryKey: ['newsletter-subscribers'],
+    queryFn: fetchNewsletterSubscribers,
+    enabled,
   });
 }
