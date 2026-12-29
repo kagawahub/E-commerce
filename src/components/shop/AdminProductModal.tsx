@@ -317,8 +317,8 @@ export function AdminProductModal({
               <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-5">
                 {(
                   [
-                    { slug: 'food', label: 'Food & Pantry' },
-                    { slug: 'wine', label: 'German Wine' },
+                    { slug: 'food', label: 'Food & Groceries' },
+                    { slug: 'wine', label: 'Drinks & Cellar' },
                     { slug: 'laundry', label: 'Laundry' },
                     { slug: 'body-essentials', label: 'Body' },
                     { slug: 'gadgets', label: 'Gadgets' },

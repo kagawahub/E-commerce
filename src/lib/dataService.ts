@@ -532,8 +532,8 @@ function buildAttributesFromForm(
 }
 
 const DEFAULT_CATEGORY_IMAGES: Record<CategorySlug, string> = {
-  food: '/images/cat-food.jpg',
-  wine: '/images/cat-wine.jpg',
+  food: '/images/cat-food-groceries.jpg',
+  wine: '/images/cat-drinks.jpg',
   laundry: '/images/cat-laundry.jpg',
   'body-essentials': '/images/cat-body.jpg',
   gadgets: '/images/cat-gadgets.jpg',

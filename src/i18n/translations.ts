@@ -12,14 +12,14 @@ export const TRANSLATIONS = {
     nav: {
       departments: 'Departments',
       food: 'Food',
-      wine: 'Wine',
+      wine: 'Drinks',
       laundry: 'Laundry',
       body: 'Body',
       gadgets: 'Gadgets',
       allGoods: 'All Goods',
       allGermanGoods: 'All German Goods',
       searchShort: 'Search…',
-      searchPlaceholder: 'Search rice, oil, sardines, wine, Persil…',
+      searchPlaceholder: 'Search rice, oil, whisky, champagne, Spezi, Persil…',
       searchPopular: "Popular at De Sista's",
       searchMatches: 'Matches',
       searchEmpty: 'No goods found. Try searching for wine, coffee, detergent, or soap.',
@@ -37,10 +37,10 @@ export const TRANSLATIONS = {
           'Imported sunflower cooking oil, long-grain parboiled rice, sardines, corned beef, roasted filter coffee, and fruit preserves.',
       },
       wine: {
-        name: 'German Wine',
-        subtitle: 'Riesling, Pinot Noir & Sparkling',
+        name: 'Drinks & Cellar',
+        subtitle: 'Wines, Spirits & Soft Drinks',
         description:
-          'Estate-bottled Mosel Rieslings, silky Pfalz Pinot Noir, dry Franconian Silvaner, and traditional-method sparkling wines.',
+          'Estate German wines, Bavarian single malt whisky, celebratory sparkling champagne-style Sekt, and crisp German soft drinks like Spezi & Apfelschorle.',
       },
       laundry: {
         name: 'Laundry & Home',
@@ -67,12 +67,12 @@ export const TRANSLATIONS = {
       heroSubtitle:
         'From pure German cooking oil, rice, sardines, and Mosel Rieslings to trusted laundry care and botanical body essentials—imported directly and delivered to your door in Accra.',
       heroCta: 'Shop All Goods',
-      heroWineLink: 'Explore German Wine Cellar',
+      heroWineLink: 'Explore Drinks & Cellar',
       trustAccra: 'Same-day Accra delivery',
       trustPayments: 'MTN MoMo, Telecel & Cash',
       trustAuthentic: '100% authentic German stock',
       heroCardTitle: 'Five Departments',
-      heroCardItems: 'Food · Wine · Laundry · Body · Gadgets',
+      heroCardItems: 'Food · Drinks · Laundry · Body · Gadgets',
       heroCardPrice: 'Prices in GHS ₵',
       aislesEyebrow: 'Curated Aisles',
       aislesHeading: 'Shop by Department',
@@ -81,11 +81,11 @@ export const TRANSLATIONS = {
       featuredHeading: 'Bestsellers & New Arrivals',
       tabFeatured: 'Featured',
       exploreAll: 'Explore All German Goods',
-      wineBadge: 'German Wine Cellar',
-      wineHeading: 'Mosel slate Riesling & Pfalz Pinot Noir—chilled for Accra evenings.',
+      wineBadge: 'German Drinks & Cellar',
+      wineHeading: 'German wines, Bavarian whisky, sparkling Sekt & crisp soft drinks.',
       wineBody:
-        'Every bottle is selected from respected German wine estates—balanced, vibrant, and stored carefully for warm climates. Filter by grape, region, or sweetness from crisp dry to delicate off-dry.',
-      wineCta: 'Visit the Wine Cellar',
+        'From estate Mosel Rieslings and Bavarian single malt whisky to celebratory champagne-style Sekt and refreshing German Spezi & Apfelschorle—curated for Accra tables and celebrations.',
+      wineCta: 'Visit Drinks & Cellar',
       wineAgeNote: 'Age verification (18+) required at checkout & delivery.',
       pillars: [
         {
@@ -293,14 +293,14 @@ export const TRANSLATIONS = {
     nav: {
       departments: 'Sortiment',
       food: 'Lebensmittel',
-      wine: 'Wein',
+      wine: 'Getränke',
       laundry: 'Wäsche',
       body: 'Körperpflege',
       gadgets: 'Technik',
       allGoods: 'Alle Waren',
       allGermanGoods: 'Alle deutschen Waren',
       searchShort: 'Suchen…',
-      searchPlaceholder: 'Reis, Öl, Sardinen, Wein, Persil suchen…',
+      searchPlaceholder: 'Reis, Öl, Whisky, Sekt, Spezi, Persil suchen…',
       searchPopular: "Beliebt bei De Sista's",
       searchMatches: 'Treffer',
       searchEmpty: 'Keine Produkte gefunden. Suchen Sie nach Wein, Kaffee, Waschmittel oder Seife.',
@@ -318,10 +318,10 @@ export const TRANSLATIONS = {
           'Importiertes Sonnenblumenöl, Langkorn-Parboiled-Reis, Sardinen, Corned Beef, Filterkaffee und Konfitüren.',
       },
       wine: {
-        name: 'Deutscher Wein',
-        subtitle: 'Riesling, Spätburgunder & Sekt',
+        name: 'Getränke & Keller',
+        subtitle: 'Weine, Spirituosen & Erfrischungen',
         description:
-          'Gutsabgefüllte Mosel-Rieslinge, eleganter Pfälzer Spätburgunder, trockener Franken-Silvaner und traditioneller Sekt.',
+          'Deutsche Gutsweine, bayerischer Single Malt Whisky, festlicher Sekt nach Champagner-Art sowie beliebte deutsche Erfrischungsgetränke wie Spezi & Apfelschorle.',
       },
       laundry: {
         name: 'Wäsche & Haushalt',
@@ -348,12 +348,12 @@ export const TRANSLATIONS = {
       heroSubtitle:
         'Von feinem Sonnenblumenöl, Reis, Sardinen und Mosel-Riesling bis zu bewährter deutscher Wäsche- und Körperpflege – direkt importiert und zuverlässig in Accra geliefert.',
       heroCta: 'Alle Waren entdecken',
-      heroWineLink: 'Zum Deutschen Weinkeller',
+      heroWineLink: 'Getränke & Keller entdecken',
       trustAccra: 'Lieferung am selben Tag in Accra',
       trustPayments: 'MTN MoMo, Telecel & Barzahlung',
       trustAuthentic: '100 % originale deutsche Marken',
       heroCardTitle: 'Fünf Abteilungen',
-      heroCardItems: 'Lebensmittel · Wein · Wäsche · Körper · Technik',
+      heroCardItems: 'Lebensmittel · Getränke · Wäsche · Körper · Technik',
       heroCardPrice: 'Preise in GHS ₵',
       aislesEyebrow: 'Kuratierte Bereiche',
       aislesHeading: 'Nach Abteilung einkaufen',
@@ -362,11 +362,11 @@ export const TRANSLATIONS = {
       featuredHeading: 'Bestseller & Neuheiten',
       tabFeatured: 'Empfohlen',
       exploreAll: 'Alle deutschen Waren ansehen',
-      wineBadge: 'Deutscher Weinkeller',
-      wineHeading: 'Mosel-Schiefer-Riesling & Pfälzer Spätburgunder – perfekt gekühlt für Accra.',
+      wineBadge: 'Getränke & Keller',
+      wineHeading: 'Deutsche Weine, bayerischer Whisky, Sekt & Erfrischungsgetränke.',
       wineBody:
-        'Jede Flasche stammt von angesehenen deutschen Weingütern – ausgewogen, lebendig und klimabewusst gelagert. Filtern Sie nach Rebsorte, Region oder Geschmacksrichtung von trocken bis lieblich.',
-      wineCta: 'Weinkeller besuchen',
+        'Von Mosel-Riesling und bayerischem Single Malt Whisky über festlichen Sekt bis hin zu erfrischender deutscher Spezi und Apfelschorle – perfekt gekühlt für Accra.',
+      wineCta: 'Zu Getränke & Keller',
       wineAgeNote: 'Altersprüfung (18+) beim Checkout und bei der Lieferung erforderlich.',
       pillars: [
         {
