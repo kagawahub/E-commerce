@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import * as Dialog from '@radix-ui/react-dialog';
 import { useQueryClient } from '@tanstack/react-query';
 import {
@@ -8,12 +8,8 @@ import {
   Check,
   CheckCircle2,
   Clock,
-  Eye,
-  EyeOff,
   History,
-  KeyRound,
   Loader2,
-  LogOut,
   Mail,
   Package,
   Pencil,
@@ -67,9 +63,6 @@ export function AdminPage() {
 
   const user = useAuthStore((s) => s.user);
   const signInDemo = useAuthStore((s) => s.signInDemo);
-  const updateOwnPassword = useAuthStore((s) => s.updateOwnPassword);
-  const signOut = useAuthStore((s) => s.signOut);
-  const navigate = useNavigate();
   const queryClient = useQueryClient();
 
   const isOwner = user?.adminRole === 'admin';
@@ -79,13 +72,6 @@ export function AdminPage() {
   >('products');
   const activeTab = !isOwner && tab === 'admins' ? 'products' : tab;
 
-  // Change own password modal state (available to both Owner and Manager)
-  const [pwModalOpen, setPwModalOpen] = useState(false);
-  const [newPassword, setNewPassword] = useState('');
-  const [confirmNewPassword, setConfirmNewPassword] = useState('');
-  const [showNewPassword, setShowNewPassword] = useState(false);
-  const [savingPassword, setSavingPassword] = useState(false);
-  const [pwError, setPwError] = useState<string | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
   const [productToEdit, setProductToEdit] = useState<Product | null>(null);
   const [productToDelete, setProductToDelete] = useState<Product | null>(null);
@@ -307,33 +293,6 @@ export function AdminPage() {
     showToast(`${orderNumber} marked as paid in cash`);
   }
 
-  async function handleChangeOwnPassword(e: React.FormEvent) {
-    e.preventDefault();
-    setPwError(null);
-    if (newPassword.length < 8) {
-      setPwError('New password must be at least 8 characters.');
-      return;
-    }
-    if (newPassword !== confirmNewPassword) {
-      setPwError('Passwords do not match.');
-      return;
-    }
-    setSavingPassword(true);
-    try {
-      const res = await updateOwnPassword(newPassword);
-      if (res.error) {
-        setPwError(res.error);
-      } else {
-        setPwModalOpen(false);
-        setNewPassword('');
-        setConfirmNewPassword('');
-        showToast(res.message ?? 'Password updated successfully.');
-      }
-    } finally {
-      setSavingPassword(false);
-    }
-  }
-
   function triggerPhotoUpload(product: Product) {
     pendingPhotoProductRef.current = product;
     photoInputRef.current?.click();
@@ -413,32 +372,6 @@ export function AdminPage() {
               Add, edit, upload photos, adjust GHS prices &amp; stock, delete sample goods, and
               track Ghana orders.
             </p>
-          </div>
-
-          <div className="flex shrink-0 flex-wrap items-center gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                setPwError(null);
-                setNewPassword('');
-                setConfirmNewPassword('');
-                setPwModalOpen(true);
-              }}
-            >
-              <KeyRound className="h-4 w-4" />
-              Reset Password
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                void signOut().then(() => navigate('/login', { replace: true }));
-              }}
-            >
-              <LogOut className="h-4 w-4" />
-              Sign Out
-            </Button>
           </div>
         </div>
 
@@ -548,92 +481,6 @@ export function AdminPage() {
           );
         }}
       />
-
-      {/* Self-Service Password Reset Modal (for Manager & Owner) */}
-      <Dialog.Root open={pwModalOpen} onOpenChange={setPwModalOpen}>
-        <Dialog.Portal>
-          <Dialog.Overlay className="fixed inset-0 z-50 bg-[var(--color-ink)]/45 backdrop-blur-[2px]" />
-          <Dialog.Content
-            aria-describedby="change-own-pw-desc"
-            className="fixed left-1/2 top-1/2 z-50 w-[92vw] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-[var(--radius-xl)] border border-[var(--color-border)] bg-[var(--color-surface)] p-6 shadow-2xl focus:outline-none"
-          >
-            <Dialog.Title className="font-serif-editorial text-xl font-semibold text-[var(--color-heading)]">
-              Reset Your Password
-            </Dialog.Title>
-            <p id="change-own-pw-desc" className="mt-1 text-xs text-[var(--color-muted)]">
-              Set a new password for <strong>{user.email}</strong> (minimum 8 characters).
-            </p>
-
-            <form onSubmit={(e) => void handleChangeOwnPassword(e)} className="mt-5 space-y-4">
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-[var(--color-ink)]">
-                  New Password *
-                </label>
-                <div className="relative">
-                  <Input
-                    type={showNewPassword ? 'text' : 'password'}
-                    value={newPassword}
-                    onChange={(e) => setNewPassword(e.target.value)}
-                    placeholder="Minimum 8 characters"
-                    className="pr-10"
-                    minLength={8}
-                    required
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowNewPassword((v) => !v)}
-                    aria-label={showNewPassword ? 'Hide password' : 'Show password'}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 cursor-pointer text-[var(--color-muted)]"
-                  >
-                    {showNewPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                  </button>
-                </div>
-              </div>
-
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-[var(--color-ink)]">
-                  Confirm New Password *
-                </label>
-                <Input
-                  type={showNewPassword ? 'text' : 'password'}
-                  value={confirmNewPassword}
-                  onChange={(e) => setConfirmNewPassword(e.target.value)}
-                  placeholder="Re-enter your new password"
-                  minLength={8}
-                  required
-                />
-              </div>
-
-              {pwError && (
-                <p className="rounded-[var(--radius-sm)] bg-[var(--color-danger-bg)] px-3 py-2 text-xs text-[var(--color-danger)]">
-                  {pwError}
-                </p>
-              )}
-
-              <div className="flex justify-end gap-2 pt-1">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setPwModalOpen(false)}
-                >
-                  Cancel
-                </Button>
-                <Button type="submit" size="sm" disabled={savingPassword}>
-                  {savingPassword ? (
-                    <>
-                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                      Updating…
-                    </>
-                  ) : (
-                    'Update Password'
-                  )}
-                </Button>
-              </div>
-            </form>
-          </Dialog.Content>
-        </Dialog.Portal>
-      </Dialog.Root>
 
       {/* Quick Item Discount Dialog */}
       <Dialog.Root

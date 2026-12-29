@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { LanguageSwitcher } from '@/components/shop/LanguageSwitcher';
 import { NotificationBell } from '@/components/shop/NotificationBell';
+import { ProfileModal } from '@/components/shop/ProfileModal';
 import { BrandLogo, Button } from '@/components/ui/Primitives';
 import { useCategories, useFlashSales, useProducts, useSiteSettings } from '@/hooks/useCatalog';
 import { translateCategory } from '@/i18n/translations';
@@ -38,6 +39,7 @@ export function Header() {
 
   const [megaOpen, setMegaOpen] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const [profileModalOpen, setProfileModalOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -289,7 +291,13 @@ export function Header() {
                     : 'border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-ink)] hover:border-[var(--color-primary)] hover:text-[var(--color-primary)]',
                 )}
               >
-                {user.isAdmin ? (
+                {user.avatarUrl ? (
+                  <img
+                    src={user.avatarUrl}
+                    alt=""
+                    className="h-6 w-6 shrink-0 rounded-full object-cover ring-1 ring-[#86EFAC]"
+                  />
+                ) : user.isAdmin ? (
                   <ShieldCheck className="h-4 w-4 shrink-0 text-[#15803D]" aria-hidden="true" />
                 ) : (
                   <User className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -316,14 +324,40 @@ export function Header() {
                     transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
                     className="absolute right-0 top-full z-50 mt-2 w-60 overflow-hidden rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-white p-1.5 shadow-[var(--shadow-card-hover)]"
                   >
-                    <div className="border-b border-[var(--color-border)] px-3 py-2.5">
-                      <p className="truncate text-sm font-semibold text-[var(--color-heading)]">
-                        {user.fullName || (user.email.split('@')[0] ?? 'Account')}
-                      </p>
-                      <p className="truncate text-xs text-[var(--color-muted)]">{user.email}</p>
+                    <div className="flex items-center gap-2.5 border-b border-[var(--color-border)] px-3 py-2.5">
+                      {user.avatarUrl ? (
+                        <img
+                          src={user.avatarUrl}
+                          alt=""
+                          className="h-9 w-9 shrink-0 rounded-full object-cover ring-1 ring-[#86EFAC]"
+                        />
+                      ) : (
+                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--color-primary-soft)] text-[var(--color-primary)]">
+                          <User className="h-4 w-4" aria-hidden="true" />
+                        </span>
+                      )}
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-semibold text-[var(--color-heading)]">
+                          {user.fullName || (user.email.split('@')[0] ?? 'Account')}
+                        </p>
+                        <p className="truncate text-xs text-[var(--color-muted)]">{user.email}</p>
+                      </div>
                     </div>
 
                     <div className="py-1">
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setProfileMenuOpen(false);
+                          setProfileModalOpen(true);
+                        }}
+                        className="flex w-full cursor-pointer items-center gap-2.5 rounded-[var(--radius-sm)] px-3 py-2 text-left text-xs font-semibold text-[var(--color-ink)] transition-colors hover:bg-[var(--color-primary-soft)]/60 hover:text-[var(--color-primary)]"
+                      >
+                        <User className="h-4 w-4 text-[var(--color-primary)]" />
+                        My Profile
+                      </button>
+
                       {user.isAdmin ? (
                         <Link
                           to="/admin"
@@ -616,6 +650,7 @@ export function Header() {
           </Dialog.Content>
         </Dialog.Portal>
       </Dialog.Root>
+      <ProfileModal open={profileModalOpen} onOpenChange={setProfileModalOpen} />
     </header>
   );
 }

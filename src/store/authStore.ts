@@ -23,6 +23,12 @@ interface AuthState {
   signInWithMagicLink: (email: string) => Promise<{ error?: string; message?: string }>;
   resetPassword: (email: string) => Promise<{ error?: string; message?: string }>;
   updateOwnPassword: (newPassword: string) => Promise<{ error?: string; message?: string }>;
+  updateOwnProfile: (patch: {
+    fullName?: string;
+    phone?: string;
+    residence?: string;
+    avatarUrl?: string;
+  }) => Promise<{ error?: string; message?: string }>;
   signInDemo: (role: 'customer' | 'admin') => void;
   signOut: () => Promise<void>;
 }
@@ -46,15 +52,19 @@ async function hydrateProfile(
     supabase.from('admin_users').select('role').eq('user_id', authUser.id).maybeSingle(),
     supabase
       .from('customers')
-      .select('full_name, phone')
+      .select('full_name, phone, avatar_url, residence')
       .eq('id', authUser.id)
       .maybeSingle(),
   ]);
 
   const metaName = (authUser.user_metadata?.full_name as string | undefined) ?? '';
   const metaPhone = (authUser.user_metadata?.phone as string | undefined) ?? '';
+  const metaAvatar = (authUser.user_metadata?.avatar_url as string | undefined) ?? '';
+  const metaResidence = (authUser.user_metadata?.residence as string | undefined) ?? '';
   const fullName = (customerRow?.full_name as string | undefined) || metaName;
   const phone = (customerRow?.phone as string | undefined) || metaPhone;
+  const avatarUrl = (customerRow?.avatar_url as string | undefined) || metaAvatar;
+  const residence = (customerRow?.residence as string | undefined) || metaResidence;
 
   // Ensure customer profile row exists for authenticated user
   if (!customerRow && authUser.email) {
@@ -64,6 +74,8 @@ async function hydrateProfile(
         email: authUser.email,
         full_name: fullName,
         phone,
+        avatar_url: avatarUrl,
+        residence,
       },
       { onConflict: 'id' },
     );
@@ -74,6 +86,8 @@ async function hydrateProfile(
     email: authUser.email ?? '',
     fullName,
     phone,
+    avatarUrl,
+    residence,
     isAdmin: Boolean(adminRow),
     adminRole: (adminRow?.role as 'admin' | 'manager' | undefined) ?? undefined,
   };
@@ -231,6 +245,54 @@ export const useAuthStore = create<AuthState>()(
         const { error } = await supabase.auth.updateUser({ password: newPassword });
         if (error) return { error: error.message };
         return { message: 'Your password has been updated successfully.' };
+      },
+
+      updateOwnProfile: async (patch) => {
+        const current = get().user;
+        if (!current) return { error: 'Not signed in.' };
+
+        const nextFullName = patch.fullName !== undefined ? patch.fullName.trim() : current.fullName;
+        const nextPhone = patch.phone !== undefined ? patch.phone.trim() : current.phone;
+        const nextResidence =
+          patch.residence !== undefined ? patch.residence.trim() : (current.residence ?? '');
+        const nextAvatarUrl =
+          patch.avatarUrl !== undefined ? patch.avatarUrl : (current.avatarUrl ?? '');
+
+        if (isSupabaseConfigured && supabase) {
+          const { error: dbErr } = await supabase.from('customers').upsert(
+            {
+              id: current.id,
+              email: current.email,
+              full_name: nextFullName,
+              phone: nextPhone,
+              residence: nextResidence,
+              avatar_url: nextAvatarUrl,
+            },
+            { onConflict: 'id' },
+          );
+          if (dbErr) return { error: dbErr.message };
+
+          const { error: metaErr } = await supabase.auth.updateUser({
+            data: {
+              full_name: nextFullName,
+              phone: nextPhone,
+              residence: nextResidence,
+              avatar_url: nextAvatarUrl,
+            },
+          });
+          if (metaErr) return { error: metaErr.message };
+        }
+
+        set({
+          user: {
+            ...current,
+            fullName: nextFullName,
+            phone: nextPhone,
+            residence: nextResidence,
+            avatarUrl: nextAvatarUrl,
+          },
+        });
+        return { message: 'Profile saved successfully.' };
       },
 
       signInDemo: (role) => {

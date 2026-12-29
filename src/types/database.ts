@@ -186,6 +186,8 @@ export interface UserProfile {
   email: string;
   fullName: string;
   phone: string;
+  avatarUrl?: string;
+  residence?: string;
   isAdmin: boolean;
   adminRole?: AdminRole;
   isDemo?: boolean;
