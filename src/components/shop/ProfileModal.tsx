@@ -28,6 +28,7 @@ export function ProfileModal({ open, onOpenChange }: ProfileModalProps) {
   const updateOwnPassword = useAuthStore((s) => s.updateOwnPassword);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const closeTimerRef = useRef<number | null>(null);
 
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
@@ -51,6 +52,10 @@ export function ProfileModal({ open, onOpenChange }: ProfileModalProps) {
 
   useEffect(() => {
     if (!open || !user) return;
+    if (closeTimerRef.current !== null) {
+      window.clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
     setFullName(user.fullName || '');
     setPhone(user.phone || '');
     setResidence(user.residence || '');
@@ -60,6 +65,14 @@ export function ProfileModal({ open, onOpenChange }: ProfileModalProps) {
     setConfirmPassword('');
     setPasswordFeedback(null);
   }, [open, user]);
+
+  useEffect(() => {
+    return () => {
+      if (closeTimerRef.current !== null) {
+        window.clearTimeout(closeTimerRef.current);
+      }
+    };
+  }, []);
 
   if (!user) return null;
 
@@ -102,11 +115,14 @@ export function ProfileModal({ open, onOpenChange }: ProfileModalProps) {
         residence,
         avatarUrl,
       });
-      setProfileFeedback(
-        res.error
-          ? { type: 'error', text: res.error }
-          : { type: 'success', text: res.message ?? 'Profile saved.' },
-      );
+      if (res.error) {
+        setProfileFeedback({ type: 'error', text: res.error });
+      } else {
+        setProfileFeedback({ type: 'success', text: res.message ?? 'Profile saved successfully.' });
+        closeTimerRef.current = window.setTimeout(() => {
+          onOpenChange(false);
+        }, 900);
+      }
     } finally {
       setSavingProfile(false);
     }
