@@ -20,8 +20,8 @@ export const DEMO_CATEGORIES: Category[] = [
   {
     id: 'cat-wine',
     slug: 'wine',
-    name: 'Drinks & Cellar',
-    subtitle: 'Wines, Spirits & Soft Drinks',
+    name: 'Wine & Spirits',
+    subtitle: 'Wines, Whisky, Champagne & Soft Drinks',
     description:
       'Estate German wines, Bavarian single malt whisky, celebratory sparkling champagne-style Sekt, and crisp German soft drinks like Spezi & Apfelschorle.',
     accent_token: 'wine',

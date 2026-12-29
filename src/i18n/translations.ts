@@ -12,7 +12,7 @@ export const TRANSLATIONS = {
     nav: {
       departments: 'Departments',
       food: 'Food',
-      wine: 'Drinks',
+      wine: 'Wine & Spirits',
       laundry: 'Laundry',
       body: 'Body',
       gadgets: 'Gadgets',
@@ -37,8 +37,8 @@ export const TRANSLATIONS = {
           'Imported sunflower cooking oil, long-grain parboiled rice, sardines, corned beef, roasted filter coffee, and fruit preserves.',
       },
       wine: {
-        name: 'Drinks & Cellar',
-        subtitle: 'Wines, Spirits & Soft Drinks',
+        name: 'Wine & Spirits',
+        subtitle: 'Wines, Whisky, Champagne & Soft Drinks',
         description:
           'Estate German wines, Bavarian single malt whisky, celebratory sparkling champagne-style Sekt, and crisp German soft drinks like Spezi & Apfelschorle.',
       },
@@ -67,12 +67,12 @@ export const TRANSLATIONS = {
       heroSubtitle:
         'From pure German cooking oil, rice, sardines, and Mosel Rieslings to trusted laundry care and botanical body essentials—imported directly and delivered to your door in Accra.',
       heroCta: 'Shop All Goods',
-      heroWineLink: 'Explore Drinks & Cellar',
+      heroWineLink: 'Explore Wine & Spirits',
       trustAccra: 'Same-day Accra delivery',
       trustPayments: 'MTN MoMo, Telecel & Cash',
       trustAuthentic: '100% authentic German stock',
       heroCardTitle: 'Five Departments',
-      heroCardItems: 'Food · Drinks · Laundry · Body · Gadgets',
+      heroCardItems: 'Food · Wine & Spirits · Laundry · Body · Gadgets',
       heroCardPrice: 'Prices in GHS ₵',
       aislesEyebrow: 'Curated Aisles',
       aislesHeading: 'Shop by Department',
@@ -81,11 +81,11 @@ export const TRANSLATIONS = {
       featuredHeading: 'Bestsellers & New Arrivals',
       tabFeatured: 'Featured',
       exploreAll: 'Explore All German Goods',
-      wineBadge: 'German Drinks & Cellar',
+      wineBadge: 'Wine & Spirits',
       wineHeading: 'German wines, Bavarian whisky, sparkling Sekt & crisp soft drinks.',
       wineBody:
         'From estate Mosel Rieslings and Bavarian single malt whisky to celebratory champagne-style Sekt and refreshing German Spezi & Apfelschorle—curated for Accra tables and celebrations.',
-      wineCta: 'Visit Drinks & Cellar',
+      wineCta: 'Visit Wine & Spirits',
       wineAgeNote: 'Age verification (18+) required at checkout & delivery.',
       pillars: [
         {
@@ -293,7 +293,7 @@ export const TRANSLATIONS = {
     nav: {
       departments: 'Sortiment',
       food: 'Lebensmittel',
-      wine: 'Getränke',
+      wine: 'Wein & Spirituosen',
       laundry: 'Wäsche',
       body: 'Körperpflege',
       gadgets: 'Technik',
@@ -318,8 +318,8 @@ export const TRANSLATIONS = {
           'Importiertes Sonnenblumenöl, Langkorn-Parboiled-Reis, Sardinen, Corned Beef, Filterkaffee und Konfitüren.',
       },
       wine: {
-        name: 'Getränke & Keller',
-        subtitle: 'Weine, Spirituosen & Erfrischungen',
+        name: 'Wein & Spirituosen',
+        subtitle: 'Weine, Whisky, Sekt & Erfrischungen',
         description:
           'Deutsche Gutsweine, bayerischer Single Malt Whisky, festlicher Sekt nach Champagner-Art sowie beliebte deutsche Erfrischungsgetränke wie Spezi & Apfelschorle.',
       },
@@ -348,12 +348,12 @@ export const TRANSLATIONS = {
       heroSubtitle:
         'Von feinem Sonnenblumenöl, Reis, Sardinen und Mosel-Riesling bis zu bewährter deutscher Wäsche- und Körperpflege – direkt importiert und zuverlässig in Accra geliefert.',
       heroCta: 'Alle Waren entdecken',
-      heroWineLink: 'Getränke & Keller entdecken',
+      heroWineLink: 'Wein & Spirituosen entdecken',
       trustAccra: 'Lieferung am selben Tag in Accra',
       trustPayments: 'MTN MoMo, Telecel & Barzahlung',
       trustAuthentic: '100 % originale deutsche Marken',
       heroCardTitle: 'Fünf Abteilungen',
-      heroCardItems: 'Lebensmittel · Getränke · Wäsche · Körper · Technik',
+      heroCardItems: 'Lebensmittel · Wein & Spirituosen · Wäsche · Körper · Technik',
       heroCardPrice: 'Preise in GHS ₵',
       aislesEyebrow: 'Kuratierte Bereiche',
       aislesHeading: 'Nach Abteilung einkaufen',
@@ -362,11 +362,11 @@ export const TRANSLATIONS = {
       featuredHeading: 'Bestseller & Neuheiten',
       tabFeatured: 'Empfohlen',
       exploreAll: 'Alle deutschen Waren ansehen',
-      wineBadge: 'Getränke & Keller',
+      wineBadge: 'Wein & Spirituosen',
       wineHeading: 'Deutsche Weine, bayerischer Whisky, Sekt & Erfrischungsgetränke.',
       wineBody:
         'Von Mosel-Riesling und bayerischem Single Malt Whisky über festlichen Sekt bis hin zu erfrischender deutscher Spezi und Apfelschorle – perfekt gekühlt für Accra.',
-      wineCta: 'Zu Getränke & Keller',
+      wineCta: 'Zu Wein & Spirituosen',
       wineAgeNote: 'Altersprüfung (18+) beim Checkout und bei der Lieferung erforderlich.',
       pillars: [
         {

@@ -318,7 +318,7 @@ export function AdminProductModal({
                 {(
                   [
                     { slug: 'food', label: 'Food & Groceries' },
-                    { slug: 'wine', label: 'Drinks & Cellar' },
+                    { slug: 'wine', label: 'Wine & Spirits' },
                     { slug: 'laundry', label: 'Laundry' },
                     { slug: 'body-essentials', label: 'Body' },
                     { slug: 'gadgets', label: 'Gadgets' },

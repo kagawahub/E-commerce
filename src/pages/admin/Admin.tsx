@@ -704,7 +704,7 @@ export function AdminPage() {
                   [
                     { id: 'all', label: 'All' },
                     { id: 'food', label: 'Food' },
-                    { id: 'wine', label: 'Drinks' },
+                    { id: 'wine', label: 'Wine & Spirits' },
                     { id: 'laundry', label: 'Laundry' },
                     { id: 'body-essentials', label: 'Body' },
                     { id: 'gadgets', label: 'Gadgets' },

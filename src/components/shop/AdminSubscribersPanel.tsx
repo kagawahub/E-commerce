@@ -168,7 +168,7 @@ export function AdminSubscribersPanel({ onToast }: AdminSubscribersPanelProps) {
                   <option value="/shop">All Goods (/shop)</option>
                   <option value="/flash-sales">Flash Sales (/flash-sales)</option>
                   <option value="/category/food">Food &amp; Groceries</option>
-                  <option value="/category/wine">Drinks &amp; Cellar</option>
+                  <option value="/category/wine">Wine &amp; Spirits</option>
                   <option value="/category/laundry">Laundry &amp; Home</option>
                   <option value="/category/body-essentials">Body Essentials</option>
                   <option value="/category/gadgets">Gadgets &amp; Appliances</option>
