@@ -88,6 +88,8 @@ export interface Product {
   brand: string;
   /** Price in integer pesewas (100 pesewas = ₵1.00 GHS) */
   price_pesewas: number;
+  /** Optional regular discount price in pesewas (separate from Flash Sales) */
+  discount_price_pesewas?: number | null;
   currency: 'GHS';
   unit_label: string;
   unit_price_pesewas: number | null;

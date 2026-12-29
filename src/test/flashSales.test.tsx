@@ -132,4 +132,33 @@ describe('FlashSalesSection', () => {
     fireEvent.click(screen.getByLabelText('Add Pure Sunflower Cooking Oil to cart'));
     expect(useCartStore.getState().items[0]!.pricePesewas).toBe(5000);
   });
+
+  it('shows regular product discount price and badge on ProductCard without Flash Sales', () => {
+    mockFlashSales.current.config.is_visible = false;
+    const prod = {
+      ...DEMO_PRODUCTS[0]!,
+      id: 'prod-2',
+      name: 'Sardines in Vegetable Oil',
+      price_pesewas: 8000,
+      discount_price_pesewas: 6000,
+      stock: 15,
+      is_active: true,
+    };
+
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={qc}>
+        <MemoryRouter>
+          <ProductCard product={prod} />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    expect(screen.getByText('-25% OFF')).toBeInTheDocument();
+    expect(screen.getByText('₵60.00')).toBeInTheDocument();
+    expect(screen.getByText('₵80.00')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByLabelText('Add Sardines in Vegetable Oil to cart'));
+    expect(useCartStore.getState().items[0]!.pricePesewas).toBe(6000);
+  });
 });

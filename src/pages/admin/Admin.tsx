@@ -23,6 +23,7 @@ import {
   ShieldCheck,
   Sliders,
   Store,
+  Tag,
   Trash2,
   Users,
   Zap,
@@ -87,6 +88,12 @@ export function AdminPage() {
   const [productToEdit, setProductToEdit] = useState<Product | null>(null);
   const [productToDelete, setProductToDelete] = useState<Product | null>(null);
   const [deleting, setDeleting] = useState(false);
+
+  // Quick Discount modal state (directly on Products page)
+  const [discountTarget, setDiscountTarget] = useState<Product | null>(null);
+  const [discountInputGhs, setDiscountInputGhs] = useState('');
+  const [discountError, setDiscountError] = useState<string | null>(null);
+  const [savingDiscount, setSavingDiscount] = useState(false);
 
   const [searchQuery, setSearchQuery] = useState('');
   const [deptFilter, setDeptFilter] = useState<'all' | CategorySlug>('all');
@@ -180,6 +187,54 @@ export function AdminPage() {
   function openEditModal(product: Product) {
     setProductToEdit(product);
     setModalOpen(true);
+  }
+
+  function openDiscountModal(product: Product) {
+    setDiscountTarget(product);
+    setDiscountInputGhs(
+      typeof product.discount_price_pesewas === 'number' && product.discount_price_pesewas > 0
+        ? (product.discount_price_pesewas / 100).toFixed(2)
+        : ((product.price_pesewas * 0.85) / 100).toFixed(2),
+    );
+    setDiscountError(null);
+  }
+
+  async function handleSaveQuickDiscount(clearDiscount = false) {
+    if (!discountTarget) return;
+    setDiscountError(null);
+    let nextPesewas: number | null = null;
+
+    if (!clearDiscount) {
+      const numeric = Number(discountInputGhs);
+      const pesewas = Math.round(numeric * 100);
+      if (!Number.isFinite(numeric) || pesewas <= 0) {
+        setDiscountError('Enter a valid discounted price in GHS.');
+        return;
+      }
+      if (pesewas >= discountTarget.price_pesewas) {
+        setDiscountError(
+          `Discount price must be below ${formatMoney(discountTarget.price_pesewas)}.`,
+        );
+        return;
+      }
+      nextPesewas = pesewas;
+    }
+
+    setSavingDiscount(true);
+    try {
+      await updateProductAdmin(discountTarget.id, { discount_price_pesewas: nextPesewas });
+      await refreshProducts();
+      showToast(
+        nextPesewas === null
+          ? `Removed discount from "${discountTarget.name}"`
+          : `Set discount on "${discountTarget.name}" to ${formatMoney(nextPesewas)}`,
+      );
+      setDiscountTarget(null);
+    } catch (err) {
+      setDiscountError(err instanceof Error ? err.message : 'Unable to save discount');
+    } finally {
+      setSavingDiscount(false);
+    }
   }
 
   async function toggleActive(p: Product) {
@@ -533,6 +588,145 @@ export function AdminPage() {
         </Dialog.Portal>
       </Dialog.Root>
 
+      {/* Quick Item Discount Dialog */}
+      <Dialog.Root
+        open={Boolean(discountTarget)}
+        onOpenChange={(open) => {
+          if (!open && !savingDiscount) setDiscountTarget(null);
+        }}
+      >
+        <Dialog.Portal>
+          <Dialog.Overlay className="fixed inset-0 z-50 bg-[var(--color-ink)]/45 backdrop-blur-[2px]" />
+          <Dialog.Content
+            aria-describedby="quick-discount-desc"
+            className="fixed left-1/2 top-1/2 z-50 w-[92vw] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-[var(--radius-xl)] border border-[var(--color-border)] bg-[var(--color-surface)] p-6 shadow-2xl focus:outline-none"
+          >
+            <Dialog.Title className="flex items-center gap-2 font-serif-editorial text-xl font-semibold text-[var(--color-heading)]">
+              <Tag className="h-5 w-5 text-[var(--color-primary)]" />
+              Item Discount
+            </Dialog.Title>
+            <p id="quick-discount-desc" className="mt-1 text-xs text-[var(--color-muted)]">
+              Set a regular discount for <strong>{discountTarget?.name}</strong> (Regular price:{' '}
+              <strong>{discountTarget ? formatMoney(discountTarget.price_pesewas) : ''}</strong>).
+              This shows directly on the item across the shop without a separate banner.
+            </p>
+
+            {discountTarget && (
+              <div className="mt-4 space-y-3">
+                <div>
+                  <label
+                    htmlFor="quick-discount-input"
+                    className="text-xs font-semibold text-[var(--color-heading)]"
+                  >
+                    Discounted Price (GHS ₵)
+                  </label>
+                  <Input
+                    id="quick-discount-input"
+                    type="number"
+                    step="0.50"
+                    min="0.50"
+                    value={discountInputGhs}
+                    onChange={(e) => setDiscountInputGhs(e.target.value)}
+                    placeholder="e.g. 65.00"
+                    className="mt-1"
+                  />
+                </div>
+
+                <div className="flex flex-wrap gap-1.5">
+                  {[10, 15, 20, 30, 50].map((pct) => (
+                    <button
+                      key={pct}
+                      type="button"
+                      onClick={() =>
+                        setDiscountInputGhs(
+                          (
+                            Math.max(50, Math.round(discountTarget.price_pesewas * (1 - pct / 100))) /
+                            100
+                          ).toFixed(2),
+                        )
+                      }
+                      className="cursor-pointer rounded-full border border-[var(--color-border)] bg-[var(--color-bg)] px-3 py-1 text-xs font-semibold text-[var(--color-primary)] hover:border-[var(--color-primary)] hover:bg-[var(--color-primary-soft)]"
+                    >
+                      -{pct}%
+                    </button>
+                  ))}
+                </div>
+
+                {Number(discountInputGhs) > 0 &&
+                  Math.round(Number(discountInputGhs) * 100) < discountTarget.price_pesewas && (
+                    <div className="flex items-center justify-between rounded-[var(--radius-md)] border border-[#86EFAC] bg-[#F0FDF4] px-3.5 py-2 text-xs">
+                      <span>
+                        <span className="text-[var(--color-muted)] line-through">
+                          {formatMoney(discountTarget.price_pesewas)}
+                        </span>{' '}
+                        →{' '}
+                        <strong className="text-sm text-[#14532D]">
+                          {formatMoney(Math.round(Number(discountInputGhs) * 100))}
+                        </strong>
+                      </span>
+                      <span className="rounded bg-[#16A34A] px-1.5 py-0.5 text-[11px] font-bold text-white">
+                        -
+                        {Math.max(
+                          1,
+                          Math.round(
+                            ((discountTarget.price_pesewas -
+                              Math.round(Number(discountInputGhs) * 100)) /
+                              discountTarget.price_pesewas) *
+                              100,
+                          ),
+                        )}
+                        %
+                      </span>
+                    </div>
+                  )}
+
+                {discountError && (
+                  <p className="rounded-[var(--radius-sm)] bg-[var(--color-danger-bg)] px-3 py-2 text-xs text-[var(--color-danger)]">
+                    {discountError}
+                  </p>
+                )}
+
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
+                  {typeof discountTarget.discount_price_pesewas === 'number' &&
+                  discountTarget.discount_price_pesewas > 0 ? (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      disabled={savingDiscount}
+                      onClick={() => void handleSaveQuickDiscount(true)}
+                    >
+                      Remove Discount
+                    </Button>
+                  ) : (
+                    <span />
+                  )}
+                  <div className="flex items-center gap-2">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      disabled={savingDiscount}
+                      onClick={() => setDiscountTarget(null)}
+                    >
+                      Cancel
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      disabled={savingDiscount}
+                      onClick={() => void handleSaveQuickDiscount(false)}
+                    >
+                      {savingDiscount ? 'Saving…' : 'Apply Discount'}
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            )}
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
+
       {/* Delete Confirmation Dialog */}
       <Dialog.Root
         open={Boolean(productToDelete)}
@@ -701,12 +895,42 @@ export function AdminPage() {
 
                   <div className="mt-3 flex items-center justify-between border-t border-[var(--color-border)] pt-3">
                     <div>
-                      <p className="text-base font-bold text-[var(--color-primary)]">
-                        {formatMoney(p.price_pesewas)}
-                      </p>
+                      {typeof p.discount_price_pesewas === 'number' &&
+                      p.discount_price_pesewas > 0 &&
+                      p.discount_price_pesewas < p.price_pesewas ? (
+                        <div>
+                          <p className="text-base font-bold text-[var(--color-primary)]">
+                            {formatMoney(p.discount_price_pesewas)}
+                          </p>
+                          <div className="flex items-center gap-1.5 text-[11px]">
+                            <span className="text-[var(--color-muted)] line-through">
+                              {formatMoney(p.price_pesewas)}
+                            </span>
+                            <span className="rounded bg-[#16A34A] px-1 py-0.5 text-[10px] font-bold text-white">
+                              -
+                              {Math.max(
+                                1,
+                                Math.round(
+                                  ((p.price_pesewas - p.discount_price_pesewas) / p.price_pesewas) *
+                                    100,
+                                ),
+                              )}
+                              %
+                            </span>
+                          </div>
+                        </div>
+                      ) : (
+                        <p className="text-base font-bold text-[var(--color-primary)]">
+                          {formatMoney(p.price_pesewas)}
+                        </p>
+                      )}
                       <p className="text-xs text-[var(--color-muted)]">{p.stock} in stock</p>
                     </div>
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex flex-wrap items-center justify-end gap-1.5">
+                      <Button size="sm" variant="outline" onClick={() => openDiscountModal(p)}>
+                        <Tag className="h-3.5 w-3.5" />
+                        Discount
+                      </Button>
                       <Button size="sm" variant="outline" onClick={() => openEditModal(p)}>
                         <Pencil className="h-3.5 w-3.5" />
                         Edit
@@ -795,7 +1019,36 @@ export function AdminPage() {
                       <td className="px-4 py-3 text-xs capitalize text-[var(--color-muted)]">
                         {p.category_slug.replace('-', ' ')}
                       </td>
-                      <td className="px-4 py-3 font-medium">{formatMoney(p.price_pesewas)}</td>
+                      <td className="px-4 py-3 font-medium">
+                        {typeof p.discount_price_pesewas === 'number' &&
+                        p.discount_price_pesewas > 0 &&
+                        p.discount_price_pesewas < p.price_pesewas ? (
+                          <div>
+                            <span className="font-bold text-[var(--color-primary)]">
+                              {formatMoney(p.discount_price_pesewas)}
+                            </span>
+                            <div className="mt-0.5 flex items-center gap-1.5 text-[11px]">
+                              <span className="text-[var(--color-muted)] line-through">
+                                {formatMoney(p.price_pesewas)}
+                              </span>
+                              <span className="rounded bg-[#16A34A] px-1 py-0.5 text-[10px] font-bold text-white">
+                                -
+                                {Math.max(
+                                  1,
+                                  Math.round(
+                                    ((p.price_pesewas - p.discount_price_pesewas) /
+                                      p.price_pesewas) *
+                                      100,
+                                  ),
+                                )}
+                                %
+                              </span>
+                            </div>
+                          </div>
+                        ) : (
+                          formatMoney(p.price_pesewas)
+                        )}
+                      </td>
                       <td className="px-4 py-3">{p.stock}</td>
                       <td className="px-4 py-3">
                         <Badge tone={p.is_active ? 'success' : 'neutral'}>
@@ -804,6 +1057,10 @@ export function AdminPage() {
                       </td>
                       <td className="px-4 py-3 text-right">
                         <div className="inline-flex items-center gap-1.5">
+                          <Button size="sm" variant="outline" onClick={() => openDiscountModal(p)}>
+                            <Tag className="h-3.5 w-3.5" />
+                            Discount
+                          </Button>
                           <Button size="sm" variant="outline" onClick={() => openEditModal(p)}>
                             <Pencil className="h-3.5 w-3.5" />
                             Edit

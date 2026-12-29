@@ -166,11 +166,11 @@ Deno.serve(async (req) => {
     });
     if (releaseError) console.error('release_stock_holds failed:', releaseError.message);
 
-    // Authoritative server-side price lookup (including active Flash Sales). create_held_order makes the final stock check.
+    // Authoritative server-side price lookup (including active Flash Sales and product discounts). create_held_order makes the final stock check.
     const productIds = Array.from(new Set(input.items.map((i) => i.productId)));
     const { data: products, error: prodError } = await adminClient
       .from('products')
-      .select('id, name, slug, unit_label, price_pesewas, categories!inner(slug)')
+      .select('id, name, slug, unit_label, price_pesewas, discount_price_pesewas, categories!inner(slug)')
       .in('id', productIds);
 
     if (prodError || !products || products.length !== productIds.length) {
@@ -214,10 +214,18 @@ Deno.serve(async (req) => {
       if (categorySlug === 'wine') containsAlcohol = true;
 
       const flashPrice = flashPriceByProduct.get(product.id);
+      const productDiscount =
+        typeof product.discount_price_pesewas === 'number' &&
+        product.discount_price_pesewas > 0 &&
+        product.discount_price_pesewas < product.price_pesewas
+          ? product.discount_price_pesewas
+          : undefined;
       const effectivePrice =
         flashPrice !== undefined && flashPrice < product.price_pesewas
           ? flashPrice
-          : product.price_pesewas;
+          : productDiscount !== undefined
+            ? productDiscount
+            : product.price_pesewas;
       const lineTotal = effectivePrice * item.quantity;
       subtotalPesewas += lineTotal;
 

@@ -76,6 +76,7 @@ export const createProductSchema = z.object({
   short_description: z.string().trim().max(220).optional().default(''),
   description: z.string().trim().max(2000).optional().default(''),
   priceGhs: z.coerce.number().min(0.5, 'Enter a valid price in GHS (₵)').max(100000),
+  discountPriceGhs: z.union([z.literal(''), z.coerce.number().min(0).max(100000)]).optional(),
   unit_label: z.string().trim().max(60).optional().default(''),
   unitPriceGhs: z.union([z.literal(''), z.coerce.number().min(0).max(100000)]).optional(),
   unitPriceBasis: z.string().trim().max(30).optional().default(''),
@@ -119,6 +120,18 @@ export const createProductSchema = z.object({
   gadgetWarranty: z.string().trim().max(80).optional().default('12-month store warranty'),
   gadgetFeatures: z.string().trim().max(400).optional().default(''),
   gadgetBox: z.string().trim().max(240).optional().default(''),
+}).superRefine((val, ctx) => {
+  if (
+    typeof val.discountPriceGhs === 'number' &&
+    val.discountPriceGhs > 0 &&
+    val.discountPriceGhs >= val.priceGhs
+  ) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['discountPriceGhs'],
+      message: 'Discount price must be lower than the regular price',
+    });
+  }
 });
 
 export type CreateProductFormInput = z.input<typeof createProductSchema>;

@@ -17,6 +17,7 @@ const FIELD_LABELS: Record<string, string> = {
   description: 'Description',
   category_id: 'Department',
   price_pesewas: 'Price',
+  discount_price_pesewas: 'Discount Price',
   unit_label: 'Pack Size',
   unit_price_pesewas: 'Unit Price',
   unit_price_basis: 'Unit Price Basis',

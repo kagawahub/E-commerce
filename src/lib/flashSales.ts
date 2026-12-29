@@ -1,9 +1,16 @@
-import type { FlashSaleConfig, FlashSaleData } from '@/types/database';
+import type { FlashSaleConfig, FlashSaleData, Product } from '@/types/database';
 
 export interface ActiveFlashDeal {
   salePricePesewas: number;
   discountPct: number;
   endsAt: string;
+}
+
+export interface EffectiveProductDeal {
+  kind: 'flash' | 'discount';
+  salePricePesewas: number;
+  discountPct: number;
+  endsAt?: string;
 }
 
 export function isFlashSaleLive(config?: FlashSaleConfig | null, nowMs = Date.now()): boolean {
@@ -32,4 +39,41 @@ export function getActiveFlashDeal(
     discountPct,
     endsAt: flashSales.config.ends_at,
   };
+}
+
+/**
+ * Returns the active deal for a product:
+ * 1. Active Flash Sale price (highest priority while live)
+ * 2. Regular product discount price (`discount_price_pesewas`)
+ * 3. `null` if no discount applies
+ */
+export function getEffectiveProductDeal(
+  product: Pick<Product, 'id' | 'price_pesewas' | 'discount_price_pesewas'>,
+  flashSales: FlashSaleData | undefined,
+  nowMs = Date.now(),
+): EffectiveProductDeal | null {
+  const flashDeal = getActiveFlashDeal(flashSales, product.id, product.price_pesewas, nowMs);
+  if (flashDeal) {
+    return {
+      kind: 'flash',
+      salePricePesewas: flashDeal.salePricePesewas,
+      discountPct: flashDeal.discountPct,
+      endsAt: flashDeal.endsAt,
+    };
+  }
+
+  const dp = product.discount_price_pesewas;
+  if (typeof dp === 'number' && dp > 0 && dp < product.price_pesewas) {
+    const discountPct = Math.max(
+      1,
+      Math.round(((product.price_pesewas - dp) / product.price_pesewas) * 100),
+    );
+    return {
+      kind: 'discount',
+      salePricePesewas: dp,
+      discountPct,
+    };
+  }
+
+  return null;
 }

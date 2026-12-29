@@ -32,6 +32,7 @@ export function AdminProductModal({
   const [name, setName] = useState('');
   const [brand, setBrand] = useState('');
   const [priceGhs, setPriceGhs] = useState('');
+  const [discountPriceGhs, setDiscountPriceGhs] = useState('');
   const [unitLabel, setUnitLabel] = useState('');
   const [unitPriceGhs, setUnitPriceGhs] = useState('');
   const [unitPriceBasis, setUnitPriceBasis] = useState('');
@@ -86,6 +87,12 @@ export function AdminProductModal({
       setName(productToEdit.name);
       setBrand(productToEdit.brand);
       setPriceGhs((productToEdit.price_pesewas / 100).toFixed(2));
+      setDiscountPriceGhs(
+        typeof productToEdit.discount_price_pesewas === 'number' &&
+          productToEdit.discount_price_pesewas > 0
+          ? (productToEdit.discount_price_pesewas / 100).toFixed(2)
+          : '',
+      );
       setUnitLabel(productToEdit.unit_label);
       setUnitPriceGhs(
         productToEdit.unit_price_pesewas !== null
@@ -143,6 +150,7 @@ export function AdminProductModal({
     setName('');
     setBrand('');
     setPriceGhs('');
+    setDiscountPriceGhs('');
     setUnitLabel('');
     setUnitPriceGhs('');
     setUnitPriceBasis('');
@@ -199,6 +207,7 @@ export function AdminProductModal({
       short_description: shortDesc,
       description,
       priceGhs,
+      discountPriceGhs: discountPriceGhs.trim() === '' ? '' : discountPriceGhs,
       unit_label: unitLabel,
       unitPriceGhs: unitPriceGhs.trim() === '' ? '' : unitPriceGhs,
       unitPriceBasis,
@@ -432,6 +441,72 @@ export function AdminProductModal({
                 />
                 {errors.priceGhs && (
                   <p className="mt-1 text-xs text-[var(--color-danger)]">{errors.priceGhs}</p>
+                )}
+              </div>
+
+              <div className="sm:col-span-2 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] p-3.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <label htmlFor="prod-discount-price" className="text-xs font-semibold text-[var(--color-heading)]">
+                    Discount Price (GHS ₵) — optional
+                  </label>
+                  {Number(priceGhs) > 0 &&
+                    Number(discountPriceGhs) > 0 &&
+                    Number(discountPriceGhs) < Number(priceGhs) && (
+                      <span className="rounded-md bg-[#16A34A] px-2 py-0.5 text-[11px] font-bold text-white">
+                        -
+                        {Math.max(
+                          1,
+                          Math.round(
+                            ((Number(priceGhs) - Number(discountPriceGhs)) / Number(priceGhs)) * 100,
+                          ),
+                        )}
+                        % OFF
+                      </span>
+                    )}
+                </div>
+                <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                  <Input
+                    id="prod-discount-price"
+                    type="number"
+                    step="0.50"
+                    min="0.50"
+                    value={discountPriceGhs}
+                    onChange={(e) => setDiscountPriceGhs(e.target.value)}
+                    placeholder="Leave blank for no discount"
+                    className="max-w-[220px]"
+                  />
+                  {Number(priceGhs) > 0 && (
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {[10, 20, 30].map((pct) => (
+                        <button
+                          key={pct}
+                          type="button"
+                          onClick={() =>
+                            setDiscountPriceGhs(
+                              Math.max(0.5, Number(priceGhs) * (1 - pct / 100)).toFixed(2),
+                            )
+                          }
+                          className="cursor-pointer rounded-full border border-[var(--color-border)] bg-[var(--color-bg)] px-2.5 py-1 text-[11px] font-semibold text-[var(--color-primary)] hover:border-[var(--color-primary)] hover:bg-[var(--color-primary-soft)]"
+                        >
+                          -{pct}%
+                        </button>
+                      ))}
+                      {discountPriceGhs && (
+                        <button
+                          type="button"
+                          onClick={() => setDiscountPriceGhs('')}
+                          className="cursor-pointer rounded-full border border-[var(--color-border)] px-2.5 py-1 text-[11px] font-medium text-[var(--color-muted)] hover:border-[var(--color-danger)] hover:text-[var(--color-danger)]"
+                        >
+                          Clear
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </div>
+                {errors.discountPriceGhs && (
+                  <p className="mt-1 text-xs text-[var(--color-danger)]">
+                    {errors.discountPriceGhs}
+                  </p>
                 )}
               </div>
 

@@ -19,7 +19,7 @@ import { BrandLogo, Button } from '@/components/ui/Primitives';
 import { useCategories, useFlashSales, useProducts, useSiteSettings } from '@/hooks/useCatalog';
 import { translateCategory } from '@/i18n/translations';
 import { useI18n } from '@/i18n/useI18n';
-import { getActiveFlashDeal } from '@/lib/flashSales';
+import { getEffectiveProductDeal } from '@/lib/flashSales';
 import { cn, formatMoney } from '@/lib/utils';
 import { useAuthStore } from '@/store/authStore';
 import { selectCartCount, useCartStore } from '@/store/cartStore';
@@ -468,11 +468,15 @@ export function Header() {
                             <p className="truncate text-sm font-medium text-[var(--color-ink)]">
                               {p.name}
                             </p>
-                            {getActiveFlashDeal(flashSales, p.id, p.price_pesewas) && (
-                              <span className="shrink-0 rounded-full bg-[#14532D] px-1.5 py-0.5 text-[10px] font-bold text-white">
-                                Flash Sale
-                              </span>
-                            )}
+                            {(() => {
+                              const deal = getEffectiveProductDeal(p, flashSales);
+                              if (!deal) return null;
+                              return (
+                                <span className="shrink-0 rounded-full bg-[#14532D] px-1.5 py-0.5 text-[10px] font-bold text-white">
+                                  {deal.kind === 'flash' ? 'Flash Sale' : `-${deal.discountPct}%`}
+                                </span>
+                              );
+                            })()}
                           </div>
                           <p className="text-xs text-[var(--color-muted)]">
                             {p.brand}
@@ -480,7 +484,7 @@ export function Header() {
                           </p>
                         </div>
                         {(() => {
-                          const deal = getActiveFlashDeal(flashSales, p.id, p.price_pesewas);
+                          const deal = getEffectiveProductDeal(p, flashSales);
                           return deal ? (
                             <div className="text-right">
                               <span className="block text-sm font-semibold text-[var(--color-primary)]">

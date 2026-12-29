@@ -5,7 +5,7 @@ import { Badge, Button, Skeleton } from '@/components/ui/Primitives';
 import { useFlashSales } from '@/hooks/useCatalog';
 import { translateBadge } from '@/i18n/translations';
 import { useI18n } from '@/i18n/useI18n';
-import { getActiveFlashDeal } from '@/lib/flashSales';
+import { getEffectiveProductDeal } from '@/lib/flashSales';
 import { cn, formatMoney, formatUnitPrice } from '@/lib/utils';
 import { useCartStore } from '@/store/cartStore';
 import type { Product } from '@/types/database';
@@ -24,8 +24,8 @@ export const ProductCard = React.memo(function ProductCard({ product }: { produc
   const addItem = useCartStore((s) => s.addItem);
   const [justAdded, setJustAdded] = useState(false);
 
-  const flashDeal = getActiveFlashDeal(flashSales, product.id, product.price_pesewas);
-  const effectivePricePesewas = flashDeal ? flashDeal.salePricePesewas : product.price_pesewas;
+  const activeDeal = getEffectiveProductDeal(product, flashSales);
+  const effectivePricePesewas = activeDeal ? activeDeal.salePricePesewas : product.price_pesewas;
   const unitPriceText = formatUnitPrice(product.unit_price_pesewas, product.unit_price_basis);
   const isNew = product.tags.includes('Neu') || product.tags.includes('New');
   const isBestseller = product.tags.includes('Bestseller');
@@ -58,10 +58,14 @@ export const ProductCard = React.memo(function ProductCard({ product }: { produc
 
         {/* Top-left editorial badges */}
         <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
-          {flashDeal && (
+          {activeDeal && (
             <span className="inline-flex items-center gap-1 rounded-full bg-[#14532D] px-2.5 py-0.5 text-[11px] font-bold text-white shadow-sm">
-              <Zap className="h-3 w-3 fill-[#4ADE80] text-[#4ADE80]" aria-hidden="true" />
-              Flash Sale -{flashDeal.discountPct}%
+              {activeDeal.kind === 'flash' && (
+                <Zap className="h-3 w-3 fill-[#4ADE80] text-[#4ADE80]" aria-hidden="true" />
+              )}
+              {activeDeal.kind === 'flash'
+                ? `Flash Sale -${activeDeal.discountPct}%`
+                : `-${activeDeal.discountPct}% OFF`}
             </span>
           )}
           {isNew && <Badge tone="primary">{translateBadge('New', locale)}</Badge>}
@@ -110,13 +114,13 @@ export const ProductCard = React.memo(function ProductCard({ product }: { produc
             <div className="text-lg font-semibold tracking-tight text-[var(--color-ink)]">
               {formatMoney(effectivePricePesewas)}
             </div>
-            {flashDeal ? (
+            {activeDeal ? (
               <div className="mt-0.5 flex items-center gap-1.5">
                 <span className="text-xs text-[var(--color-muted)] line-through">
                   {formatMoney(product.price_pesewas)}
                 </span>
                 <span className="rounded bg-[#16A34A] px-1.5 py-0.5 text-[10px] font-bold text-white">
-                  -{flashDeal.discountPct}%
+                  -{activeDeal.discountPct}%
                 </span>
               </div>
             ) : (

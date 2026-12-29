@@ -551,6 +551,12 @@ export async function createProductAdmin(
   const slugBase = slugify(`${brand}-${values.name}`) || `item-${Date.now()}`;
   const slug = `${slugBase}-${Math.random().toString(36).slice(2, 6)}`;
   const pricePesewas = Math.round(values.priceGhs * 100);
+  const discountPricePesewas =
+    typeof values.discountPriceGhs === 'number' &&
+    values.discountPriceGhs > 0 &&
+    Math.round(values.discountPriceGhs * 100) < pricePesewas
+      ? Math.round(values.discountPriceGhs * 100)
+      : null;
   const unitPricePesewas =
     typeof values.unitPriceGhs === 'number' && values.unitPriceGhs > 0
       ? Math.round(values.unitPriceGhs * 100)
@@ -586,6 +592,7 @@ export async function createProductAdmin(
         category_id: catRow.id,
         brand,
         price_pesewas: pricePesewas,
+        discount_price_pesewas: discountPricePesewas,
         currency: 'GHS',
         unit_label: unitLabel,
         unit_price_pesewas: unitPricePesewas,
@@ -619,6 +626,7 @@ export async function createProductAdmin(
     category_slug: values.categorySlug,
     brand,
     price_pesewas: pricePesewas,
+    discount_price_pesewas: discountPricePesewas,
     currency: 'GHS',
     unit_label: unitLabel,
     unit_price_pesewas: unitPricePesewas,
@@ -658,6 +666,12 @@ export async function updateFullProductAdmin(
   const fullDesc =
     values.description.trim() || shortDesc || `Authentic German import curated by De Sista's.`;
   const pricePesewas = Math.round(values.priceGhs * 100);
+  const discountPricePesewas =
+    typeof values.discountPriceGhs === 'number' &&
+    values.discountPriceGhs > 0 &&
+    Math.round(values.discountPriceGhs * 100) < pricePesewas
+      ? Math.round(values.discountPriceGhs * 100)
+      : null;
   const unitPricePesewas =
     typeof values.unitPriceGhs === 'number' && values.unitPriceGhs > 0
       ? Math.round(values.unitPriceGhs * 100)
@@ -693,6 +707,7 @@ export async function updateFullProductAdmin(
         category_id: catRow.id,
         brand,
         price_pesewas: pricePesewas,
+        discount_price_pesewas: discountPricePesewas,
         unit_label: unitLabel,
         unit_price_pesewas: unitPricePesewas,
         unit_price_basis: values.unitPriceBasis || null,
@@ -737,6 +752,7 @@ export async function updateFullProductAdmin(
       category_slug: values.categorySlug,
       brand,
       price_pesewas: pricePesewas,
+      discount_price_pesewas: discountPricePesewas,
       unit_label: unitLabel,
       unit_price_pesewas: unitPricePesewas,
       unit_price_basis: values.unitPriceBasis || null,
@@ -769,7 +785,10 @@ export async function deleteProductAdmin(productId: string): Promise<void> {
 export async function updateProductAdmin(
   productId: string,
   patch: Partial<
-    Pick<Product, 'name' | 'brand' | 'price_pesewas' | 'unit_label' | 'is_active' | 'images'>
+    Pick<
+      Product,
+      'name' | 'brand' | 'price_pesewas' | 'discount_price_pesewas' | 'unit_label' | 'is_active' | 'images'
+    >
   >,
 ): Promise<Product> {
   if (isSupabaseConfigured && supabase) {

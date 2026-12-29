@@ -18,7 +18,7 @@ import { useFlashSales, useProduct, useProducts } from '@/hooks/useCatalog';
 import { useDocumentMeta } from '@/hooks/useDocumentMeta';
 import { translateBadge, translateCategory } from '@/i18n/translations';
 import { useI18n } from '@/i18n/useI18n';
-import { getActiveFlashDeal } from '@/lib/flashSales';
+import { getEffectiveProductDeal } from '@/lib/flashSales';
 import { buildWhatsAppUrl, cn, formatMoney, formatUnitPrice } from '@/lib/utils';
 import { useCartStore } from '@/store/cartStore';
 
@@ -35,11 +35,9 @@ export function ProductPage() {
   const [selectedImageIdx, setSelectedImageIdx] = useState(0);
   const [quantity, setQuantity] = useState(1);
 
-  const flashDeal = product
-    ? getActiveFlashDeal(flashSales, product.id, product.price_pesewas)
-    : null;
-  const effectivePricePesewas = flashDeal
-    ? flashDeal.salePricePesewas
+  const activeDeal = product ? getEffectiveProductDeal(product, flashSales) : null;
+  const effectivePricePesewas = activeDeal
+    ? activeDeal.salePricePesewas
     : (product?.price_pesewas ?? 0);
 
   const jsonLd = useMemo(() => {
@@ -169,10 +167,14 @@ export function ProductPage() {
             <span className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--color-primary)]">
               {product.brand}
             </span>
-            {flashDeal && (
+            {activeDeal && (
               <span className="inline-flex items-center gap-1 rounded-full bg-[#14532D] px-2.5 py-0.5 text-[11px] font-bold text-white">
-                <Zap className="h-3 w-3 fill-[#4ADE80] text-[#4ADE80]" aria-hidden="true" />
-                Flash Sale -{flashDeal.discountPct}%
+                {activeDeal.kind === 'flash' && (
+                  <Zap className="h-3 w-3 fill-[#4ADE80] text-[#4ADE80]" aria-hidden="true" />
+                )}
+                {activeDeal.kind === 'flash'
+                  ? `Flash Sale -${activeDeal.discountPct}%`
+                  : `-${activeDeal.discountPct}% OFF`}
               </span>
             )}
             {product.tags
@@ -206,17 +208,17 @@ export function ProductPage() {
                 <span className="font-serif-editorial text-3xl font-semibold text-[var(--color-ink)]">
                   {formatMoney(effectivePricePesewas)}
                 </span>
-                {flashDeal && (
+                {activeDeal && (
                   <>
                     <span className="text-base font-medium text-[var(--color-muted)] line-through">
                       {formatMoney(product.price_pesewas)}
                     </span>
                     <span className="rounded-md bg-[#16A34A] px-2 py-0.5 text-xs font-bold text-white">
-                      -{flashDeal.discountPct}% OFF
+                      -{activeDeal.discountPct}% OFF
                     </span>
                   </>
                 )}
-                {!flashDeal && unitPriceText && (
+                {!activeDeal && unitPriceText && (
                   <span className="text-xs text-[var(--color-muted)]">
                     ({unitPriceText})
                   </span>
