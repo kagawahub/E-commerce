@@ -67,6 +67,7 @@ export function AccountPage({ defaultMode = 'login' }: AccountPageProps) {
   const [addressError, setAddressError] = useState<string | null>(null);
   const [confirmingOrderNum, setConfirmingOrderNum] = useState<string | null>(null);
   const [pickupFeedback, setPickupFeedback] = useState<string | null>(null);
+  const [visibleOrdersCount, setVisibleOrdersCount] = useState(6);
 
   useDocumentMeta({
     title: user
@@ -556,7 +557,7 @@ export function AccountPage({ defaultMode = 'login' }: AccountPageProps) {
             </div>
           ) : (
             <div className="mt-4 space-y-4">
-              {orders.map((order) => {
+              {orders.slice(0, visibleOrdersCount).map((order) => {
                 const statusMeta = ORDER_STATUS_META[order.order_status] ?? {
                   label: order.order_status.replaceAll('_', ' '),
                   tone: 'neutral' as const,
@@ -687,6 +688,31 @@ export function AccountPage({ defaultMode = 'login' }: AccountPageProps) {
                   </div>
                 );
               })}
+
+              {visibleOrdersCount < orders.length && (
+                <div className="pt-2 text-center">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setVisibleOrdersCount((count) => count + 6)}
+                  >
+                    View more orders ({orders.length - visibleOrdersCount} remaining)
+                  </Button>
+                </div>
+              )}
+
+              {visibleOrdersCount > 6 && visibleOrdersCount >= orders.length && (
+                <div className="pt-1 text-center">
+                  <button
+                    type="button"
+                    onClick={() => setVisibleOrdersCount(6)}
+                    className="cursor-pointer text-xs font-semibold text-[var(--color-muted)] hover:text-[var(--color-primary)] hover:underline"
+                  >
+                    Show fewer orders
+                  </button>
+                </div>
+              )}
             </div>
           )}
         </section>
