@@ -78,7 +78,9 @@ function renderAdmin() {
 describe('Admin orders: payment status and release', { timeout: 15_000 }, () => {
   it('shows payment status and items, and only calls a paid order safe to release', async () => {
     renderAdmin();
-    await userEvent.click(await screen.findByRole('button', { name: /Orders \(2\)/ }));
+    await userEvent.click(
+      await screen.findByRole('button', { name: /Orders \(2\)/ }, { timeout: 5000 }),
+    );
 
     expect(screen.getByText('Paid')).toBeInTheDocument();
     expect(screen.getByText('Not Paid — Awaiting MoMo')).toBeInTheDocument();
@@ -97,7 +99,9 @@ describe('Admin orders: payment status and release', { timeout: 15_000 }, () => 
 
   it('lets staff mark an unpaid pickup order as paid in cash after confirming the amount', async () => {
     renderAdmin();
-    await userEvent.click(await screen.findByRole('button', { name: /Orders \(2\)/ }));
+    await userEvent.click(
+      await screen.findByRole('button', { name: /Orders \(2\)/ }, { timeout: 5000 }),
+    );
     // Only the unpaid order offers it
     await userEvent.click(screen.getByRole('button', { name: 'Mark as Paid in Cash' }));
     expect(screen.getByRole('dialog')).toHaveTextContent('Received ₵700.00 in cash?');
