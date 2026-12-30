@@ -1,7 +1,8 @@
-import { useEffect } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AnimatePresence, motion } from 'framer-motion';
+import { Loader2 } from 'lucide-react';
 import { CartDrawer } from '@/components/shop/CartDrawer';
 import { CookieConsent } from '@/components/shop/CookieConsent';
 import { ErrorBoundary } from '@/components/shop/ErrorBoundary';
@@ -9,19 +10,47 @@ import { Footer } from '@/components/shop/Footer';
 import { Header } from '@/components/shop/Header';
 import { SessionTimeoutGuard } from '@/components/shop/SessionTimeoutGuard';
 import { WhatsAppButton } from '@/components/shop/WhatsAppButton';
-import { AccountPage } from '@/pages/account/Account';
-import { AdminPage } from '@/pages/admin/Admin';
-import { CartPage } from '@/pages/Cart';
-import { CategoryPage } from '@/pages/Category';
-import { CheckoutPage } from '@/pages/Checkout';
-import { DeliverLaunchPage } from '@/pages/DeliverLaunch';
-import { FlashSalesPage } from '@/pages/FlashSales';
 import { HomePage } from '@/pages/Home';
-import { LegalPage } from '@/pages/Legal';
-import { NotFoundPage } from '@/pages/NotFound';
-import { PickupConfirmPage } from '@/pages/PickupConfirm';
-import { ProductPage } from '@/pages/Product';
 import { useAuthStore } from '@/store/authStore';
+
+const AccountPage = lazy(() =>
+  import('@/pages/account/Account').then((m) => ({ default: m.AccountPage })),
+);
+const AdminPage = lazy(() =>
+  import('@/pages/admin/Admin').then((m) => ({ default: m.AdminPage })),
+);
+const CartPage = lazy(() => import('@/pages/Cart').then((m) => ({ default: m.CartPage })));
+const CategoryPage = lazy(() =>
+  import('@/pages/Category').then((m) => ({ default: m.CategoryPage })),
+);
+const CheckoutPage = lazy(() =>
+  import('@/pages/Checkout').then((m) => ({ default: m.CheckoutPage })),
+);
+const DeliverLaunchPage = lazy(() =>
+  import('@/pages/DeliverLaunch').then((m) => ({ default: m.DeliverLaunchPage })),
+);
+const FlashSalesPage = lazy(() =>
+  import('@/pages/FlashSales').then((m) => ({ default: m.FlashSalesPage })),
+);
+const LegalPage = lazy(() => import('@/pages/Legal').then((m) => ({ default: m.LegalPage })));
+const NotFoundPage = lazy(() =>
+  import('@/pages/NotFound').then((m) => ({ default: m.NotFoundPage })),
+);
+const PickupConfirmPage = lazy(() =>
+  import('@/pages/PickupConfirm').then((m) => ({ default: m.PickupConfirmPage })),
+);
+const ProductPage = lazy(() =>
+  import('@/pages/Product').then((m) => ({ default: m.ProductPage })),
+);
+
+function RouteLoadingFallback() {
+  return (
+    <div className="flex min-h-[45vh] items-center justify-center text-sm text-[var(--color-muted)]">
+      <Loader2 className="mr-2 h-5 w-5 animate-spin text-[var(--color-primary)]" />
+      Loading…
+    </div>
+  );
+}
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -68,24 +97,26 @@ function AppShell() {
               exit={{ opacity: 0, y: -6 }}
               transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
             >
-              <Routes location={location}>
-                <Route path="/" element={<HomePage />} />
-                <Route path="/flash-sales" element={<FlashSalesPage />} />
-                <Route path="/shop" element={<CategoryPage />} />
-                <Route path="/category/:slug" element={<CategoryPage />} />
-                <Route path="/product/:slug" element={<ProductPage />} />
-                <Route path="/cart" element={<CartPage />} />
-                <Route path="/checkout" element={<CheckoutPage />} />
-                <Route path="/deliver/:platform" element={<DeliverLaunchPage />} />
-                <Route path="/pickup" element={<PickupConfirmPage />} />
-                <Route path="/pickup/:orderNumber" element={<PickupConfirmPage />} />
-                <Route path="/login" element={<AccountPage defaultMode="login" />} />
-                <Route path="/signup" element={<AccountPage defaultMode="signup" />} />
-                <Route path="/account" element={<AccountPage />} />
-                <Route path="/admin" element={<AdminPage />} />
-                <Route path="/legal/:page" element={<LegalPage />} />
-                <Route path="*" element={<NotFoundPage />} />
-              </Routes>
+              <Suspense fallback={<RouteLoadingFallback />}>
+                <Routes location={location}>
+                  <Route path="/" element={<HomePage />} />
+                  <Route path="/flash-sales" element={<FlashSalesPage />} />
+                  <Route path="/shop" element={<CategoryPage />} />
+                  <Route path="/category/:slug" element={<CategoryPage />} />
+                  <Route path="/product/:slug" element={<ProductPage />} />
+                  <Route path="/cart" element={<CartPage />} />
+                  <Route path="/checkout" element={<CheckoutPage />} />
+                  <Route path="/deliver/:platform" element={<DeliverLaunchPage />} />
+                  <Route path="/pickup" element={<PickupConfirmPage />} />
+                  <Route path="/pickup/:orderNumber" element={<PickupConfirmPage />} />
+                  <Route path="/login" element={<AccountPage defaultMode="login" />} />
+                  <Route path="/signup" element={<AccountPage defaultMode="signup" />} />
+                  <Route path="/account" element={<AccountPage />} />
+                  <Route path="/admin" element={<AdminPage />} />
+                  <Route path="/legal/:page" element={<LegalPage />} />
+                  <Route path="*" element={<NotFoundPage />} />
+                </Routes>
+              </Suspense>
             </motion.div>
           </AnimatePresence>
         </ErrorBoundary>

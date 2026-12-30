@@ -1,10 +1,13 @@
+import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Minus, Plus, ShoppingBag, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/Primitives';
 import { SHOP_CONFIG } from '@/config/shop';
+import { useFlashSales, useProducts } from '@/hooks/useCatalog';
 import { useDocumentMeta } from '@/hooks/useDocumentMeta';
+import { resolveLiveUnitPrice } from '@/lib/flashSales';
 import { formatMoney } from '@/lib/utils';
-import { selectCartSubtotal, useCartStore } from '@/store/cartStore';
+import { useCartStore } from '@/store/cartStore';
 
 export function CartPage() {
   useDocumentMeta({ title: 'Your Basket' });
@@ -13,8 +16,25 @@ export function CartPage() {
   const updateQuantity = useCartStore((s) => s.updateQuantity);
   const removeItem = useCartStore((s) => s.removeItem);
   const clearCart = useCartStore((s) => s.clearCart);
+  const { data: catalogProducts = [] } = useProducts();
+  const { data: flashSales } = useFlashSales();
 
-  const subtotal = selectCartSubtotal(items);
+  const productById = useMemo(
+    () => new Map(catalogProducts.map((p) => [p.id, p])),
+    [catalogProducts],
+  );
+
+  const livePrice = (productId: string, fallback: number) =>
+    resolveLiveUnitPrice(productId, fallback, productById, flashSales);
+
+  const subtotal = useMemo(
+    () =>
+      items.reduce(
+        (sum, item) => sum + resolveLiveUnitPrice(item.productId, item.pricePesewas, productById, flashSales) * item.quantity,
+        0,
+      ),
+    [items, productById, flashSales],
+  );
 
   if (items.length === 0) {
     return (
@@ -24,7 +44,8 @@ export function CartPage() {
         </div>
         <h1 className="mt-4 font-serif-editorial text-3xl font-semibold">Your basket is empty</h1>
         <p className="mt-2 text-sm text-[var(--color-muted)]">
-          Discover authentic German breads, coffees, wines, laundry detergents, and skincare.
+          Discover authentic German groceries, wines &amp; spirits, laundry detergents, skincare,
+          and home appliances.
         </p>
         <Link to="/shop" className="mt-6">
           <Button size="lg" className="rounded-full px-8">
@@ -80,13 +101,13 @@ export function CartPage() {
                   {item.name}
                 </Link>
                 <p className="text-xs text-[var(--color-muted)]">
-                  {item.unitLabel} · {formatMoney(item.pricePesewas)} each
+                  {item.unitLabel} · {formatMoney(livePrice(item.productId, item.pricePesewas))} each
                 </p>
               </div>
 
               <div className="flex items-center justify-between gap-4 sm:flex-col sm:items-end">
                 <span className="font-semibold text-base text-[var(--color-ink)]">
-                  {formatMoney(item.pricePesewas * item.quantity)}
+                  {formatMoney(livePrice(item.productId, item.pricePesewas) * item.quantity)}
                 </span>
                 <div className="flex items-center gap-2">
                   <div className="inline-flex items-center rounded-full border border-[var(--color-border-strong)] bg-[var(--color-bg)]">

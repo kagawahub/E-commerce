@@ -21,19 +21,16 @@ import {
   SHOP_CONFIG,
   type DeliveryPlatformId,
 } from '@/config/shop';
-import { useProducts, useSiteSettings } from '@/hooks/useCatalog';
+import { useFlashSales, useProducts, useSiteSettings } from '@/hooks/useCatalog';
 import { useDocumentMeta } from '@/hooks/useDocumentMeta';
 import { useI18n } from '@/i18n/useI18n';
 import { confirmOrderPickup, submitOrder, verifyPaystackPayment } from '@/lib/dataService';
+import { resolveLiveUnitPrice } from '@/lib/flashSales';
 import { saveRecentOrder } from '@/lib/recentOrders';
 import { buildWhatsAppUrl, cn, formatMoney } from '@/lib/utils';
 import { checkoutFormSchema } from '@/lib/validators';
 import { useAuthStore } from '@/store/authStore';
-import {
-  selectCartHasWine,
-  selectCartSubtotal,
-  useCartStore,
-} from '@/store/cartStore';
+import { selectCartHasWine, useCartStore } from '@/store/cartStore';
 import type { Order, PaymentMethodId } from '@/types/database';
 
 export function CheckoutPage() {
@@ -45,9 +42,28 @@ export function CheckoutPage() {
   const clearCart = useCartStore((s) => s.clearCart);
   const user = useAuthStore((s) => s.user);
   const { data: catalogProducts = [] } = useProducts();
+  const { data: flashSales } = useFlashSales();
   const { data: siteSettings } = useSiteSettings();
 
-  const subtotal = selectCartSubtotal(items);
+  const productLookup = useMemo(
+    () => new Map(catalogProducts.map((p) => [p.id, p])),
+    [catalogProducts],
+  );
+
+  const liveUnitPrice = (productId: string, fallback: number) =>
+    resolveLiveUnitPrice(productId, fallback, productLookup, flashSales);
+
+  const subtotal = useMemo(
+    () =>
+      items.reduce(
+        (sum, item) =>
+          sum +
+          resolveLiveUnitPrice(item.productId, item.pricePesewas, productLookup, flashSales) *
+            item.quantity,
+        0,
+      ),
+    [items, productLookup, flashSales],
+  );
   const hasWine = selectCartHasWine(items);
 
   const [guestName, setGuestName] = useState(user?.fullName ?? '');
@@ -137,11 +153,6 @@ export function CheckoutPage() {
   const selectedZone = getShippingZone(shippingZoneId);
   const shippingPesewas = calculateShippingPesewas(shippingZoneId, subtotal);
   const totalPesewas = subtotal + shippingPesewas;
-
-  const productLookup = useMemo(
-    () => new Map(catalogProducts.map((p) => [p.id, p])),
-    [catalogProducts],
-  );
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -892,7 +903,7 @@ export function CheckoutPage() {
                     </p>
                   </div>
                   <span className="text-sm font-semibold text-[var(--color-ink)]">
-                    {formatMoney(item.pricePesewas * item.quantity)}
+                    {formatMoney(liveUnitPrice(item.productId, item.pricePesewas) * item.quantity)}
                   </span>
                 </li>
               ))}

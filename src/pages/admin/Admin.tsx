@@ -85,6 +85,11 @@ export function AdminPage() {
 
   const [searchQuery, setSearchQuery] = useState('');
   const [deptFilter, setDeptFilter] = useState<'all' | CategorySlug>('all');
+  const [orderSearch, setOrderSearch] = useState('');
+  const [orderFilter, setOrderFilter] = useState<
+    'all' | 'needs_action' | 'paid' | 'delivered' | 'cancelled'
+  >('all');
+  const [visibleAdminOrders, setVisibleAdminOrders] = useState(10);
 
   const [uploadingPhotoForId, setUploadingPhotoForId] = useState<string | null>(null);
   const photoInputRef = useRef<HTMLInputElement | null>(null);
@@ -191,6 +196,34 @@ export function AdminPage() {
       return `${p.name} ${p.brand} ${p.unit_label}`.toLowerCase().includes(q);
     });
   }, [products, searchQuery, deptFilter]);
+
+  const lowStockProducts = useMemo(
+    () => products.filter((p) => p.is_active && p.stock <= 5).sort((a, b) => a.stock - b.stock),
+    [products],
+  );
+
+  const filteredOrders = useMemo(() => {
+    const q = orderSearch.trim().toLowerCase();
+    return orders.filter((o) => {
+      if (orderFilter === 'needs_action') {
+        const actionable =
+          (o.order_status === 'pending' || o.order_status === 'confirmed') &&
+          (isOrderPaid(o) || o.payment_status === 'cod_due');
+        if (!actionable) return false;
+      } else if (orderFilter === 'paid') {
+        if (!isOrderPaid(o)) return false;
+      } else if (orderFilter === 'delivered') {
+        if (o.order_status !== 'delivered') return false;
+      } else if (orderFilter === 'cancelled') {
+        if (o.order_status !== 'cancelled') return false;
+      }
+      if (!q) return true;
+      const itemsText = o.items.map((i) => i.product_name).join(' ');
+      return `${o.order_number} ${o.guest_name} ${o.guest_phone} ${o.guest_email} ${itemsText}`
+        .toLowerCase()
+        .includes(q);
+    });
+  }, [orders, orderSearch, orderFilter]);
 
   function showToast(msg: string) {
     setToast(msg);
@@ -685,6 +718,37 @@ export function AdminPage() {
 
       {activeTab === 'products' && (
         <div className="mt-6 space-y-4">
+          {lowStockProducts.length > 0 && (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-lg)] border border-[#FCD34D] bg-[#FFFBEB] px-4 py-3 text-xs text-[#92400E]">
+              <div className="flex min-w-0 items-start gap-2.5">
+                <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-[#D97706]" aria-hidden="true" />
+                <div className="min-w-0">
+                  <p className="font-bold text-[#78350F]">
+                    Low Stock Alert: {lowStockProducts.length}{' '}
+                    {lowStockProducts.length === 1 ? 'item needs' : 'items need'} restocking
+                  </p>
+                  <p className="mt-0.5 text-[11px] text-[#92400E]">
+                    {lowStockProducts
+                      .slice(0, 4)
+                      .map((p) => `${p.name} (${p.stock === 0 ? 'Out of stock' : `${p.stock} left`})`)
+                      .join(' · ')}
+                    {lowStockProducts.length > 4 && ` · +${lowStockProducts.length - 4} more`}
+                  </p>
+                </div>
+              </div>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => setTab('inventory')}
+                className="shrink-0 border-[#F59E0B] bg-white text-[#92400E] hover:bg-[#FEF3C7]"
+              >
+                <BarChart3 className="h-3.5 w-3.5" />
+                Restock in Inventory
+              </Button>
+            </div>
+          )}
+
           {/* Search, Department Filter & Add Product CTA */}
           <div className="flex flex-col justify-between gap-3 lg:flex-row lg:items-center">
             <div className="flex flex-wrap items-center gap-3">
@@ -1002,13 +1066,62 @@ export function AdminPage() {
               Refresh Orders
             </Button>
           </div>
-          {orders.length === 0 ? (
+
+          {/* Orders Search & Status Filters */}
+          <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+            <div className="relative w-full sm:max-w-xs">
+              <Search className="pointer-events-none absolute left-3 top-3.5 h-4 w-4 text-[var(--color-muted)]" />
+              <Input
+                type="search"
+                value={orderSearch}
+                onChange={(e) => {
+                  setOrderSearch(e.target.value);
+                  setVisibleAdminOrders(10);
+                }}
+                placeholder="Search order #, name, phone, or item…"
+                className="pl-9"
+              />
+            </div>
+
+            <div className="flex flex-wrap gap-1.5">
+              {(
+                [
+                  { id: 'all', label: `All (${orders.length})` },
+                  { id: 'needs_action', label: `Needs Action (${newOrdersCount})` },
+                  { id: 'paid', label: 'Paid Only' },
+                  { id: 'delivered', label: 'Delivered' },
+                  { id: 'cancelled', label: 'Cancelled' },
+                ] as const
+              ).map((pill) => (
+                <button
+                  key={pill.id}
+                  type="button"
+                  onClick={() => {
+                    setOrderFilter(pill.id);
+                    setVisibleAdminOrders(10);
+                  }}
+                  className={cn(
+                    'cursor-pointer rounded-full px-3 py-1.5 text-xs font-semibold transition-colors',
+                    orderFilter === pill.id
+                      ? 'bg-[var(--color-primary)] text-white'
+                      : 'border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-ink)] hover:border-[var(--color-primary)]',
+                  )}
+                >
+                  {pill.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {filteredOrders.length === 0 ? (
             <div className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-10 text-center text-sm text-[var(--color-muted)]">
-              No orders placed yet. Complete a test checkout with MoMo or Cash on Delivery to see it
-              appear here immediately.
+              {orders.length === 0
+                ? 'No orders placed yet. Complete a test checkout with Paystack or Cash at Pickup to see it appear here immediately.'
+                : 'No orders match your current search or filter.'}
             </div>
           ) : (
-            orders.map((order) => (
+            <>
+              {filteredOrders.slice(0, visibleAdminOrders).map((order) => (
               <div
                 key={order.id}
                 className={cn(
@@ -1135,7 +1248,21 @@ export function AdminPage() {
                   ))}
                 </ul>
               </div>
-            ))
+              ))}
+
+              {visibleAdminOrders < filteredOrders.length && (
+                <div className="pt-2 text-center">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setVisibleAdminOrders((count) => count + 10)}
+                  >
+                    View more orders ({filteredOrders.length - visibleAdminOrders} remaining)
+                  </Button>
+                </div>
+              )}
+            </>
           )}
         </div>
       )}

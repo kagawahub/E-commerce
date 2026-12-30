@@ -1,9 +1,10 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
   AlertTriangle,
   ArrowLeft,
   Check,
+  Clock,
   MessageCircle,
   Minus,
   Plus,
@@ -34,11 +35,35 @@ export function ProductPage() {
   const addItem = useCartStore((s) => s.addItem);
   const [selectedImageIdx, setSelectedImageIdx] = useState(0);
   const [quantity, setQuantity] = useState(1);
+  const [nowMs, setNowMs] = useState(() => Date.now());
 
-  const activeDeal = product ? getEffectiveProductDeal(product, flashSales) : null;
+  const activeDeal = product ? getEffectiveProductDeal(product, flashSales, nowMs) : null;
   const effectivePricePesewas = activeDeal
     ? activeDeal.salePricePesewas
     : (product?.price_pesewas ?? 0);
+
+  const flashEndsMs = activeDeal?.kind === 'flash' && activeDeal.endsAt
+    ? new Date(activeDeal.endsAt).getTime()
+    : 0;
+
+  useEffect(() => {
+    if (!flashEndsMs || Date.now() >= flashEndsMs) return;
+    const timer = window.setInterval(() => setNowMs(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, [flashEndsMs]);
+
+  const flashCountdownText = useMemo(() => {
+    if (!flashEndsMs || flashEndsMs <= nowMs) return null;
+    const totalSec = Math.max(0, Math.floor((flashEndsMs - nowMs) / 1000));
+    const days = Math.floor(totalSec / 86400);
+    const hours = Math.floor((totalSec % 86400) / 3600);
+    const mins = Math.floor((totalSec % 3600) / 60);
+    const secs = totalSec % 60;
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return days > 0
+      ? `${days}d : ${pad(hours)}h : ${pad(mins)}m : ${pad(secs)}s`
+      : `${pad(hours)}h : ${pad(mins)}m : ${pad(secs)}s`;
+  }, [flashEndsMs, nowMs]);
 
   const jsonLd = useMemo(() => {
     if (!product) return null;
@@ -175,6 +200,16 @@ export function ProductPage() {
                 {activeDeal.kind === 'flash'
                   ? `Flash Sale -${activeDeal.discountPct}%`
                   : `-${activeDeal.discountPct}% OFF`}
+              </span>
+            )}
+            {flashCountdownText && (
+              <span
+                role="timer"
+                aria-live="off"
+                className="inline-flex items-center gap-1 rounded-full border border-[#86EFAC] bg-[#F0FDF4] px-2.5 py-0.5 text-[11px] font-bold tabular-nums text-[#14532D]"
+              >
+                <Clock className="h-3 w-3 text-[#15803D]" aria-hidden="true" />
+                Ends in {flashCountdownText}
               </span>
             )}
             {product.tags

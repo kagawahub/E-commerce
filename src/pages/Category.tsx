@@ -1,16 +1,44 @@
 import { useMemo, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
-import { Filter, RotateCcw, Search, SlidersHorizontal } from 'lucide-react';
+import { Filter, RotateCcw, Search, SlidersHorizontal, Tag } from 'lucide-react';
 import { ProductCard, ProductCardSkeleton } from '@/components/shop/ProductCard';
 import { Badge, Button, Input } from '@/components/ui/Primitives';
-import { useCategories, useProducts } from '@/hooks/useCatalog';
+import { useCategories, useFlashSales, useProducts } from '@/hooks/useCatalog';
 import { useDocumentMeta } from '@/hooks/useDocumentMeta';
 import { translateCategory } from '@/i18n/translations';
 import { useI18n } from '@/i18n/useI18n';
+import { getEffectiveProductDeal } from '@/lib/flashSales';
 import { cn, formatMoney } from '@/lib/utils';
-import type { CategorySlug } from '@/types/database';
+import type { CategorySlug, Product } from '@/types/database';
 
 type SortOption = 'featured' | 'price-asc' | 'price-desc' | 'newest';
+type DrinkSubtype = 'all' | 'wine' | 'whisky' | 'champagne' | 'soft-drinks';
+
+function matchesDrinkSubtype(p: Product, subtype: DrinkSubtype): boolean {
+  if (subtype === 'all') return true;
+  const hay = `${p.name} ${p.short_description} ${p.tags.join(' ')} ${
+    p.attributes.kind === 'wine' ? `${p.attributes.grape} ${p.attributes.abv}` : ''
+  }`.toLowerCase();
+  if (subtype === 'whisky') return hay.includes('whisky') || hay.includes('whiskey');
+  if (subtype === 'champagne') {
+    return hay.includes('champagne') || hay.includes('sekt') || hay.includes('sparkling');
+  }
+  if (subtype === 'soft-drinks') {
+    return (
+      hay.includes('soft drink') ||
+      hay.includes('alcohol-free') ||
+      hay.includes('0.0%') ||
+      hay.includes('spezi') ||
+      hay.includes('apfelschorle') ||
+      hay.includes('soda')
+    );
+  }
+  // Default 'wine': non-whisky, non-soft-drink wine bottles
+  return (
+    !matchesDrinkSubtype(p, 'whisky') &&
+    !matchesDrinkSubtype(p, 'soft-drinks')
+  );
+}
 
 const BANNER_STYLES: Record<string, string> = {
   food: 'bg-[var(--color-cat-food-bg)] border-[#86EFAC]',
@@ -28,6 +56,7 @@ export function CategoryPage() {
 
   const { data: categories = [] } = useCategories();
   const { data: products = [], isLoading } = useProducts({ categorySlug: slug });
+  const { data: flashSales } = useFlashSales();
 
   const localizedCat = slug ? translateCategory(slug, locale) : null;
 
@@ -45,6 +74,8 @@ export function CategoryPage() {
   const [wineRegion, setWineRegion] = useState('');
   const [wineSweetness, setWineSweetness] = useState('');
   const [wineGrape, setWineGrape] = useState('');
+  const [drinkSubtype, setDrinkSubtype] = useState<DrinkSubtype>('all');
+  const [onSaleOnly, setOnSaleOnly] = useState(searchParams.get('sale') === '1');
   const [dietaryTag, setDietaryTag] = useState('');
   const [ecoOrSensitive, setEcoOrSensitive] = useState(false);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
@@ -72,13 +103,21 @@ export function CategoryPage() {
     const q = searchQuery.trim().toLowerCase();
     const maxPesewas = maxPriceGhs * 100;
 
+    const effectivePrice = (p: Product) =>
+      getEffectiveProductDeal(p, flashSales)?.salePricePesewas ?? p.price_pesewas;
+
     const list = products.filter((p) => {
-      if (p.price_pesewas > maxPesewas) return false;
+      if (effectivePrice(p) > maxPesewas) return false;
       if (selectedBrand && p.brand !== selectedBrand) return false;
+      if (onSaleOnly && !getEffectiveProductDeal(p, flashSales)) return false;
 
       if (q) {
         const hay = `${p.name} ${p.brand} ${p.short_description} ${p.tags.join(' ')}`.toLowerCase();
         if (!hay.includes(q)) return false;
+      }
+
+      if (slug === 'wine' && drinkSubtype !== 'all' && !matchesDrinkSubtype(p, drinkSubtype)) {
+        return false;
       }
 
       if (p.attributes.kind === 'wine') {
@@ -108,10 +147,10 @@ export function CategoryPage() {
     const sorted = [...list];
     switch (sortBy) {
       case 'price-asc':
-        sorted.sort((a, b) => a.price_pesewas - b.price_pesewas);
+        sorted.sort((a, b) => effectivePrice(a) - effectivePrice(b));
         break;
       case 'price-desc':
-        sorted.sort((a, b) => b.price_pesewas - a.price_pesewas);
+        sorted.sort((a, b) => effectivePrice(b) - effectivePrice(a));
         break;
       case 'newest':
         sorted.sort((a, b) => b.created_at.localeCompare(a.created_at));
@@ -122,9 +161,13 @@ export function CategoryPage() {
     return sorted;
   }, [
     products,
+    flashSales,
+    slug,
     searchQuery,
     selectedBrand,
     maxPriceGhs,
+    onSaleOnly,
+    drinkSubtype,
     wineRegion,
     wineGrape,
     wineSweetness,
@@ -133,10 +176,17 @@ export function CategoryPage() {
     sortBy,
   ]);
 
+  const onSaleCount = useMemo(
+    () => products.filter((p) => Boolean(getEffectiveProductDeal(p, flashSales))).length,
+    [products, flashSales],
+  );
+
   const hasActiveFilters = Boolean(
     searchQuery ||
       selectedBrand ||
       maxPriceGhs < 2000 ||
+      onSaleOnly ||
+      drinkSubtype !== 'all' ||
       wineRegion ||
       wineGrape ||
       wineSweetness ||
@@ -148,6 +198,8 @@ export function CategoryPage() {
     setSearchQuery('');
     setSelectedBrand('');
     setMaxPriceGhs(2000);
+    setOnSaleOnly(false);
+    setDrinkSubtype('all');
     setWineRegion('');
     setWineGrape('');
     setWineSweetness('');
@@ -207,6 +259,52 @@ export function CategoryPage() {
           </div>
         </div>
       </div>
+
+      {/* Quick Sub-Filters: Wine & Spirits types + On Sale pill */}
+      {(slug === 'wine' || onSaleCount > 0) && (
+        <div className="mt-6 flex flex-wrap items-center gap-2">
+          {slug === 'wine' &&
+            (
+              [
+                { id: 'all', label: 'All Drinks' },
+                { id: 'wine', label: 'Wine' },
+                { id: 'whisky', label: 'Whisky' },
+                { id: 'champagne', label: 'Champagne & Sekt' },
+                { id: 'soft-drinks', label: 'Soft Drinks (0%)' },
+              ] as const
+            ).map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => setDrinkSubtype(opt.id)}
+                className={cn(
+                  'cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors',
+                  drinkSubtype === opt.id
+                    ? 'bg-[var(--color-primary)] text-white'
+                    : 'border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-ink)] hover:border-[var(--color-primary)]',
+                )}
+              >
+                {opt.label}
+              </button>
+            ))}
+
+          {onSaleCount > 0 && (
+            <button
+              type="button"
+              onClick={() => setOnSaleOnly((v) => !v)}
+              className={cn(
+                'inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors',
+                onSaleOnly
+                  ? 'bg-[#16A34A] text-white shadow-xs'
+                  : 'border border-[#86EFAC] bg-[#F0FDF4] text-[#14532D] hover:bg-[#DCFCE7]',
+              )}
+            >
+              <Tag className="h-3.5 w-3.5" aria-hidden="true" />
+              On Sale ({onSaleCount})
+            </button>
+          )}
+        </div>
+      )}
 
       {/* Controls row */}
       <div className="mt-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">

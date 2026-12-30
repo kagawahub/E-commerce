@@ -77,3 +77,20 @@ export function getEffectiveProductDeal(
 
   return null;
 }
+
+/**
+ * Resolves the authoritative live unit price (in pesewas) for a cart line item
+ * using the latest catalog product + active Flash Sales, falling back to the
+ * stored cart snapshot if the catalog is still loading.
+ */
+export function resolveLiveUnitPrice(
+  productId: string,
+  fallbackPricePesewas: number,
+  productById: Map<string, Product>,
+  flashSales: FlashSaleData | undefined,
+): number {
+  const live = productById.get(productId);
+  if (!live) return fallbackPricePesewas;
+  const deal = getEffectiveProductDeal(live, flashSales);
+  return deal ? deal.salePricePesewas : live.price_pesewas;
+}

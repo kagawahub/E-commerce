@@ -15,18 +15,15 @@ import {
   X,
 } from 'lucide-react';
 import { Badge, Button } from '@/components/ui/Primitives';
-import { useOrders } from '@/hooks/useCatalog';
+import { useFlashSales, useOrders, useProducts } from '@/hooks/useCatalog';
 import { useI18n } from '@/i18n/useI18n';
 import { confirmOrderPickup } from '@/lib/dataService';
+import { resolveLiveUnitPrice } from '@/lib/flashSales';
 import { isOrderPaid, PAYMENT_STATUS_LABELS } from '@/lib/orderPayment';
 import { ORDER_STATUS_META, readRecentOrders, saveRecentOrder } from '@/lib/recentOrders';
 import { cn, formatMoney, formatShortDate } from '@/lib/utils';
 import { useAuthStore } from '@/store/authStore';
-import {
-  selectCartCount,
-  selectCartSubtotal,
-  useCartStore,
-} from '@/store/cartStore';
+import { selectCartCount, useCartStore } from '@/store/cartStore';
 
 export function CartDrawer() {
   const { t } = useI18n();
@@ -46,6 +43,16 @@ export function CartDrawer() {
     customerId: user?.id,
     enabled: Boolean(user?.id) && isOpen,
   });
+  const { data: catalogProducts = [] } = useProducts();
+  const { data: flashSales } = useFlashSales();
+
+  const productById = useMemo(
+    () => new Map(catalogProducts.map((p) => [p.id, p])),
+    [catalogProducts],
+  );
+
+  const liveUnitPrice = (productId: string, fallback: number) =>
+    resolveLiveUnitPrice(productId, fallback, productById, flashSales);
 
   const displayedOrders = useMemo(() => {
     void recentRevision;
@@ -69,7 +76,14 @@ export function CartDrawer() {
     }
   }
 
-  const subtotal = selectCartSubtotal(items);
+  const subtotal = useMemo(
+    () =>
+      items.reduce(
+        (sum, item) => sum + resolveLiveUnitPrice(item.productId, item.pricePesewas, productById, flashSales) * item.quantity,
+        0,
+      ),
+    [items, productById, flashSales],
+  );
   const count = selectCartCount(items);
 
   return (
@@ -419,7 +433,7 @@ export function CartDrawer() {
                         </div>
 
                         <span className="text-sm font-semibold text-[var(--color-ink)]">
-                          {formatMoney(item.pricePesewas * item.quantity)}
+                          {formatMoney(liveUnitPrice(item.productId, item.pricePesewas) * item.quantity)}
                         </span>
                       </div>
                     </div>
