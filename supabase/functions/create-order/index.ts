@@ -7,7 +7,9 @@
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.95.3';
 import { z } from 'https://esm.sh/zod@3.24.2';
+import { getCorsHeaders, handleCorsPreflight } from '../_shared/cors.ts';
 import { dispatchOrderEmails } from '../_shared/orderEmail.ts';
+import { enforceRateLimit } from '../_shared/rateLimit.ts';
 
 // How long an unpaid order keeps its stock: enough to approve a MoMo prompt or retry a card.
 const STOCK_HOLD_MINUTES = 30;
@@ -60,19 +62,6 @@ const checkoutSchema = z.object({
     .min(1),
 });
 
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-};
-
-function jsonResponse(body: unknown, status = 200) {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-  });
-}
-
 function normalizeToLocalGhanaPhone(raw: string): string {
   const digits = raw.replace(/\D/g, '');
   if (digits.startsWith('233') && digits.length === 12) return `0${digits.slice(3)}`;
@@ -80,8 +69,15 @@ function normalizeToLocalGhanaPhone(raw: string): string {
 }
 
 Deno.serve(async (req) => {
+  const corsHeaders = getCorsHeaders(req);
+  const jsonResponse = (body: unknown, status = 200) =>
+    new Response(JSON.stringify(body), {
+      status,
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    });
+
   if (req.method === 'OPTIONS') {
-    return new Response('ok', { headers: corsHeaders });
+    return handleCorsPreflight(req);
   }
 
   if (req.method !== 'POST') {
@@ -89,7 +85,21 @@ Deno.serve(async (req) => {
   }
 
   try {
-    const body = await req.json();
+    const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
+    const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+    const adminClient = createClient(supabaseUrl, serviceRoleKey);
+
+    const limited = await enforceRateLimit(req, adminClient, {
+      scope: 'create-order',
+      limit: 10,
+      windowSeconds: 600,
+    });
+    if (limited) return limited;
+
+    const body = await req.json().catch(() => null);
+    if (!body) {
+      return jsonResponse({ error: 'Invalid JSON request body' }, 400);
+    }
     const parsed = checkoutSchema.safeParse(body);
     if (!parsed.success) {
       return jsonResponse({ error: 'Invalid checkout data', details: parsed.error.flatten() }, 400);
@@ -114,10 +124,6 @@ Deno.serve(async (req) => {
         503,
       );
     }
-
-    const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
-    const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
-    const adminClient = createClient(supabaseUrl, serviceRoleKey);
 
     if (isCash) {
       // A cash order holds stock for days without any payment, so each phone gets one at a time

@@ -2,6 +2,7 @@
 // Staff-only endpoint for sending order receipts OR automatic customer status-update emails via Resend.
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.95.3';
+import { getCorsHeaders, handleCorsPreflight } from '../_shared/cors.ts';
 import {
   dispatchOrderEmails,
   dispatchOrderStatusEmail,
@@ -10,22 +11,16 @@ import {
 } from '../_shared/orderEmail.ts';
 import { requireStaff } from '../_shared/staffAuth.ts';
 
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-};
-
-function jsonResponse(body: unknown, status = 200) {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-  });
-}
-
 Deno.serve(async (req) => {
+  const corsHeaders = getCorsHeaders(req);
+  const jsonResponse = (body: unknown, status = 200) =>
+    new Response(JSON.stringify(body), {
+      status,
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    });
+
   if (req.method === 'OPTIONS') {
-    return new Response('ok', { headers: corsHeaders });
+    return handleCorsPreflight(req);
   }
 
   if (req.method !== 'POST') {
@@ -41,9 +36,14 @@ Deno.serve(async (req) => {
     return jsonResponse({ error: staff.error }, staff.status);
   }
 
-  const body = (await req.json()) as
+  const body = (await req.json().catch(() => null)) as
     | ({ type: 'status_update'; orderId: string; orderStatus?: string })
-    | ({ type?: 'receipt' } & OrderEmailInput);
+    | ({ type?: 'receipt' } & OrderEmailInput)
+    | null;
+
+  if (!body) {
+    return jsonResponse({ error: 'Invalid JSON request body' }, 400);
+  }
 
   if (body.type === 'status_update' && 'orderId' in body && body.orderId) {
     const { data: order, error } = await adminClient

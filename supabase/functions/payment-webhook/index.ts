@@ -5,6 +5,15 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.95.3';
 import { settlePaidOrder } from '../_shared/paystackSettle.ts';
 
+function timingSafeHexEqual(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i += 1) {
+    diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  }
+  return diff === 0;
+}
+
 async function verifySignature(payload: string, signature: string | null, secret: string): Promise<boolean> {
   if (!signature || !secret) return false;
   const encoder = new TextEncoder();
@@ -19,7 +28,7 @@ async function verifySignature(payload: string, signature: string | null, secret
   const expected = Array.from(new Uint8Array(digest))
     .map((b) => b.toString(16).padStart(2, '0'))
     .join('');
-  return expected === signature;
+  return timingSafeHexEqual(expected, signature.trim().toLowerCase());
 }
 
 Deno.serve(async (req) => {
@@ -40,10 +49,18 @@ Deno.serve(async (req) => {
     });
   }
 
-  const event = JSON.parse(rawBody) as {
+  let event: {
     event: string;
     data?: { reference?: string; status?: string; amount?: number; currency?: string };
   };
+  try {
+    event = JSON.parse(rawBody);
+  } catch {
+    return new Response(JSON.stringify({ error: 'Invalid JSON payload' }), {
+      status: 400,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  }
 
   const reference = event.data?.reference;
   if (!reference) {

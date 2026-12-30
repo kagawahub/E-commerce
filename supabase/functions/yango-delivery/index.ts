@@ -12,6 +12,7 @@
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.95.3';
 import { z } from 'https://esm.sh/zod@3.24.2';
+import { getCorsHeaders, handleCorsPreflight } from '../_shared/cors.ts';
 import { requireStaff } from '../_shared/staffAuth.ts';
 
 const YANGO_API_BASE = 'https://b2b.taxi.yandex.net/b2b/cargo/integration/v2';
@@ -24,19 +25,6 @@ const SHOP_PICKUP = {
   contactPhone: '+233557372750',
   contactEmail: 'ghowusuboss@gmail.com',
 };
-
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-};
-
-function jsonResponse(body: unknown, status = 200) {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-  });
-}
 
 const estimateSchema = z.object({
   action: z.literal('estimate'),
@@ -73,8 +61,15 @@ function normalizeToE164Ghana(phone: string): string {
 }
 
 Deno.serve(async (req) => {
+  const corsHeaders = getCorsHeaders(req);
+  const jsonResponse = (body: unknown, status = 200) =>
+    new Response(JSON.stringify(body), {
+      status,
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    });
+
   if (req.method === 'OPTIONS') {
-    return new Response('ok', { headers: corsHeaders });
+    return handleCorsPreflight(req);
   }
 
   if (req.method !== 'POST') {
@@ -91,7 +86,7 @@ Deno.serve(async (req) => {
       return jsonResponse({ error: staff.error }, staff.status);
     }
 
-    const raw = await req.json();
+    const raw = await req.json().catch(() => null);
     const parsed = requestSchema.safeParse(raw);
     if (!parsed.success) {
       return jsonResponse({ error: 'Invalid request payload', details: parsed.error.flatten() }, 400);

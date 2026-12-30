@@ -4,20 +4,9 @@
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.95.3';
 import { z } from 'https://esm.sh/zod@3.24.2';
+import { getCorsHeaders, handleCorsPreflight } from '../_shared/cors.ts';
+import { enforceRateLimit } from '../_shared/rateLimit.ts';
 import { requireStaff } from '../_shared/staffAuth.ts';
-
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-};
-
-function jsonResponse(body: unknown, status = 200) {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-  });
-}
 
 function escapeHtml(raw: string): string {
   return raw
@@ -42,8 +31,15 @@ const broadcastSchema = z.object({
 });
 
 Deno.serve(async (req) => {
+  const corsHeaders = getCorsHeaders(req);
+  const jsonResponse = (body: unknown, status = 200) =>
+    new Response(JSON.stringify(body), {
+      status,
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    });
+
   if (req.method === 'OPTIONS') {
-    return new Response('ok', { headers: corsHeaders });
+    return handleCorsPreflight(req);
   }
 
   if (req.method !== 'POST') {
@@ -51,7 +47,10 @@ Deno.serve(async (req) => {
   }
 
   try {
-    const body = await req.json();
+    const body = await req.json().catch(() => null);
+    if (!body) {
+      return jsonResponse({ error: 'Invalid JSON request body' }, 400);
+    }
     const adminClient = createClient(
       Deno.env.get('SUPABASE_URL')!,
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
@@ -61,6 +60,12 @@ Deno.serve(async (req) => {
     const fromAddress = Deno.env.get('EMAIL_FROM') || "De Sista's <onboarding@resend.dev>";
 
     if (body?.action === 'subscribe') {
+      const limited = await enforceRateLimit(req, adminClient, {
+        scope: 'newsletter-subscribe',
+        limit: 5,
+        windowSeconds: 900,
+      });
+      if (limited) return limited;
       const parsed = subscribeSchema.safeParse(body);
       if (!parsed.success) {
         return jsonResponse(

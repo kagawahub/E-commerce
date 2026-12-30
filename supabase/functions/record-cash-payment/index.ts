@@ -4,6 +4,7 @@
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.95.3';
 import { z } from 'https://esm.sh/zod@3.24.2';
+import { getCorsHeaders, handleCorsPreflight } from '../_shared/cors.ts';
 import { requireStaff } from '../_shared/staffAuth.ts';
 
 const requestSchema = z.object({ orderId: z.string().uuid() });
@@ -11,22 +12,16 @@ const requestSchema = z.object({ orderId: z.string().uuid() });
 // SQLSTATEs whose messages are written for staff: out of stock, and cash not allowed
 const EXPLAINED_ERRORS = ['DS001', 'DS002'];
 
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-};
-
-function jsonResponse(body: unknown, status = 200) {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-  });
-}
-
 Deno.serve(async (req) => {
+  const corsHeaders = getCorsHeaders(req);
+  const jsonResponse = (body: unknown, status = 200) =>
+    new Response(JSON.stringify(body), {
+      status,
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    });
+
   if (req.method === 'OPTIONS') {
-    return new Response('ok', { headers: corsHeaders });
+    return handleCorsPreflight(req);
   }
   if (req.method !== 'POST') {
     return jsonResponse({ error: 'Method Not Allowed' }, 405);
@@ -43,7 +38,7 @@ Deno.serve(async (req) => {
       return jsonResponse({ error: staff.error }, staff.status);
     }
 
-    const parsed = requestSchema.safeParse(await req.json());
+    const parsed = requestSchema.safeParse(await req.json().catch(() => null));
     if (!parsed.success) {
       return jsonResponse({ error: 'Invalid order' }, 400);
     }

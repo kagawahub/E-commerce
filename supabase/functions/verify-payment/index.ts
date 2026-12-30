@@ -4,24 +4,20 @@
 // validates currency (GHS) and exact pesewa amount, and settles the order server-side.
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.95.3';
+import { getCorsHeaders, handleCorsPreflight } from '../_shared/cors.ts';
 import { settlePaidOrder } from '../_shared/paystackSettle.ts';
-
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-};
-
-function jsonResponse(body: unknown, status = 200) {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-  });
-}
+import { enforceRateLimit } from '../_shared/rateLimit.ts';
 
 Deno.serve(async (req) => {
+  const corsHeaders = getCorsHeaders(req);
+  const jsonResponse = (body: unknown, status = 200) =>
+    new Response(JSON.stringify(body), {
+      status,
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    });
+
   if (req.method === 'OPTIONS') {
-    return new Response('ok', { headers: corsHeaders });
+    return handleCorsPreflight(req);
   }
 
   if (req.method !== 'POST') {
@@ -29,8 +25,20 @@ Deno.serve(async (req) => {
   }
 
   try {
-    const { reference } = (await req.json()) as { reference?: string };
-    const cleanRef = reference?.trim();
+    const adminClient = createClient(
+      Deno.env.get('SUPABASE_URL')!,
+      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
+    );
+
+    const limited = await enforceRateLimit(req, adminClient, {
+      scope: 'verify-payment',
+      limit: 20,
+      windowSeconds: 300,
+    });
+    if (limited) return limited;
+
+    const raw = (await req.json().catch(() => ({}))) as { reference?: string };
+    const cleanRef = raw.reference?.trim();
     if (!cleanRef || cleanRef.length < 6) {
       return jsonResponse({ error: 'Missing payment reference' }, 400);
     }
@@ -77,11 +85,6 @@ Deno.serve(async (req) => {
         400,
       );
     }
-
-    const adminClient = createClient(
-      Deno.env.get('SUPABASE_URL')!,
-      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
-    );
 
     // Confirm exact GHS amount matches stored payment record
     const { data: paymentRecord } = await adminClient

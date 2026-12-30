@@ -6,19 +6,7 @@
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.95.3';
 import { z } from 'https://esm.sh/zod@3.24.2';
-
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-};
-
-function jsonResponse(body: unknown, status = 200) {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-  });
-}
+import { getCorsHeaders, handleCorsPreflight } from '../_shared/cors.ts';
 
 const requestSchema = z.discriminatedUnion('action', [
   z.object({ action: z.literal('list') }),
@@ -46,8 +34,15 @@ const requestSchema = z.discriminatedUnion('action', [
 ]);
 
 Deno.serve(async (req) => {
+  const corsHeaders = getCorsHeaders(req);
+  const jsonResponse = (body: unknown, status = 200) =>
+    new Response(JSON.stringify(body), {
+      status,
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    });
+
   if (req.method === 'OPTIONS') {
-    return new Response('ok', { headers: corsHeaders });
+    return handleCorsPreflight(req);
   }
 
   if (req.method !== 'POST') {
@@ -85,7 +80,7 @@ Deno.serve(async (req) => {
       );
     }
 
-    const raw = await req.json();
+    const raw = await req.json().catch(() => null);
     const parsed = requestSchema.safeParse(raw);
     if (!parsed.success) {
       return jsonResponse(

@@ -77,7 +77,9 @@ beforeEach(async () => {
     });
   });
 
-  await db.exec('delete from public.orders; delete from public.products;');
+  await db.exec(
+    'delete from public.api_rate_limits; delete from public.orders; delete from public.products;',
+  );
   const { rows } = await db.query<{ id: string }>(`
     insert into public.products (slug, name, description, category_id, brand, price_pesewas, unit_label, stock)
     select 'coffee', 'Filter Coffee', '', id, 'Test', 19500, '500g', 1
@@ -496,5 +498,31 @@ it('keeps the database functions away from shoppers and admins', async () => {
         await tx.query(`select public.record_cash_payment('${ADMIN}', '${ADMIN}')`);
       }),
     ).rejects.toThrow(/permission denied/);
+    await expect(
+      db.transaction(async (tx) => {
+        await tx.exec(`set local role ${role}`);
+        await tx.query(`select public.check_rate_limit('test', 5, 60)`);
+      }),
+    ).rejects.toThrow(/permission denied/);
   }
+});
+
+it('rate limits rapid checkout bursts with HTTP 429 and Retry-After', async () => {
+  await db.query('update public.products set stock = 20');
+  for (let i = 0; i < 10; i += 1) {
+    const res = await checkout(`buyer${i}`);
+    expect(res.status).toBe(201);
+  }
+  const blocked = await post('create-order', {
+    guestName: 'Burst Buyer',
+    guestEmail: 'burst@example.com',
+    guestPhone: '0244123456',
+    shippingZoneId: 'accra-pickup',
+    address: { streetLine: 'Spintex' },
+    paymentMethod: 'momo_mtn',
+    momoNumber: '0244123456',
+    items: [{ productId, quantity: 1 }],
+  });
+  expect(blocked.status).toBe(429);
+  expect(Number(blocked.headers.get('Retry-After'))).toBeGreaterThan(0);
 });
