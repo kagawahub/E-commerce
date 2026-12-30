@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import * as Dialog from '@radix-ui/react-dialog';
+import { useQueryClient } from '@tanstack/react-query';
 import {
+  AlertTriangle,
   Camera,
   CheckCircle2,
   Eye,
@@ -10,11 +13,12 @@ import {
   MapPin,
   Phone,
   Save,
+  Trash2,
   User,
   X,
 } from 'lucide-react';
 import { Badge, Button, Input } from '@/components/ui/Primitives';
-import { uploadProductImage } from '@/lib/dataService';
+import { deleteMyAccount, uploadProductImage } from '@/lib/dataService';
 import { useAuthStore } from '@/store/authStore';
 
 interface ProfileModalProps {
@@ -23,9 +27,12 @@ interface ProfileModalProps {
 }
 
 export function ProfileModal({ open, onOpenChange }: ProfileModalProps) {
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const user = useAuthStore((s) => s.user);
   const updateOwnProfile = useAuthStore((s) => s.updateOwnProfile);
   const updateOwnPassword = useAuthStore((s) => s.updateOwnPassword);
+  const signOut = useAuthStore((s) => s.signOut);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const closeTimerRef = useRef<number | null>(null);
@@ -50,6 +57,11 @@ export function ProfileModal({ open, onOpenChange }: ProfileModalProps) {
     text: string;
   } | null>(null);
 
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [deleteConfirmText, setDeleteConfirmText] = useState('');
+  const [deletingAccount, setDeletingAccount] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+
   useEffect(() => {
     if (!open || !user) return;
     if (closeTimerRef.current !== null) {
@@ -64,6 +76,9 @@ export function ProfileModal({ open, onOpenChange }: ProfileModalProps) {
     setNewPassword('');
     setConfirmPassword('');
     setPasswordFeedback(null);
+    setConfirmingDelete(false);
+    setDeleteConfirmText('');
+    setDeleteError(null);
   }, [open, user]);
 
   useEffect(() => {
@@ -399,6 +414,101 @@ export function ProfileModal({ open, onOpenChange }: ProfileModalProps) {
                 {savingPassword ? 'Updating…' : 'Update Password'}
               </Button>
             </form>
+
+            {/* Danger Zone: Delete Account (Customers only) */}
+            {!user.isAdmin && (
+              <div className="space-y-3 border-t border-[var(--color-border)] pt-5">
+                <div className="flex items-center gap-2 text-[var(--color-danger)]">
+                  <AlertTriangle className="h-4 w-4" aria-hidden="true" />
+                  <h3 className="text-sm font-bold">Delete Account</h3>
+                </div>
+                <p className="text-xs leading-relaxed text-[var(--color-muted)]">
+                  Permanently remove your login, saved addresses, and notifications. Past order
+                  receipts are kept anonymously for shop records.
+                </p>
+
+                {!confirmingDelete ? (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    className="border-[var(--color-danger)]/40 text-[var(--color-danger)] hover:bg-[var(--color-danger-bg)]"
+                    onClick={() => {
+                      setConfirmingDelete(true);
+                      setDeleteConfirmText('');
+                      setDeleteError(null);
+                    }}
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                    Delete My Account
+                  </Button>
+                ) : (
+                  <div className="space-y-3 rounded-[var(--radius-md)] border border-[var(--color-danger)]/30 bg-[var(--color-danger-bg)]/50 p-3.5">
+                    <p className="text-xs text-[var(--color-ink)]">
+                      This cannot be undone. Type <strong>DELETE</strong> below to permanently
+                      delete <strong>{user.email}</strong>.
+                    </p>
+                    <Input
+                      id="profile-delete-confirm"
+                      value={deleteConfirmText}
+                      onChange={(e) => setDeleteConfirmText(e.target.value)}
+                      placeholder="DELETE"
+                      autoComplete="off"
+                    />
+                    {deleteError && (
+                      <p className="text-xs text-[var(--color-danger)]">{deleteError}</p>
+                    )}
+                    <div className="flex flex-wrap gap-2">
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        disabled={deletingAccount}
+                        onClick={() => {
+                          setConfirmingDelete(false);
+                          setDeleteConfirmText('');
+                          setDeleteError(null);
+                        }}
+                      >
+                        Cancel
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        disabled={deletingAccount || deleteConfirmText.trim() !== 'DELETE'}
+                        className="bg-[var(--color-danger)] text-white hover:bg-[var(--color-danger)]/90"
+                        onClick={async () => {
+                          setDeletingAccount(true);
+                          setDeleteError(null);
+                          try {
+                            await deleteMyAccount();
+                            queryClient.clear();
+                            onOpenChange(false);
+                            await signOut();
+                            navigate('/');
+                          } catch (err) {
+                            setDeleteError(
+                              err instanceof Error
+                                ? err.message
+                                : 'Unable to delete your account.',
+                            );
+                          } finally {
+                            setDeletingAccount(false);
+                          }
+                        }}
+                      >
+                        {deletingAccount ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <Trash2 className="h-3.5 w-3.5" />
+                        )}
+                        {deletingAccount ? 'Deleting…' : 'Permanently Delete'}
+                      </Button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         </Dialog.Content>
       </Dialog.Portal>
