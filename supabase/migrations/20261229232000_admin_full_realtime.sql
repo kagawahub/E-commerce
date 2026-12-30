@@ -17,6 +17,10 @@ declare
     'customer_notifications'
   ];
 begin
+  if not exists (select 1 from pg_publication where pubname = 'supabase_realtime') then
+    return;
+  end if;
+
   foreach tbl in array tables loop
     if not exists (
       select 1

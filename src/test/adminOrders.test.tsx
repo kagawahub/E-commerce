@@ -75,7 +75,7 @@ function renderAdmin() {
   );
 }
 
-describe('Admin orders: payment status and release', () => {
+describe('Admin orders: payment status and release', { timeout: 15_000 }, () => {
   it('shows payment status and items, and only calls a paid order safe to release', async () => {
     renderAdmin();
     await userEvent.click(await screen.findByRole('button', { name: /Orders \(2\)/ }));

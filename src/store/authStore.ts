@@ -1,9 +1,6 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
-import {
-  clearSessionActivity,
-  recordSessionActivity,
-} from '@/components/shop/SessionTimeoutGuard';
+import { clearSessionActivity, recordSessionActivity } from '@/lib/sessionActivity';
 import { isSupabaseConfigured, supabase } from '@/lib/supabase';
 import { useCartStore } from '@/store/cartStore';
 import type { UserProfile } from '@/types/database';

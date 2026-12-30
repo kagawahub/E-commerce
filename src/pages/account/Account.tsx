@@ -14,7 +14,7 @@ import {
   Trash2,
   User,
 } from 'lucide-react';
-import { consumeSessionExpiredMessage } from '@/components/shop/SessionTimeoutGuard';
+import { consumeSessionExpiredMessage } from '@/lib/sessionActivity';
 import { Badge, Button, Input } from '@/components/ui/Primitives';
 import { getPaymentMethod } from '@/config/shop';
 import { useAddresses, useOrders } from '@/hooks/useCatalog';
