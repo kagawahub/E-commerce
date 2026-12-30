@@ -980,6 +980,48 @@ export async function deleteAddress(customerId: string, addressId: string): Prom
   }
 }
 
+export async function deleteMyAccount(): Promise<void> {
+  if (isSupabaseConfigured && supabase) {
+    const { data: sessionData } = await supabase.auth.getSession();
+    const accessToken = sessionData.session?.access_token;
+    if (!accessToken) {
+      throw new Error('Your session has expired. Please sign in again.');
+    }
+
+    const { data, error } = await supabase.functions.invoke('delete-account', {
+      body: { confirm: 'DELETE' },
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
+
+    if (error) {
+      let message = error.message || 'Unable to delete your account.';
+      const ctx = (error as { context?: Response }).context;
+      if (ctx) {
+        try {
+          const parsed = (await ctx.json()) as { error?: string };
+          if (parsed.error) message = parsed.error;
+        } catch {
+          // Ignore non-JSON error body
+        }
+      }
+      throw new Error(message);
+    }
+
+    const payload = data as { error?: string; deleted?: boolean } | null;
+    if (payload?.error) {
+      throw new Error(payload.error);
+    }
+    return;
+  }
+
+  // Demo mode cleanup
+  try {
+    localStorage.removeItem(DEMO_ADDRESSES_KEY);
+  } catch {
+    // Ignore
+  }
+}
+
 export function getDemoAddresses(): SavedAddress[] {
   try {
     const raw = localStorage.getItem(DEMO_ADDRESSES_KEY);

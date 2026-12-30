@@ -48,5 +48,8 @@ verify_jwt = false
 [functions.manage-admins]
 verify_jwt = false
 
+[functions.delete-account]
+verify_jwt = false
+
 [functions.send-order-email]
 verify_jwt = true

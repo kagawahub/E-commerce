@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import * as Dialog from '@radix-ui/react-dialog';
 import { useQueryClient } from '@tanstack/react-query';
 import {
+  AlertTriangle,
   CheckCircle2,
   Eye,
   EyeOff,
@@ -20,7 +22,7 @@ import { getPaymentMethod } from '@/config/shop';
 import { useAddresses, useOrders } from '@/hooks/useCatalog';
 import { useDocumentMeta } from '@/hooks/useDocumentMeta';
 import { useI18n } from '@/i18n/useI18n';
-import { addAddress, confirmOrderPickup, deleteAddress } from '@/lib/dataService';
+import { addAddress, confirmOrderPickup, deleteAddress, deleteMyAccount } from '@/lib/dataService';
 import { isOrderPaid, PAYMENT_STATUS_LABELS } from '@/lib/orderPayment';
 import { ORDER_STATUS_META } from '@/lib/recentOrders';
 import { isSupabaseConfigured } from '@/lib/supabase';
@@ -68,6 +70,10 @@ export function AccountPage({ defaultMode = 'login' }: AccountPageProps) {
   const [confirmingOrderNum, setConfirmingOrderNum] = useState<string | null>(null);
   const [pickupFeedback, setPickupFeedback] = useState<string | null>(null);
   const [visibleOrdersCount, setVisibleOrdersCount] = useState(6);
+  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
+  const [deleteConfirmText, setDeleteConfirmText] = useState('');
+  const [deletingAccount, setDeletingAccount] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   useDocumentMeta({
     title: user
@@ -812,9 +818,132 @@ export function AccountPage({ defaultMode = 'login' }: AccountPageProps) {
                 {savingAddress ? 'Saving…' : 'Save Address'}
               </Button>
             </form>
+
+            {/* Delete Account (Customer self-service) */}
+            {!user.isAdmin && (
+              <div className="rounded-[var(--radius-lg)] border border-[var(--color-danger)]/25 bg-[var(--color-danger-bg)]/45 p-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[var(--color-danger)]">
+                      <AlertTriangle className="h-3.5 w-3.5" />
+                      Delete Account
+                    </p>
+                    <p className="mt-1 text-xs leading-relaxed text-[var(--color-muted)]">
+                      Permanently remove your login, saved addresses, and notifications. Past order
+                      receipts are kept anonymously for shop records.
+                    </p>
+                  </div>
+                </div>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className="mt-3 border-[var(--color-danger)]/40 text-[var(--color-danger)] hover:bg-[var(--color-danger-bg)]"
+                  onClick={() => {
+                    setDeleteConfirmText('');
+                    setDeleteError(null);
+                    setDeleteModalOpen(true);
+                  }}
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  Delete My Account
+                </Button>
+              </div>
+            )}
           </div>
         </section>
       </div>
+
+      {/* Confirm Account Deletion Modal */}
+      <Dialog.Root
+        open={deleteModalOpen}
+        onOpenChange={(open) => {
+          if (!deletingAccount) setDeleteModalOpen(open);
+        }}
+      >
+        <Dialog.Portal>
+          <Dialog.Overlay className="fixed inset-0 z-50 bg-black/45 backdrop-blur-[2px]" />
+          <Dialog.Content className="fixed left-1/2 top-1/2 z-50 w-[92vw] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-[var(--radius-xl)] border border-[var(--color-border)] bg-[var(--color-surface)] p-6 shadow-2xl focus:outline-none">
+            <div className="flex items-center gap-2.5 text-[var(--color-danger)]">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--color-danger-bg)]">
+                <AlertTriangle className="h-5 w-5" />
+              </div>
+              <Dialog.Title className="font-serif-editorial text-xl font-semibold text-[var(--color-ink)]">
+                Delete your account?
+              </Dialog.Title>
+            </div>
+
+            <Dialog.Description className="mt-3 text-sm leading-relaxed text-[var(--color-muted)]">
+              This action is <strong>permanent and cannot be undone</strong>. Your account (
+              <span className="font-medium text-[var(--color-ink)]">{user.email}</span>), saved
+              addresses, and notifications will be permanently removed. Past orders remain on file
+              for shop accounting.
+            </Dialog.Description>
+
+            <div className="mt-4">
+              <label
+                htmlFor="delete-account-confirm"
+                className="mb-1.5 block text-xs font-medium text-[var(--color-ink)]"
+              >
+                Type <strong>DELETE</strong> to confirm
+              </label>
+              <Input
+                id="delete-account-confirm"
+                value={deleteConfirmText}
+                onChange={(e) => setDeleteConfirmText(e.target.value)}
+                placeholder="DELETE"
+                autoComplete="off"
+              />
+            </div>
+
+            {deleteError && (
+              <p className="mt-3 rounded-[var(--radius-sm)] bg-[var(--color-danger-bg)] px-3 py-2 text-xs text-[var(--color-danger)]">
+                {deleteError}
+              </p>
+            )}
+
+            <div className="mt-5 flex justify-end gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={deletingAccount}
+                onClick={() => setDeleteModalOpen(false)}
+              >
+                Cancel
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                disabled={deletingAccount || deleteConfirmText.trim() !== 'DELETE'}
+                className="bg-[var(--color-danger)] text-white hover:bg-[var(--color-danger)]/90"
+                onClick={async () => {
+                  setDeletingAccount(true);
+                  setDeleteError(null);
+                  try {
+                    await deleteMyAccount();
+                    setDeleteModalOpen(false);
+                    queryClient.clear();
+                    await signOut();
+                    setFeedback({
+                      type: 'success',
+                      text: 'Your account has been permanently deleted.',
+                    });
+                  } catch (err) {
+                    setDeleteError(
+                      err instanceof Error ? err.message : 'Unable to delete your account.',
+                    );
+                  } finally {
+                    setDeletingAccount(false);
+                  }
+                }}
+              >
+                {deletingAccount ? 'Deleting…' : 'Permanently Delete'}
+              </Button>
+            </div>
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
     </div>
   );
 }
