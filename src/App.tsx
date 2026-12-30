@@ -1,5 +1,5 @@
-import { lazy, Suspense, useEffect } from 'react';
-import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom';
+import { lazy, Suspense, useEffect, type ReactNode } from 'react';
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Loader2 } from 'lucide-react';
@@ -11,6 +11,7 @@ import { Header } from '@/components/shop/Header';
 import { SessionTimeoutGuard } from '@/components/shop/SessionTimeoutGuard';
 import { WhatsAppButton } from '@/components/shop/WhatsAppButton';
 import { HomePage } from '@/pages/Home';
+import { isSupabaseConfigured } from '@/lib/supabase';
 import { useAuthStore } from '@/store/authStore';
 
 const AccountPage = lazy(() =>
@@ -50,6 +51,22 @@ function RouteLoadingFallback() {
       Loading…
     </div>
   );
+}
+
+function RequireAdmin({ children }: { children: ReactNode }) {
+  const user = useAuthStore((s) => s.user);
+  const initialized = useAuthStore((s) => s.initialized);
+
+  if (!initialized) {
+    return <RouteLoadingFallback />;
+  }
+
+  // In live Supabase mode, redirect unauthenticated visitors straight to /login
+  if (isSupabaseConfigured && !user) {
+    return <Navigate to="/login?redirect=/admin" replace />;
+  }
+
+  return <>{children}</>;
 }
 
 const queryClient = new QueryClient({
@@ -112,7 +129,14 @@ function AppShell() {
                   <Route path="/login" element={<AccountPage defaultMode="login" />} />
                   <Route path="/signup" element={<AccountPage defaultMode="signup" />} />
                   <Route path="/account" element={<AccountPage />} />
-                  <Route path="/admin" element={<AdminPage />} />
+                  <Route
+                    path="/admin"
+                    element={
+                      <RequireAdmin>
+                        <AdminPage />
+                      </RequireAdmin>
+                    }
+                  />
                   <Route path="/legal/:page" element={<LegalPage />} />
                   <Route path="*" element={<NotFoundPage />} />
                 </Routes>

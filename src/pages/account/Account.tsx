@@ -24,7 +24,7 @@ import { addAddress, confirmOrderPickup, deleteAddress } from '@/lib/dataService
 import { isOrderPaid, PAYMENT_STATUS_LABELS } from '@/lib/orderPayment';
 import { ORDER_STATUS_META } from '@/lib/recentOrders';
 import { isSupabaseConfigured } from '@/lib/supabase';
-import { cn, formatMoney, formatShortDate } from '@/lib/utils';
+import { cn, formatMoney, formatShortDate, sanitizePlainText } from '@/lib/utils';
 import { authSchema } from '@/lib/validators';
 import { useAuthStore } from '@/store/authStore';
 
@@ -180,8 +180,13 @@ export function AccountPage({ defaultMode = 'login' }: AccountPageProps) {
     setAddressError(null);
     setSavingAddress(true);
     try {
-      const savedLabel = newLabel.trim() || 'Home';
-      const savedStreet = newStreet.trim();
+      const savedLabel = sanitizePlainText(newLabel) || 'Home';
+      const savedStreet = sanitizePlainText(newStreet);
+      if (!savedStreet) {
+        setAddressError('Please enter a valid street address.');
+        setSavingAddress(false);
+        return;
+      }
       await addAddress(
         {
           id: user.id,
@@ -194,10 +199,10 @@ export function AccountPage({ defaultMode = 'login' }: AccountPageProps) {
           recipientName: user.fullName || 'Customer',
           phone: user.phone || '0240000000',
           streetLine: savedStreet,
-          landmark: newLandmark.trim(),
-          city: newCity.trim() || 'Accra',
-          region: newRegion.trim() || 'Greater Accra',
-          ghanaPostGps: newGps.trim(),
+          landmark: sanitizePlainText(newLandmark),
+          city: sanitizePlainText(newCity) || 'Accra',
+          region: sanitizePlainText(newRegion) || 'Greater Accra',
+          ghanaPostGps: sanitizePlainText(newGps),
           isDefault: addresses.length === 0,
         },
       );

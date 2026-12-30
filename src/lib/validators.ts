@@ -1,4 +1,7 @@
 import { z } from 'zod';
+import { sanitizePlainText } from '@/lib/utils';
+
+export { sanitizePlainText };
 
 export const ghanaPhoneRegex = /^(\+233|0)[235]\d{8}$/;
 
@@ -10,10 +13,9 @@ export const checkoutFormSchema = z
   .object({
     guestName: z
       .string()
-      .trim()
-      .min(2, 'Please enter your full name')
-      .max(120, 'Name is too long'),
-    guestEmail: z.string().trim().email('Please enter a valid email address'),
+      .transform(sanitizePlainText)
+      .pipe(z.string().min(2, 'Please enter your full name').max(120, 'Name is too long')),
+    guestEmail: z.string().trim().toLowerCase().email('Please enter a valid email address'),
     guestPhone: z
       .string()
       .transform(normalizeGhanaPhone)
@@ -25,20 +27,30 @@ export const checkoutFormSchema = z
     }),
     streetLine: z
       .string()
-      .trim()
-      .max(200)
+      .transform(sanitizePlainText)
+      .pipe(z.string().max(200))
       .optional()
       .default('Greater Accra (Destination set on rider app)'),
-    landmark: z.string().trim().max(150).optional().default(''),
-    city: z.string().trim().max(80).optional().default('Accra'),
-    region: z.string().trim().max(80).optional().default('Greater Accra'),
-    ghanaPostGps: z.string().trim().max(30).optional().default(''),
+    landmark: z.string().transform(sanitizePlainText).pipe(z.string().max(150)).optional().default(''),
+    city: z.string().transform(sanitizePlainText).pipe(z.string().max(80)).optional().default('Accra'),
+    region: z
+      .string()
+      .transform(sanitizePlainText)
+      .pipe(z.string().max(80))
+      .optional()
+      .default('Greater Accra'),
+    ghanaPostGps: z
+      .string()
+      .transform(sanitizePlainText)
+      .pipe(z.string().max(30))
+      .optional()
+      .default(''),
     deliveryPlatform: z.enum(['uber', 'bolt', 'yango']).nullable().optional().default(null),
     pickupConfirmed: z.boolean().optional().default(false),
     paymentMethod: z.enum(['momo_mtn', 'momo_telecel', 'momo_airteltigo', 'cash_on_delivery']),
     momoNumber: z.string().optional().default('').transform((v) => normalizeGhanaPhone(v)),
     ageVerified18Plus: z.boolean().optional().default(true),
-    notes: z.string().trim().max(400).optional().default(''),
+    notes: z.string().transform(sanitizePlainText).pipe(z.string().max(400)).optional().default(''),
     containsAlcohol: z.boolean().optional().default(false),
   })
   .superRefine((values, ctx) => {
@@ -55,9 +67,9 @@ export type CheckoutFormValues = z.input<typeof checkoutFormSchema>;
 export type CheckoutPayload = z.output<typeof checkoutFormSchema>;
 
 export const authSchema = z.object({
-  email: z.string().trim().email('Enter a valid email address'),
+  email: z.string().trim().toLowerCase().email('Enter a valid email address'),
   password: z.string().min(6, 'Password must be at least 6 characters'),
-  fullName: z.string().trim().max(120).optional(),
+  fullName: z.string().transform(sanitizePlainText).pipe(z.string().max(120)).optional(),
 });
 
 export const adminProductSchema = z.object({

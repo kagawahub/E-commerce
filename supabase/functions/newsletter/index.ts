@@ -168,8 +168,12 @@ Deno.serve(async (req) => {
         });
       }
 
-      const safePath = parsed.data.ctaPath.startsWith('/') ? parsed.data.ctaPath : '/shop';
-      const ctaUrl = `https://desistas.vercel.app${safePath}`;
+      const rawPath = parsed.data.ctaPath.trim();
+      const safePath =
+        rawPath.startsWith('/') && !rawPath.startsWith('//') && !/[\s"'<>]/.test(rawPath)
+          ? rawPath
+          : '/shop';
+      const ctaUrl = escapeHtml(`https://desistas.vercel.app${safePath}`);
       const paragraphsHtml = parsed.data.message
         .split(/\n{2,}/)
         .map(

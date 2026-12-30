@@ -24,6 +24,7 @@ import {
   syncHomeAddressFromResidence,
   uploadProductImage,
 } from '@/lib/dataService';
+import { sanitizePlainText } from '@/lib/utils';
 import { useAuthStore } from '@/store/authStore';
 
 interface ProfileModalProps {
@@ -139,31 +140,34 @@ export function ProfileModal({ open, onOpenChange }: ProfileModalProps) {
   async function handleSaveProfile(e: React.FormEvent) {
     e.preventDefault();
     setProfileFeedback(null);
-    if (fullName.trim().length < 2) {
+    const cleanName = sanitizePlainText(fullName);
+    const cleanPhone = sanitizePlainText(phone);
+    const cleanResidence = sanitizePlainText(residence);
+    if (cleanName.length < 2) {
       setProfileFeedback({ type: 'error', text: 'Please enter your full name.' });
       return;
     }
     setSavingProfile(true);
     try {
       const res = await updateOwnProfile({
-        fullName,
-        phone,
-        residence,
+        fullName: cleanName,
+        phone: cleanPhone,
+        residence: cleanResidence,
         avatarUrl,
       });
       if (res.error) {
         setProfileFeedback({ type: 'error', text: res.error });
       } else {
-        if (residence.trim() && user) {
+        if (cleanResidence && user) {
           try {
             await syncHomeAddressFromResidence(
               {
                 id: user.id,
                 email: user.email,
-                fullName: fullName.trim() || user.fullName,
-                phone: phone.trim() || user.phone,
+                fullName: cleanName || user.fullName,
+                phone: cleanPhone || user.phone,
               },
-              residence.trim(),
+              cleanResidence,
             );
             await queryClient.invalidateQueries({ queryKey: ['addresses', user.id] });
           } catch {

@@ -293,6 +293,8 @@ export const useAuthStore = create<AuthState>()(
       },
 
       signInDemo: (role) => {
+        // Never allow client-side demo impersonation when live Supabase Auth is configured
+        if (isSupabaseConfigured) return;
         set({
           user:
             role === 'admin'
