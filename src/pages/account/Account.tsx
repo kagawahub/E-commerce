@@ -44,6 +44,7 @@ export function AccountPage({ defaultMode = 'login' }: AccountPageProps) {
   const signUpWithPassword = useAuthStore((s) => s.signUpWithPassword);
   const signInWithMagicLink = useAuthStore((s) => s.signInWithMagicLink);
   const resetPassword = useAuthStore((s) => s.resetPassword);
+  const updateOwnProfile = useAuthStore((s) => s.updateOwnProfile);
   const signInDemo = useAuthStore((s) => s.signInDemo);
   const signOut = useAuthStore((s) => s.signOut);
 
@@ -179,6 +180,8 @@ export function AccountPage({ defaultMode = 'login' }: AccountPageProps) {
     setAddressError(null);
     setSavingAddress(true);
     try {
+      const savedLabel = newLabel.trim() || 'Home';
+      const savedStreet = newStreet.trim();
       await addAddress(
         {
           id: user.id,
@@ -187,10 +190,10 @@ export function AccountPage({ defaultMode = 'login' }: AccountPageProps) {
           phone: user.phone,
         },
         {
-          label: newLabel.trim() || 'Home',
+          label: savedLabel,
           recipientName: user.fullName || 'Customer',
           phone: user.phone || '0240000000',
-          streetLine: newStreet.trim(),
+          streetLine: savedStreet,
           landmark: newLandmark.trim(),
           city: newCity.trim() || 'Accra',
           region: newRegion.trim() || 'Greater Accra',
@@ -198,6 +201,9 @@ export function AccountPage({ defaultMode = 'login' }: AccountPageProps) {
           isDefault: addresses.length === 0,
         },
       );
+      if (savedLabel.toLowerCase() === 'home') {
+        void updateOwnProfile({ residence: savedStreet });
+      }
       await queryClient.invalidateQueries({ queryKey: ['addresses', user.id] });
       setNewStreet('');
       setNewLandmark('');

@@ -961,6 +961,91 @@ export async function addAddress(
   return saveDemoAddress(address);
 }
 
+/**
+ * Keeps the user's "Home" saved address in sync with their Profile "Place of Residence".
+ * Updates an existing "Home" address if present, or creates one if missing.
+ */
+export async function syncHomeAddressFromResidence(
+  customer: { id: string; email: string; fullName: string; phone: string },
+  residence: string,
+): Promise<SavedAddress[]> {
+  const trimmed = residence.trim();
+  if (!trimmed) return fetchAddresses(customer.id);
+
+  const existing = await fetchAddresses(customer.id);
+  const homeAddr = existing.find((a) => a.label.trim().toLowerCase() === 'home');
+
+  if (isSupabaseConfigured && supabase) {
+    await supabase.from('customers').upsert(
+      {
+        id: customer.id,
+        email: customer.email,
+        full_name: customer.fullName || 'Customer',
+        phone: customer.phone || '',
+      },
+      { onConflict: 'id' },
+    );
+
+    if (homeAddr) {
+      const { error } = await supabase
+        .from('addresses')
+        .update({
+          street_line: trimmed,
+          recipient_name: customer.fullName || homeAddr.recipientName,
+          phone: customer.phone || homeAddr.phone,
+        })
+        .eq('id', homeAddr.id)
+        .eq('customer_id', customer.id);
+      if (error) throw new Error(error.message);
+      return fetchAddresses(customer.id);
+    }
+
+    return addAddress(customer, {
+      label: 'Home',
+      recipientName: customer.fullName || 'Customer',
+      phone: customer.phone || '0240000000',
+      streetLine: trimmed,
+      landmark: '',
+      city: 'Accra',
+      region: 'Greater Accra',
+      ghanaPostGps: '',
+      isDefault: existing.length === 0,
+    });
+  }
+
+  // Demo mode
+  if (homeAddr) {
+    const next = existing.map((a) =>
+      a.id === homeAddr.id
+        ? {
+            ...a,
+            streetLine: trimmed,
+            recipientName: customer.fullName || a.recipientName,
+            phone: customer.phone || a.phone,
+          }
+        : a,
+    );
+    try {
+      localStorage.setItem(DEMO_ADDRESSES_KEY, JSON.stringify(next));
+    } catch {
+      // Ignore
+    }
+    return next;
+  }
+
+  return saveDemoAddress({
+    label: 'Home',
+    recipientName: customer.fullName || 'Customer',
+    phone: customer.phone || '0240000000',
+    streetLine: trimmed,
+    landmark: '',
+    city: 'Accra',
+    region: 'Greater Accra',
+    ghanaPostGps: '',
+    isDefault: existing.length === 0,
+  });
+}
+
 export async function deleteAddress(customerId: string, addressId: string): Promise<void> {
   if (isSupabaseConfigured && supabase) {
     const { error } = await supabase

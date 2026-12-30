@@ -18,7 +18,12 @@ import {
   X,
 } from 'lucide-react';
 import { Badge, Button, Input } from '@/components/ui/Primitives';
-import { deleteMyAccount, uploadProductImage } from '@/lib/dataService';
+import {
+  deleteMyAccount,
+  fetchAddresses,
+  syncHomeAddressFromResidence,
+  uploadProductImage,
+} from '@/lib/dataService';
 import { useAuthStore } from '@/store/authStore';
 
 interface ProfileModalProps {
@@ -85,6 +90,16 @@ export function ProfileModal({ open, onOpenChange }: ProfileModalProps) {
     setConfirmingDelete(false);
     setDeleteConfirmText('');
     setDeleteError(null);
+
+    // If Place of Residence is blank, pre-fill from the user's saved "Home" address
+    if (!current.residence?.trim()) {
+      void fetchAddresses(current.id).then((list) => {
+        const home = list.find((a) => a.label.trim().toLowerCase() === 'home');
+        if (home?.streetLine) {
+          setResidence((prev) => (prev.trim() ? prev : home.streetLine));
+        }
+      });
+    }
   }, [open]);
 
   useEffect(() => {
@@ -139,6 +154,22 @@ export function ProfileModal({ open, onOpenChange }: ProfileModalProps) {
       if (res.error) {
         setProfileFeedback({ type: 'error', text: res.error });
       } else {
+        if (residence.trim() && user) {
+          try {
+            await syncHomeAddressFromResidence(
+              {
+                id: user.id,
+                email: user.email,
+                fullName: fullName.trim() || user.fullName,
+                phone: phone.trim() || user.phone,
+              },
+              residence.trim(),
+            );
+            await queryClient.invalidateQueries({ queryKey: ['addresses', user.id] });
+          } catch {
+            // Profile metadata already saved; don't block close on secondary address sync
+          }
+        }
         setProfileFeedback({ type: 'success', text: res.message ?? 'Profile saved successfully.' });
         closeTimerRef.current = window.setTimeout(() => {
           onOpenChange(false);
