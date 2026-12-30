@@ -62,16 +62,22 @@ export function ProfileModal({ open, onOpenChange }: ProfileModalProps) {
   const [deletingAccount, setDeletingAccount] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
 
+  // Initialize fields only when the modal opens (not when `user` updates after saving,
+  // which would otherwise wipe the success message and cancel the auto-close timer).
   useEffect(() => {
-    if (!open || !user) return;
-    if (closeTimerRef.current !== null) {
-      window.clearTimeout(closeTimerRef.current);
-      closeTimerRef.current = null;
+    if (!open) {
+      if (closeTimerRef.current !== null) {
+        window.clearTimeout(closeTimerRef.current);
+        closeTimerRef.current = null;
+      }
+      return;
     }
-    setFullName(user.fullName || '');
-    setPhone(user.phone || '');
-    setResidence(user.residence || '');
-    setAvatarUrl(user.avatarUrl || '');
+    const current = useAuthStore.getState().user;
+    if (!current) return;
+    setFullName(current.fullName || '');
+    setPhone(current.phone || '');
+    setResidence(current.residence || '');
+    setAvatarUrl(current.avatarUrl || '');
     setProfileFeedback(null);
     setNewPassword('');
     setConfirmPassword('');
@@ -79,7 +85,7 @@ export function ProfileModal({ open, onOpenChange }: ProfileModalProps) {
     setConfirmingDelete(false);
     setDeleteConfirmText('');
     setDeleteError(null);
-  }, [open, user]);
+  }, [open]);
 
   useEffect(() => {
     return () => {
@@ -136,7 +142,7 @@ export function ProfileModal({ open, onOpenChange }: ProfileModalProps) {
         setProfileFeedback({ type: 'success', text: res.message ?? 'Profile saved successfully.' });
         closeTimerRef.current = window.setTimeout(() => {
           onOpenChange(false);
-        }, 900);
+        }, 1200);
       }
     } finally {
       setSavingProfile(false);
