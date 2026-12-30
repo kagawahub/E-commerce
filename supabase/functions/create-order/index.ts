@@ -325,13 +325,21 @@ Deno.serve(async (req) => {
       return jsonResponse({ order: { ...order, momo_phone_masked: null }, paystack: null }, 201);
     }
 
-    // Initialize hosted Paystack GHS checkout
-    const safeCallback =
-      input.callbackUrl &&
-      (input.callbackUrl.startsWith('https://desistas.vercel.app') ||
-        input.callbackUrl.startsWith('http://localhost:'))
-        ? input.callbackUrl
-        : 'https://desistas.vercel.app/checkout';
+    // Initialize hosted Paystack GHS checkout (strictly validate callback origin via URL parser)
+    let safeCallback = 'https://desistas.vercel.app/checkout';
+    if (input.callbackUrl) {
+      try {
+        const parsedUrl = new URL(input.callbackUrl);
+        if (
+          parsedUrl.origin === 'https://desistas.vercel.app' ||
+          (parsedUrl.protocol === 'http:' && parsedUrl.hostname === 'localhost')
+        ) {
+          safeCallback = parsedUrl.toString();
+        }
+      } catch {
+        // Keep default safe callback
+      }
+    }
 
     let paystack: { authorization_url: string; access_code: string; reference: string };
     try {

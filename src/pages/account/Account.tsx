@@ -86,7 +86,7 @@ export function AccountPage({ defaultMode = 'login' }: AccountPageProps) {
 
   useEffect(() => {
     if (!user) return;
-    if (redirectTarget && redirectTarget.startsWith('/')) {
+    if (redirectTarget && redirectTarget.startsWith('/') && !redirectTarget.startsWith('//')) {
       navigate(redirectTarget, { replace: true });
       return;
     }
