@@ -1,9 +1,11 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   ArrowRight,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   ShieldCheck,
   Sparkles,
   Truck,
@@ -30,6 +32,14 @@ const CATEGORY_BADGE_TONE = {
 
 export function HomePage() {
   const { locale, t } = useI18n();
+  const showcaseScrollRef = useRef<HTMLDivElement | null>(null);
+
+  function scrollShowcase(direction: 'left' | 'right') {
+    const el = showcaseScrollRef.current;
+    if (!el) return;
+    const step = Math.max(260, Math.round(el.clientWidth * 0.8));
+    el.scrollBy({ left: direction === 'left' ? -step : step, behavior: 'smooth' });
+  }
 
   useDocumentMeta({
     title: "De Sista's — Curated German Goods in Ghana",
@@ -318,22 +328,56 @@ export function HomePage() {
           </div>
         </div>
 
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={activeFilter}
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8 }}
-            transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
-            className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4"
+        <div className="relative mt-8">
+          {/* Mobile-only carousel navigation arrows */}
+          <button
+            type="button"
+            onClick={() => scrollShowcase('left')}
+            aria-label="Previous bestsellers"
+            className="absolute -left-2 top-1/2 z-20 flex h-9 w-9 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-[#BBF7D0] bg-white/95 text-[#14532D] shadow-md backdrop-blur-sm transition hover:bg-[#F0FDF4] active:scale-95 sm:hidden"
           >
-            {productsLoading
-              ? Array.from({ length: 8 }).map((_, idx) => <ProductCardSkeleton key={idx} />)
-              : displayedProducts.map((product) => (
-                  <ProductCard key={product.id} product={product} />
-                ))}
-          </motion.div>
-        </AnimatePresence>
+            <ChevronLeft className="h-5 w-5" aria-hidden="true" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => scrollShowcase('right')}
+            aria-label="Next bestsellers"
+            className="absolute -right-2 top-1/2 z-20 flex h-9 w-9 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-[#BBF7D0] bg-white/95 text-[#14532D] shadow-md backdrop-blur-sm transition hover:bg-[#F0FDF4] active:scale-95 sm:hidden"
+          >
+            <ChevronRight className="h-5 w-5" aria-hidden="true" />
+          </button>
+
+          <AnimatePresence mode="wait">
+            <motion.div
+              ref={showcaseScrollRef}
+              key={activeFilter}
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+              className="-mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-smooth px-4 pb-3 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-5 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-4 [&::-webkit-scrollbar]:hidden"
+            >
+              {productsLoading
+                ? Array.from({ length: 8 }).map((_, idx) => (
+                    <div
+                      key={idx}
+                      className="w-[78vw] max-w-[290px] shrink-0 snap-start sm:w-auto sm:max-w-none"
+                    >
+                      <ProductCardSkeleton />
+                    </div>
+                  ))
+                : displayedProducts.map((product) => (
+                    <div
+                      key={product.id}
+                      className="w-[78vw] max-w-[290px] shrink-0 snap-start sm:w-auto sm:max-w-none"
+                    >
+                      <ProductCard product={product} />
+                    </div>
+                  ))}
+            </motion.div>
+          </AnimatePresence>
+        </div>
 
         <div className="mt-10 text-center">
           <Link to="/shop">
