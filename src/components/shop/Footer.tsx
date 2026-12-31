@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { Sparkles } from 'lucide-react';
 import { LanguageSwitcher } from '@/components/shop/LanguageSwitcher';
 import { BrandLogo } from '@/components/ui/Primitives';
 import { SHOP_CONFIG } from '@/config/shop';
@@ -149,7 +150,21 @@ export function Footer() {
           <p>
             © {new Date().getFullYear()} {SHOP_CONFIG.brandName}. {t.footer.copyright}
           </p>
-          <p className="font-medium text-[var(--color-ink)]">Built by Bossman</p>
+          <div className="group inline-flex w-fit items-center gap-2 rounded-full border border-[#86EFAC] bg-gradient-to-r from-[#ECFDF5] via-white to-[#DCFCE7] py-1.5 pl-2 pr-4 shadow-[0_4px_14px_-6px_rgba(20,83,45,0.28)] transition-all duration-300 hover:-translate-y-0.5 hover:border-[#22C55E] hover:shadow-[0_10px_24px_-8px_rgba(22,163,74,0.5)]">
+            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-gradient-to-br from-[#14532D] to-[#22C55E] text-white shadow-sm transition-transform duration-300 group-hover:rotate-12 group-hover:scale-110">
+              <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+            </span>
+            <span className="flex items-center gap-1.5 text-xs">
+              <span className="font-medium tracking-wide text-[#475569]">Built by</span>
+              <span className="bg-gradient-to-r from-[#14532D] via-[#16A34A] to-[#0D9488] bg-clip-text text-sm font-extrabold tracking-tight text-transparent">
+                Bossman
+              </span>
+            </span>
+            <span className="relative flex h-2 w-2" aria-hidden="true">
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#22C55E] opacity-75" />
+              <span className="relative inline-flex h-2 w-2 rounded-full bg-[#16A34A]" />
+            </span>
+          </div>
         </div>
       </div>
     </footer>
