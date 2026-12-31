@@ -157,7 +157,7 @@ export function Footer() {
             <span className="flex items-center gap-1.5 text-xs">
               <span className="font-medium tracking-wide text-[#475569]">Built by</span>
               <span className="bg-gradient-to-r from-[#14532D] via-[#16A34A] to-[#0D9488] bg-clip-text text-sm font-extrabold tracking-tight text-transparent">
-                Bossman
+                Kagawa Bossman
               </span>
             </span>
             <span className="relative flex h-2 w-2" aria-hidden="true">
