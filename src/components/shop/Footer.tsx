@@ -105,11 +105,6 @@ export function Footer() {
                   {t.footer.ghanaDelivery}
                 </Link>
               </li>
-              <li>
-                <Link to="/admin" className="hover:text-[var(--color-primary)]">
-                  {t.footer.ownerPortal}
-                </Link>
-              </li>
               <li className="pt-1 text-xs leading-relaxed">
                 {siteSettings.pickup_address || SHOP_CONFIG.contact.location}
                 <br />
