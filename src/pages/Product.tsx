@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import { AnimatePresence, motion } from 'framer-motion';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -36,6 +37,14 @@ export function ProductPage() {
   const [selectedImageIdx, setSelectedImageIdx] = useState(0);
   const [quantity, setQuantity] = useState(1);
   const [nowMs, setNowMs] = useState(() => Date.now());
+  const [justAdded, setJustAdded] = useState(false);
+  const addTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (addTimerRef.current !== null) window.clearTimeout(addTimerRef.current);
+    };
+  }, []);
 
   const activeDeal = product ? getEffectiveProductDeal(product, flashSales, nowMs) : null;
   const effectivePricePesewas = activeDeal
@@ -291,17 +300,62 @@ export function ProductPage() {
                 </button>
               </div>
 
-              <Button
-                type="button"
-                size="lg"
-                variant={isWine ? 'wine' : 'primary'}
-                disabled={product.stock <= 0}
-                onClick={() => addItem({ ...product, price_pesewas: effectivePricePesewas }, quantity)}
+              <motion.div
                 className="flex-1"
+                animate={justAdded ? { scale: [1, 1.04, 1] } : { scale: 1 }}
+                transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
               >
-                <ShoppingBag className="h-4 w-4" aria-hidden="true" />
-                {t.product.addToBasket} — {formatMoney(effectivePricePesewas * quantity)}
-              </Button>
+                <Button
+                  type="button"
+                  size="lg"
+                  variant={justAdded ? 'accent' : isWine ? 'wine' : 'primary'}
+                  disabled={product.stock <= 0 || justAdded}
+                  onClick={() => {
+                    addItem({ ...product, price_pesewas: effectivePricePesewas }, quantity);
+                    setJustAdded(true);
+                    if (addTimerRef.current !== null) window.clearTimeout(addTimerRef.current);
+                    addTimerRef.current = window.setTimeout(() => {
+                      setJustAdded(false);
+                    }, 1300);
+                  }}
+                  className="w-full overflow-hidden"
+                >
+                  <AnimatePresence mode="wait" initial={false}>
+                    {justAdded ? (
+                      <motion.span
+                        key="added"
+                        initial={{ opacity: 0, y: 10, scale: 0.85 }}
+                        animate={{ opacity: 1, y: 0, scale: 1 }}
+                        exit={{ opacity: 0, y: -10, scale: 0.9 }}
+                        transition={{ type: 'spring', stiffness: 460, damping: 24 }}
+                        className="inline-flex items-center gap-2 font-bold"
+                      >
+                        <motion.span
+                          initial={{ scale: 0, rotate: -25 }}
+                          animate={{ scale: [0, 1.3, 1], rotate: 0 }}
+                          transition={{ duration: 0.4 }}
+                          aria-hidden="true"
+                        >
+                          ✅
+                        </motion.span>
+                        Added to Basket!
+                      </motion.span>
+                    ) : (
+                      <motion.span
+                        key="idle"
+                        initial={{ opacity: 0, y: 8 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -8 }}
+                        transition={{ duration: 0.18 }}
+                        className="inline-flex items-center gap-2"
+                      >
+                        <ShoppingBag className="h-4 w-4" aria-hidden="true" />
+                        {t.product.addToBasket} — {formatMoney(effectivePricePesewas * quantity)}
+                      </motion.span>
+                    )}
+                  </AnimatePresence>
+                </Button>
+              </motion.div>
             </div>
 
             <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 border-t border-[var(--color-border)] pt-3.5 text-xs text-[var(--color-muted)]">

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Check, Plus, Zap } from 'lucide-react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { Plus, Zap } from 'lucide-react';
 import { Badge, Button, Skeleton } from '@/components/ui/Primitives';
 import { useFlashSales } from '@/hooks/useCatalog';
 import { translateBadge } from '@/i18n/translations';
@@ -35,10 +36,10 @@ export const ProductCard = React.memo(function ProductCard({ product }: { produc
   function handleQuickAdd(e: React.MouseEvent) {
     e.preventDefault();
     e.stopPropagation();
-    if (outOfStock) return;
+    if (outOfStock || justAdded) return;
     addItem({ ...product, price_pesewas: effectivePricePesewas }, 1);
     setJustAdded(true);
-    window.setTimeout(() => setJustAdded(false), 1200);
+    window.setTimeout(() => setJustAdded(false), 1300);
   }
 
   return (
@@ -149,19 +150,35 @@ export const ProductCard = React.memo(function ProductCard({ product }: { produc
             disabled={outOfStock}
             onClick={handleQuickAdd}
             aria-label={`Add ${product.name} to cart`}
-            className="h-8 w-full shrink-0 rounded-full px-3 text-xs sm:h-9 sm:w-auto sm:px-3.5 sm:text-sm"
+            className="h-8 w-full shrink-0 overflow-hidden rounded-full px-3 text-xs sm:h-9 sm:w-auto sm:px-3.5 sm:text-sm"
           >
-            {justAdded ? (
-              <>
-                <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                {t.product.added}
-              </>
-            ) : (
-              <>
-                <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                {t.product.add}
-              </>
-            )}
+            <AnimatePresence mode="wait" initial={false}>
+              {justAdded ? (
+                <motion.span
+                  key="added"
+                  initial={{ opacity: 0, scale: 0.75, y: 6 }}
+                  animate={{ opacity: 1, scale: 1, y: 0 }}
+                  exit={{ opacity: 0, scale: 0.85, y: -6 }}
+                  transition={{ type: 'spring', stiffness: 460, damping: 24 }}
+                  className="inline-flex items-center gap-1 font-bold"
+                >
+                  <span aria-hidden="true">✅</span>
+                  {t.product.added}
+                </motion.span>
+              ) : (
+                <motion.span
+                  key="add"
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -6 }}
+                  transition={{ duration: 0.16 }}
+                  className="inline-flex items-center gap-1"
+                >
+                  <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                  {t.product.add}
+                </motion.span>
+              )}
+            </AnimatePresence>
           </Button>
         </div>
       </div>

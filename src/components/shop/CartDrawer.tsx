@@ -1,7 +1,8 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { useQueryClient } from '@tanstack/react-query';
-import { Link } from 'react-router-dom';
+import { AnimatePresence, motion } from 'framer-motion';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   ArrowRight,
   CheckCircle2,
@@ -27,6 +28,7 @@ import { selectCartCount, useCartStore } from '@/store/cartStore';
 
 export function CartDrawer() {
   const { t } = useI18n();
+  const navigate = useNavigate();
   const items = useCartStore((s) => s.items);
   const isOpen = useCartStore((s) => s.isOpen);
   const closeCart = useCartStore((s) => s.closeCart);
@@ -38,6 +40,14 @@ export function CartDrawer() {
   const [drawerTab, setDrawerTab] = useState<'basket' | 'orders'>('basket');
   const [confirmingOrderNum, setConfirmingOrderNum] = useState<string | null>(null);
   const [recentRevision, setRecentRevision] = useState(0);
+  const [goingCheckout, setGoingCheckout] = useState(false);
+  const checkoutTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (checkoutTimerRef.current !== null) window.clearTimeout(checkoutTimerRef.current);
+    };
+  }, []);
 
   const { data: accountOrders = [], isLoading: ordersLoading } = useOrders({
     customerId: user?.id,
@@ -457,12 +467,61 @@ export function CartDrawer() {
               </p>
 
               <div className="mt-4 flex flex-col gap-2.5">
-                <Link to="/checkout" onClick={closeCart} className="w-full">
-                  <Button size="lg" className="w-full">
-                    {t.cart.checkoutCta}
-                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                <motion.div
+                  animate={goingCheckout ? { scale: [1, 1.03, 1] } : { scale: 1 }}
+                  transition={{ duration: 0.35 }}
+                >
+                  <Button
+                    type="button"
+                    size="lg"
+                    variant={goingCheckout ? 'accent' : 'primary'}
+                    disabled={goingCheckout}
+                    onClick={() => {
+                      setGoingCheckout(true);
+                      checkoutTimerRef.current = window.setTimeout(() => {
+                        setGoingCheckout(false);
+                        closeCart();
+                        navigate('/checkout');
+                      }, 1150);
+                    }}
+                    className="w-full overflow-hidden"
+                  >
+                    <AnimatePresence mode="wait" initial={false}>
+                      {goingCheckout ? (
+                        <motion.span
+                          key="ok"
+                          initial={{ opacity: 0, y: 10, scale: 0.85 }}
+                          animate={{ opacity: 1, y: 0, scale: 1 }}
+                          exit={{ opacity: 0, y: -10 }}
+                          transition={{ type: 'spring', stiffness: 460, damping: 24 }}
+                          className="inline-flex items-center gap-2 font-bold"
+                        >
+                          <motion.span
+                            initial={{ scale: 0, rotate: -25 }}
+                            animate={{ scale: [0, 1.3, 1], rotate: 0 }}
+                            transition={{ duration: 0.4 }}
+                            aria-hidden="true"
+                          >
+                            ✅
+                          </motion.span>
+                          Opening Checkout…
+                        </motion.span>
+                      ) : (
+                        <motion.span
+                          key="cta"
+                          initial={{ opacity: 0, y: 8 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          exit={{ opacity: 0, y: -8 }}
+                          transition={{ duration: 0.16 }}
+                          className="inline-flex items-center gap-2"
+                        >
+                          {t.cart.checkoutCta}
+                          <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                        </motion.span>
+                      )}
+                    </AnimatePresence>
                   </Button>
-                </Link>
+                </motion.div>
                 <Link to="/cart" onClick={closeCart} className="w-full">
                   <Button variant="outline" size="md" className="w-full">
                     {t.cart.viewFullBasket}

@@ -1,5 +1,7 @@
 import { useMemo } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowRight, Minus, Plus, ShoppingBag, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/Primitives';
 import { SHOP_CONFIG } from '@/config/shop';
@@ -11,6 +13,15 @@ import { useCartStore } from '@/store/cartStore';
 
 export function CartPage() {
   useDocumentMeta({ title: 'Your Basket' });
+  const navigate = useNavigate();
+  const [goingCheckout, setGoingCheckout] = useState(false);
+  const checkoutTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (checkoutTimerRef.current !== null) window.clearTimeout(checkoutTimerRef.current);
+    };
+  }, []);
 
   const items = useCartStore((s) => s.items);
   const updateQuantity = useCartStore((s) => s.updateQuantity);
@@ -167,12 +178,61 @@ export function CartPage() {
 
           <p className="mt-3 text-xs text-[var(--color-muted)]">{SHOP_CONFIG.currency.vatLabel}.</p>
 
-          <Link to="/checkout" className="mt-6 block">
-            <Button size="lg" className="w-full">
-              Proceed to Checkout
-              <ArrowRight className="h-4 w-4" />
+          <motion.div
+            className="mt-6"
+            animate={goingCheckout ? { scale: [1, 1.03, 1] } : { scale: 1 }}
+            transition={{ duration: 0.35 }}
+          >
+            <Button
+              type="button"
+              size="lg"
+              variant={goingCheckout ? 'accent' : 'primary'}
+              disabled={goingCheckout}
+              onClick={() => {
+                setGoingCheckout(true);
+                checkoutTimerRef.current = window.setTimeout(() => {
+                  setGoingCheckout(false);
+                  navigate('/checkout');
+                }, 1150);
+              }}
+              className="w-full overflow-hidden"
+            >
+              <AnimatePresence mode="wait" initial={false}>
+                {goingCheckout ? (
+                  <motion.span
+                    key="ok"
+                    initial={{ opacity: 0, y: 10, scale: 0.85 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: -10 }}
+                    transition={{ type: 'spring', stiffness: 460, damping: 24 }}
+                    className="inline-flex items-center gap-2 font-bold"
+                  >
+                    <motion.span
+                      initial={{ scale: 0, rotate: -25 }}
+                      animate={{ scale: [0, 1.3, 1], rotate: 0 }}
+                      transition={{ duration: 0.4 }}
+                      aria-hidden="true"
+                    >
+                      ✅
+                    </motion.span>
+                    Opening Checkout…
+                  </motion.span>
+                ) : (
+                  <motion.span
+                    key="cta"
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -8 }}
+                    transition={{ duration: 0.16 }}
+                    className="inline-flex items-center gap-2"
+                  >
+                    Proceed to Checkout
+                    <ArrowRight className="h-4 w-4" />
+                  </motion.span>
+                )}
+              </AnimatePresence>
             </Button>
-          </Link>
+          </motion.div>
         </aside>
       </div>
     </div>
