@@ -154,7 +154,7 @@ export function FlashSalesSection() {
 
           <div
             ref={scrollerRef}
-            className="flex snap-x snap-mandatory gap-3.5 overflow-x-auto px-1 pb-2 [scrollbar-color:rgba(255,255,255,0.35)_transparent] [scrollbar-width:thin]"
+            className="flex snap-x snap-mandatory gap-2.5 overflow-x-auto pb-2 [scrollbar-color:rgba(255,255,255,0.35)_transparent] [scrollbar-width:thin] sm:gap-3.5 sm:px-1"
           >
           {saleCards.map(({ item, product, discountPct }) => {
             const outOfStock = product.stock <= 0;
@@ -163,7 +163,7 @@ export function FlashSalesSection() {
             return (
               <article
                 key={item.id}
-                className="group flex w-[210px] shrink-0 snap-start flex-col overflow-hidden rounded-[18px] bg-white shadow-md transition-transform duration-200 hover:-translate-y-1 sm:w-[228px]"
+                className="group flex w-[calc(50%-5px)] shrink-0 snap-start flex-col overflow-hidden rounded-[14px] bg-white shadow-md transition-transform duration-200 hover:-translate-y-1 sm:w-[228px] sm:rounded-[18px]"
               >
                 {/* Image + Quick Add '+' Button */}
                 <div className="relative aspect-square w-full overflow-hidden bg-[#F8FAFC]">
@@ -183,7 +183,7 @@ export function FlashSalesSection() {
                     onClick={() => handleQuickAdd(product, item.sale_price_pesewas)}
                     aria-label={`Add ${product.name} to basket at flash sale price`}
                     className={cn(
-                      'absolute right-2.5 top-2.5 flex h-9 w-9 cursor-pointer items-center justify-center rounded-full shadow-md transition-all duration-200 disabled:cursor-not-allowed disabled:opacity-45',
+                      'absolute right-2 top-2 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full shadow-md transition-all duration-200 disabled:cursor-not-allowed disabled:opacity-45 sm:right-2.5 sm:top-2.5 sm:h-9 sm:w-9',
                       justAdded
                         ? 'bg-[#22C55E] text-[#14532D] scale-105'
                         : 'bg-[#1E293B]/90 text-white hover:bg-[#14532D]',
@@ -200,7 +200,7 @@ export function FlashSalesSection() {
                 {/* Stock Bar */}
                 <div
                   className={cn(
-                    'px-3 py-1 text-center text-[11px] font-semibold',
+                    'px-2 py-1 text-center text-[10px] font-semibold sm:px-3 sm:text-[11px]',
                     outOfStock
                       ? 'bg-[#FEE2E2] text-[#991B1B]'
                       : 'bg-[#FEF3C7] text-[#92400E]',
@@ -212,30 +212,30 @@ export function FlashSalesSection() {
                 </div>
 
                 {/* Card Body */}
-                <div className="flex flex-1 flex-col p-3.5">
+                <div className="flex flex-1 flex-col p-2.5 sm:p-3.5">
                   <Link
                     to={`/product/${product.slug}`}
-                    className="line-clamp-2 text-sm font-semibold leading-snug text-[#1E293B] transition-colors hover:text-[#15803D]"
+                    className="line-clamp-2 text-xs font-semibold leading-snug text-[#1E293B] transition-colors hover:text-[#15803D] sm:text-sm"
                   >
                     {product.name}
                   </Link>
 
                   {product.unit_label && (
-                    <p className="mt-0.5 truncate text-[11px] text-[#64748B]">
+                    <p className="mt-0.5 truncate text-[10px] text-[#64748B] sm:text-[11px]">
                       {product.brand} · {product.unit_label}
                     </p>
                   )}
 
                   {/* Discounted Price + Original Strikethrough + % Badge */}
-                  <div className="mt-auto pt-3">
-                    <div className="text-lg font-extrabold tracking-tight text-[#14532D]">
+                  <div className="mt-auto pt-2 sm:pt-3">
+                    <div className="text-sm font-extrabold tracking-tight text-[#14532D] sm:text-lg">
                       {formatMoney(item.sale_price_pesewas)}
                     </div>
-                    <div className="mt-0.5 flex items-center gap-2">
-                      <span className="text-xs font-medium text-[#94A3B8] line-through">
+                    <div className="mt-0.5 flex flex-wrap items-center gap-1 sm:gap-2">
+                      <span className="text-[11px] font-medium text-[#94A3B8] line-through sm:text-xs">
                         {formatMoney(product.price_pesewas)}
                       </span>
-                      <span className="rounded-md bg-[#16A34A] px-1.5 py-0.5 text-[11px] font-bold text-white">
+                      <span className="rounded-md bg-[#16A34A] px-1 py-0.5 text-[10px] font-bold text-white sm:px-1.5 sm:text-[11px]">
                         -{discountPct}%
                       </span>
                     </div>
