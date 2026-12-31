@@ -104,7 +104,7 @@ describe('Admin orders: payment status and release', { timeout: 15_000 }, () => 
     );
     // Only the unpaid order offers it
     await userEvent.click(screen.getByRole('button', { name: 'Mark as Paid in Cash' }));
-    expect(screen.getByRole('dialog')).toHaveTextContent('Received ₵700.00 in cash?');
+    expect(screen.getByRole('dialog')).toHaveTextContent('Received GH₵700.00 in cash?');
     expect((await fetchOrders()).find((o) => o.id === unpaid.id)!.payment_status).not.toBe('paid');
 
     await userEvent.click(screen.getByRole('button', { name: 'Yes, Cash Received' }));

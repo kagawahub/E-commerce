@@ -84,8 +84,8 @@ describe('FlashSalesSection', () => {
     expect(screen.getByText('Flash Sales')).toBeInTheDocument();
     expect(screen.getByText('Pure Sunflower Cooking Oil')).toBeInTheDocument();
     expect(screen.getByText('10 items in stock')).toBeInTheDocument();
-    expect(screen.getByText('₵50.00')).toBeInTheDocument();
-    expect(screen.getByText('₵100.00')).toBeInTheDocument();
+    expect(screen.getByText('GH₵50.00')).toBeInTheDocument();
+    expect(screen.getByText('GH₵100.00')).toBeInTheDocument();
     expect(screen.getByText('-50%')).toBeInTheDocument();
 
     fireEvent.click(screen.getByLabelText('Add Pure Sunflower Cooking Oil to basket at flash sale price'));
@@ -126,8 +126,8 @@ describe('FlashSalesSection', () => {
     );
 
     expect(screen.getByText('Flash Sale -50%')).toBeInTheDocument();
-    expect(screen.getByText('₵50.00')).toBeInTheDocument();
-    expect(screen.getByText('₵100.00')).toBeInTheDocument();
+    expect(screen.getByText('GH₵50.00')).toBeInTheDocument();
+    expect(screen.getByText('GH₵100.00')).toBeInTheDocument();
 
     fireEvent.click(screen.getByLabelText('Add Pure Sunflower Cooking Oil to cart'));
     expect(useCartStore.getState().items[0]!.pricePesewas).toBe(5000);
@@ -155,8 +155,8 @@ describe('FlashSalesSection', () => {
     );
 
     expect(screen.getByText('-25% OFF')).toBeInTheDocument();
-    expect(screen.getByText('₵60.00')).toBeInTheDocument();
-    expect(screen.getByText('₵80.00')).toBeInTheDocument();
+    expect(screen.getByText('GH₵60.00')).toBeInTheDocument();
+    expect(screen.getByText('GH₵80.00')).toBeInTheDocument();
 
     fireEvent.click(screen.getByLabelText('Add Sardines in Vegetable Oil to cart'));
     expect(useCartStore.getState().items[0]!.pricePesewas).toBe(6000);

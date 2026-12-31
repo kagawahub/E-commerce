@@ -31,7 +31,7 @@ export const SHOP_CONFIG = {
   tagline: 'Curated German Goods in Ghana',
   currency: {
     code: 'GHS' as const,
-    symbol: '₵',
+    symbol: 'GH₵',
     locale: 'en-GH',
     minorUnitFactor: 100,
     vatIncluded: true,

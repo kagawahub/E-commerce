@@ -203,7 +203,7 @@ export function LegalPage() {
                 1. Pricing &amp; Promotions
               </h2>
               <p className="mt-2">
-                All prices on {brandName} are listed in Ghana Cedis (GHS ₵) and include applicable
+                All prices on {brandName} are listed in Ghana Cedis (GH₵) and include applicable
                 VAT and import duties. Flash Sale and discounted prices apply strictly during the
                 active sale window and while stock lasts. Final order totals are verified on our
                 server at checkout.

@@ -73,7 +73,7 @@ export const TRANSLATIONS = {
       trustAuthentic: '100% authentic German stock',
       heroCardTitle: 'Five Departments',
       heroCardItems: 'Food · Wine & Spirits · Laundry · Body · Gadgets',
-      heroCardPrice: 'Prices in GHS ₵',
+      heroCardPrice: 'Prices in GH₵',
       aislesEyebrow: 'Curated Aisles',
       aislesHeading: 'Shop by Department',
       viewCatalog: 'View full catalog',
@@ -101,7 +101,7 @@ export const TRANSLATIONS = {
         {
           eyebrow: '03 · Local Payments',
           title: 'MoMo or Cash on Delivery',
-          body: 'Check out seamlessly in Ghana Cedis (₵) using MTN MoMo, Telecel Cash, AirtelTigo Money, or Cash on Delivery in Greater Accra.',
+          body: 'Check out seamlessly in Ghana Cedis (GH₵) using MTN MoMo, Telecel Cash, AirtelTigo Money, or Cash on Delivery in Greater Accra.',
         },
       ],
       newsletterEyebrow: 'Fresh Arrivals Dispatch',
@@ -234,7 +234,7 @@ export const TRANSLATIONS = {
       gps: 'GhanaPostGPS Digital Address',
       city: 'City / Neighbourhood *',
       region: 'Region *',
-      step3: '3. Payment Method (GHS ₵)',
+      step3: '3. Payment Method (GH₵)',
       paymentSub:
         'Pay instantly via Ghana Mobile Money or in cash on delivery (Greater Accra & Pickup).',
       momoHint:
@@ -274,7 +274,7 @@ export const TRANSLATIONS = {
       terms: 'Terms & Conditions',
       shippingAlcohol: 'Shipping & Returns',
       browseAll: 'Browse All Goods',
-      copyright: 'All prices in Ghana Cedis (GHS ₵), incl. VAT.',
+      copyright: 'All prices in Ghana Cedis (GH₵), incl. VAT.',
     },
     cookie: {
       title: 'Privacy & Cookies',
@@ -354,7 +354,7 @@ export const TRANSLATIONS = {
       trustAuthentic: '100 % originale deutsche Marken',
       heroCardTitle: 'Fünf Abteilungen',
       heroCardItems: 'Lebensmittel · Wein & Spirituosen · Wäsche · Körper · Technik',
-      heroCardPrice: 'Preise in GHS ₵',
+      heroCardPrice: 'Preise in GH₵',
       aislesEyebrow: 'Kuratierte Bereiche',
       aislesHeading: 'Nach Abteilung einkaufen',
       viewCatalog: 'Gesamtes Sortiment ansehen',
@@ -382,7 +382,7 @@ export const TRANSLATIONS = {
         {
           eyebrow: '03 · Lokale Zahlung',
           title: 'MoMo oder Bar bei Lieferung',
-          body: 'Bezahlen Sie bequem in Ghana Cedis (₵) per MTN MoMo, Telecel Cash, AirtelTigo Money oder Barzahlung bei Lieferung in Greater Accra.',
+          body: 'Bezahlen Sie bequem in Ghana Cedis (GH₵) per MTN MoMo, Telecel Cash, AirtelTigo Money oder Barzahlung bei Lieferung in Greater Accra.',
         },
       ],
       newsletterEyebrow: 'Neuankünfte aus Deutschland',
@@ -515,7 +515,7 @@ export const TRANSLATIONS = {
       gps: 'GhanaPostGPS-Adresse',
       city: 'Stadt / Viertel *',
       region: 'Region *',
-      step3: '3. Zahlungsmethode (GHS ₵)',
+      step3: '3. Zahlungsmethode (GH₵)',
       paymentSub:
         'Sofort per Ghana Mobile Money oder bar bei Lieferung (Greater Accra & Abholung).',
       momoHint:
@@ -555,7 +555,7 @@ export const TRANSLATIONS = {
       terms: 'AGB',
       shippingAlcohol: 'Versand & Rückgabe',
       browseAll: 'Alle Waren ansehen',
-      copyright: 'Alle Preise in Ghana Cedis (GHS ₵), inkl. MwSt.',
+      copyright: 'Alle Preise in Ghana Cedis (GH₵), inkl. MwSt.',
     },
     cookie: {
       title: 'Datenschutz & Cookies',

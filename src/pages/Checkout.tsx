@@ -802,7 +802,7 @@ export function CheckoutPage() {
             {/* Payment Option (GHS ₵) */}
             <div className="mt-5 border-t border-[var(--color-border)] pt-5">
               <p className="text-xs font-semibold uppercase tracking-wider text-[var(--color-muted)]">
-                Payment Method (GHS ₵)
+                Payment Method (GH₵)
               </p>
               <p className="mt-1 text-xs text-[var(--color-muted)]">
                 Pay securely via Paystack (MTN MoMo, Telecel Cash, AT Money, or Card)

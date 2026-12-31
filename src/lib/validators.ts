@@ -75,7 +75,7 @@ export const authSchema = z.object({
 export const adminProductSchema = z.object({
   name: z.string().trim().min(3).max(160),
   brand: z.string().trim().min(2).max(80),
-  priceGhs: z.coerce.number().min(1, 'Price must be at least ₵1.00').max(100000),
+  priceGhs: z.coerce.number().min(1, 'Price must be at least GH₵1.00').max(100000),
   stock: z.coerce.number().int().min(0).max(9999),
   unit_label: z.string().trim().min(1).max(60),
   is_active: z.boolean(),
@@ -87,7 +87,7 @@ export const createProductSchema = z.object({
   categorySlug: z.enum(['food', 'wine', 'laundry', 'body-essentials', 'gadgets']),
   short_description: z.string().trim().max(220).optional().default(''),
   description: z.string().trim().max(2000).optional().default(''),
-  priceGhs: z.coerce.number().min(0.5, 'Enter a valid price in GHS (₵)').max(100000),
+  priceGhs: z.coerce.number().min(0.5, 'Enter a valid price in GH₵').max(100000),
   discountPriceGhs: z.union([z.literal(''), z.coerce.number().min(0).max(100000)]).optional(),
   unit_label: z.string().trim().max(60).optional().default(''),
   unitPriceGhs: z.union([z.literal(''), z.coerce.number().min(0).max(100000)]).optional(),

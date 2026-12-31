@@ -34,7 +34,7 @@ function escapeHtml(raw: string): string {
 }
 
 function formatGhs(pesewas: number): string {
-  return `₵${(pesewas / 100).toFixed(2)}`;
+  return `GH₵${(pesewas / 100).toFixed(2)}`;
 }
 
 function buildItemsTableHtml(items: OrderEmailLineItem[]): string {

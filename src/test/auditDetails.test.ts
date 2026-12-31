@@ -55,8 +55,8 @@ describe('extractAuditDetails and formatAuditSummary', () => {
       },
       {
         label: 'Unit Price',
-        from: '₵55.00',
-        to: '₵65.00',
+        from: 'GH₵55.00',
+        to: 'GH₵65.00',
       },
     ]);
 
@@ -122,8 +122,8 @@ describe('extractAuditDetails and formatAuditSummary', () => {
 
     expect(saleDetails).toEqual([
       { label: 'Quantity Change', value: '-2 units' },
-      { label: 'Unit Price', value: '₵185.00' },
-      { label: 'Total', value: '₵370.00' },
+      { label: 'Unit Price', value: 'GH₵185.00' },
+      { label: 'Total', value: 'GH₵370.00' },
       { label: 'Payment Method', value: 'MTN MoMo' },
       { label: 'Buyer', value: 'Kofi Mensah' },
       { label: 'Note', value: 'Spintex counter' },

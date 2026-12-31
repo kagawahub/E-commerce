@@ -37,10 +37,10 @@ import { selectCartCount, selectCartHasWine, selectCartSubtotal, useCartStore } 
 import { useLanguageStore } from '@/store/languageStore';
 
 describe('De Sista’s currency & Ghana shipping config', () => {
-  it('formats integer pesewas into GHS (₵) cleanly', () => {
-    expect(formatMoney(19500)).toBe('₵195.00');
-    expect(formatMoney(7800)).toBe('₵78.00');
-    expect(formatUnitPrice(39000, 'per kg')).toBe('₵390.00 per kg');
+  it('formats integer pesewas into GH₵ cleanly', () => {
+    expect(formatMoney(19500)).toBe('GH₵195.00');
+    expect(formatMoney(7800)).toBe('GH₵78.00');
+    expect(formatUnitPrice(39000, 'per kg')).toBe('GH₵390.00 per kg');
   });
 
   it('builds native mobile app deep links, official Ghana delivery URLs, and QR handoff links', () => {

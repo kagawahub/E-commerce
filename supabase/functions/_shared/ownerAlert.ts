@@ -39,7 +39,7 @@ export async function sendOwnerPaymentAlert(
         REASONS[reason],
         '',
         `Order: ${order.orderNumber}`,
-        `Amount paid: ₵${(order.totalPesewas / 100).toFixed(2)}`,
+        `Amount paid: GH₵${(order.totalPesewas / 100).toFixed(2)}`,
         `Buyer: ${order.customerName}, ${order.customerPhone}`,
       ].join('\n'),
     }),

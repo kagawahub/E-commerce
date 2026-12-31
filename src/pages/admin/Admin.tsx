@@ -488,7 +488,7 @@ export function AdminPage() {
                     htmlFor="quick-discount-input"
                     className="text-xs font-semibold text-[var(--color-heading)]"
                   >
-                    Discounted Price (GHS ₵)
+                    Discounted Price (GH₵)
                   </label>
                   <Input
                     id="quick-discount-input"

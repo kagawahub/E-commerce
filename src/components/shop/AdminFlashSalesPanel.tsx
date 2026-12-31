@@ -459,7 +459,7 @@ export function AdminFlashSalesPanel({ products, onToast }: AdminFlashSalesPanel
             <div>
               <div className="flex items-center justify-between gap-2">
                 <label htmlFor="fs-price" className="text-xs font-semibold text-[var(--color-heading)]">
-                  Flash Sale Price (GHS ₵) *
+                  Flash Sale Price (GH₵) *
                 </label>
                 {selectedProduct && (
                   <span className="text-[11px] text-[var(--color-muted)]">

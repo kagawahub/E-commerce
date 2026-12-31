@@ -425,7 +425,7 @@ export function AdminProductModal({
               <div>
                 <div className="flex items-center justify-between">
                   <label htmlFor="prod-price" className="text-xs font-medium">
-                    Price (GHS ₵) *
+                    Price (GH₵) *
                   </label>
                   {previewPrice && <Badge tone="primary">{previewPrice}</Badge>}
                 </div>
@@ -447,7 +447,7 @@ export function AdminProductModal({
               <div className="sm:col-span-2 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] p-3.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <label htmlFor="prod-discount-price" className="text-xs font-semibold text-[var(--color-heading)]">
-                    Discount Price (GHS ₵) — optional
+                    Discount Price (GH₵) — optional
                   </label>
                   {Number(priceGhs) > 0 &&
                     Number(discountPriceGhs) > 0 &&

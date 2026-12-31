@@ -1685,7 +1685,7 @@ export async function upsertFlashSaleItemAdmin(
 ): Promise<FlashSaleItem> {
   const cleanPrice = Math.round(salePricePesewas);
   if (!Number.isFinite(cleanPrice) || cleanPrice <= 0) {
-    throw new Error('Flash sale price must be greater than ₵0.00.');
+    throw new Error('Flash sale price must be greater than GH₵0.00.');
   }
 
   if (isSupabaseConfigured && supabase) {
