@@ -149,6 +149,7 @@ export function Footer() {
           <p>
             © {new Date().getFullYear()} {SHOP_CONFIG.brandName}. {t.footer.copyright}
           </p>
+          <p className="font-medium text-[var(--color-ink)]">Built by Bossman</p>
         </div>
       </div>
     </footer>
