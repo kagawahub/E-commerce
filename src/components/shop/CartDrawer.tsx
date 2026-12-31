@@ -474,9 +474,9 @@ export function CartDrawer() {
                   <Button
                     type="button"
                     size="lg"
-                    variant={goingCheckout ? 'accent' : 'primary'}
-                    disabled={goingCheckout}
+                    variant="primary"
                     onClick={() => {
+                      if (goingCheckout) return;
                       setGoingCheckout(true);
                       checkoutTimerRef.current = window.setTimeout(() => {
                         setGoingCheckout(false);
@@ -484,7 +484,11 @@ export function CartDrawer() {
                         navigate('/checkout');
                       }, 1150);
                     }}
-                    className="w-full overflow-hidden"
+                    className={cn(
+                      'w-full overflow-hidden',
+                      goingCheckout &&
+                        'pointer-events-none !bg-gradient-to-r !from-[#15803D] !to-[#16A34A] !text-white shadow-[0_8px_24px_-6px_rgba(22,163,74,0.65)]',
+                    )}
                   >
                     <AnimatePresence mode="wait" initial={false}>
                       {goingCheckout ? (

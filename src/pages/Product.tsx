@@ -308,9 +308,10 @@ export function ProductPage() {
                 <Button
                   type="button"
                   size="lg"
-                  variant={justAdded ? 'accent' : isWine ? 'wine' : 'primary'}
-                  disabled={product.stock <= 0 || justAdded}
+                  variant={isWine ? 'wine' : 'primary'}
+                  disabled={product.stock <= 0}
                   onClick={() => {
+                    if (justAdded) return;
                     addItem({ ...product, price_pesewas: effectivePricePesewas }, quantity);
                     setJustAdded(true);
                     if (addTimerRef.current !== null) window.clearTimeout(addTimerRef.current);
@@ -318,7 +319,11 @@ export function ProductPage() {
                       setJustAdded(false);
                     }, 1300);
                   }}
-                  className="w-full overflow-hidden"
+                  className={cn(
+                    'w-full overflow-hidden',
+                    justAdded &&
+                      'pointer-events-none !bg-gradient-to-r !from-[#15803D] !to-[#16A34A] !text-white shadow-[0_8px_24px_-6px_rgba(22,163,74,0.65)]',
+                  )}
                 >
                   <AnimatePresence mode="wait" initial={false}>
                     {justAdded ? (

@@ -146,11 +146,15 @@ export const ProductCard = React.memo(function ProductCard({ product }: { produc
           <Button
             type="button"
             size="sm"
-            variant={justAdded ? 'accent' : isWine ? 'wine' : 'primary'}
+            variant={isWine ? 'wine' : 'primary'}
             disabled={outOfStock}
             onClick={handleQuickAdd}
             aria-label={`Add ${product.name} to cart`}
-            className="h-8 w-full shrink-0 overflow-hidden rounded-full px-3 text-xs sm:h-9 sm:w-auto sm:px-3.5 sm:text-sm"
+            className={cn(
+              'h-8 w-full shrink-0 overflow-hidden rounded-full px-3 text-xs sm:h-9 sm:w-auto sm:px-3.5 sm:text-sm',
+              justAdded &&
+                'pointer-events-none !bg-gradient-to-r !from-[#15803D] !to-[#16A34A] !text-white shadow-[0_6px_18px_-4px_rgba(22,163,74,0.6)]',
+            )}
           >
             <AnimatePresence mode="wait" initial={false}>
               {justAdded ? (
