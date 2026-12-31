@@ -23,6 +23,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { AdminAccountsPanel } from '@/components/shop/AdminAccountsPanel';
+import { AdminAlertsCenter, type AdminLiveAlert } from '@/components/shop/AdminAlertsCenter';
 import { AdminAuditLogPanel } from '@/components/shop/AdminAuditLogPanel';
 import { AdminFlashSalesPanel } from '@/components/shop/AdminFlashSalesPanel';
 import { AdminInventoryPanel } from '@/components/shop/AdminInventoryPanel';
@@ -38,6 +39,7 @@ import {
   updateProductAdmin,
   uploadProductImage,
 } from '@/lib/dataService';
+import { isAdminSoundEnabled, playAdminChime, type AdminChimeKind } from '@/lib/adminSound';
 import { isOrderPaid } from '@/lib/orderPayment';
 import { isSupabaseConfigured, supabase } from '@/lib/supabase';
 import { cn, formatDateTime, formatMoney } from '@/lib/utils';
@@ -76,6 +78,13 @@ export function AdminPage() {
   const photoInputRef = useRef<HTMLInputElement | null>(null);
   const pendingPhotoProductRef = useRef<Product | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const [soundEnabled, setSoundEnabled] = useState<boolean>(() => isAdminSoundEnabled());
+  const soundEnabledRef = useRef(soundEnabled);
+  const [liveAlerts, setLiveAlerts] = useState<AdminLiveAlert[]>([]);
+
+  useEffect(() => {
+    soundEnabledRef.current = soundEnabled;
+  }, [soundEnabled]);
 
   const { data: products = [] } = useProducts({ includeInactive: true });
   const { data: orders = [] } = useOrders({ allForAdmin: true, enabled: Boolean(user?.isAdmin) });
@@ -115,15 +124,95 @@ export function AdminPage() {
   }, [activeTab, subscribers, subscribersSeenAt]);
 
   // Instant real-time sync across every Admin section (Orders, Products, Flash Sales,
-  // Inventory, Subscribers, Activity Log, Admins, and Site Settings) via Supabase Realtime.
+  // Inventory, Subscribers, Activity Log, Admins, and Site Settings) via Supabase Realtime,
+  // with built-in audio chime, live alert feed, and optional desktop popup notifications.
   useEffect(() => {
     const client = supabase;
     if (!user?.isAdmin || !isSupabaseConfigured || !client) return;
 
+    function pushLiveAlert(
+      kind: AdminChimeKind,
+      title: string,
+      body: string,
+      targetTab: 'orders' | 'subscribers',
+    ) {
+      const next: AdminLiveAlert = {
+        id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        kind,
+        title,
+        body,
+        createdAt: new Date().toISOString(),
+        read: false,
+        targetTab,
+      };
+      setLiveAlerts((prev) => [next, ...prev].slice(0, 30));
+      setToast(`${title}: ${body}`);
+      window.setTimeout(() => setToast(null), 4200);
+
+      if (soundEnabledRef.current) {
+        playAdminChime(kind);
+      }
+
+      if (
+        typeof window !== 'undefined' &&
+        'Notification' in window &&
+        Notification.permission === 'granted' &&
+        document.hidden
+      ) {
+        try {
+          new Notification(title, { body });
+        } catch {
+          // Ignore browser notification errors
+        }
+      }
+    }
+
     const channel = client
       .channel('admin-portal-realtime')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, () => {
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, (payload) => {
         void queryClient.invalidateQueries({ queryKey: ['orders', 'admin'] });
+
+        const nextRow = (payload.new ?? {}) as Record<string, unknown>;
+        const oldRow = (payload.old ?? {}) as Record<string, unknown>;
+        const orderNum = String(nextRow.order_number ?? 'Order');
+        const guestName = String(nextRow.guest_name ?? 'Customer');
+        const totalPesewas = Number(nextRow.total_pesewas ?? 0);
+        const totalLabel = totalPesewas > 0 ? ` · ${formatMoney(totalPesewas)}` : '';
+
+        if (payload.eventType === 'INSERT') {
+          const payStatus = String(nextRow.payment_status ?? '');
+          if (payStatus === 'paid' || payStatus === 'cod_due') {
+            pushLiveAlert(
+              'order',
+              payStatus === 'cod_due' ? 'New Cash-at-Pickup Order' : 'New Paid Order',
+              `${orderNum} · ${guestName}${totalLabel}`,
+              'orders',
+            );
+          }
+        } else if (payload.eventType === 'UPDATE') {
+          if (oldRow.payment_status !== 'paid' && nextRow.payment_status === 'paid') {
+            pushLiveAlert(
+              'order',
+              'Order Paid Online',
+              `${orderNum} · ${guestName}${totalLabel}`,
+              'orders',
+            );
+          } else if (!oldRow.pickup_confirmed && Boolean(nextRow.pickup_confirmed)) {
+            pushLiveAlert(
+              'pickup',
+              'Buyer Confirmed Pickup',
+              `${orderNum} (${guestName}) is ready to release`,
+              'orders',
+            );
+          } else if (oldRow.order_status !== 'cancelled' && nextRow.order_status === 'cancelled') {
+            pushLiveAlert(
+              'cancel',
+              'Order Cancelled',
+              `${orderNum} · ${guestName}`,
+              'orders',
+            );
+          }
+        }
       })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'products' }, () => {
         void queryClient.invalidateQueries({ queryKey: ['products'] });
@@ -145,8 +234,19 @@ export function AdminPage() {
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'newsletter_subscribers' },
-        () => {
+        (payload) => {
           void queryClient.invalidateQueries({ queryKey: ['newsletter-subscribers'] });
+          if (payload.eventType === 'INSERT') {
+            const subEmail = String(
+              ((payload.new ?? {}) as Record<string, unknown>).email ?? 'New subscriber',
+            );
+            pushLiveAlert(
+              'subscriber',
+              'New Arrival List Subscriber',
+              subEmail,
+              'subscribers',
+            );
+          }
         },
       )
       .on('postgres_changes', { event: '*', schema: 'public', table: 'admin_audit_logs' }, () => {
@@ -382,6 +482,22 @@ export function AdminPage() {
               track Ghana orders.
             </p>
           </div>
+
+          <AdminAlertsCenter
+            alerts={liveAlerts}
+            soundEnabled={soundEnabled}
+            onSoundChange={setSoundEnabled}
+            onMarkAllRead={() =>
+              setLiveAlerts((prev) => prev.map((a) => ({ ...a, read: true })))
+            }
+            onClearAll={() => setLiveAlerts([])}
+            onSelectAlert={(alert) => {
+              setLiveAlerts((prev) =>
+                prev.map((a) => (a.id === alert.id ? { ...a, read: true } : a)),
+              );
+              setTab(alert.targetTab);
+            }}
+          />
         </div>
 
         {/* Second Row: Clean Aligned Portal Navigation Tabs */}
