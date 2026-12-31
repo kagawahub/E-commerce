@@ -317,7 +317,7 @@ export async function confirmOrderPickup(
 
   if (isSupabaseConfigured && supabase) {
     const { data, error } = await supabase.functions.invoke('confirm-pickup', {
-      body: { orderNumber: cleanOrderNumber, phone: phone ?? '' },
+      body: { orderNumber: cleanOrderNumber, phone: phone ?? '', action: 'confirm' },
     });
 
     if (error) {
@@ -361,6 +361,64 @@ export async function confirmOrderPickup(
     order_number: cleanOrderNumber,
     pickup_confirmed: true,
     pickup_confirmed_at: confirmedAt,
+  };
+}
+
+export async function cancelOrderPickup(
+  orderNumber: string,
+  phone?: string,
+): Promise<{ order_number: string; cancelled: boolean; was_paid: boolean }> {
+  const cleanOrderNumber = orderNumber.trim().toUpperCase();
+
+  if (isSupabaseConfigured && supabase) {
+    const { data, error } = await supabase.functions.invoke('confirm-pickup', {
+      body: { orderNumber: cleanOrderNumber, phone: phone ?? '', action: 'cancel' },
+    });
+
+    if (error) {
+      throw new Error(
+        await readFunctionError(
+          error,
+          'Could not cancel pickup order. Please verify your code/order number and phone.',
+        ),
+      );
+    }
+
+    const payload = data as {
+      error?: string;
+      order_number: string;
+      cancelled: boolean;
+      was_paid: boolean;
+    };
+    if (payload.error) {
+      throw new Error(payload.error);
+    }
+    return payload;
+  }
+
+  // Demo fallback
+  const orders = readDemoOrders();
+  const found = orders.find(
+    (o) =>
+      o.order_number.toUpperCase() === cleanOrderNumber ||
+      (o.pickup_code && o.pickup_code === cleanOrderNumber),
+  );
+  if (!found) {
+    throw new Error('Order not found. Check your 4-digit pickup code or order number.');
+  }
+  if (found.order_status === 'delivered' || found.pickup_confirmed) {
+    throw new Error(
+      'This order has already been confirmed for pickup or handed over and cannot be cancelled.',
+    );
+  }
+  const next = orders.map((o) =>
+    o.id === found.id ? { ...o, order_status: 'cancelled' as const } : o,
+  );
+  writeDemoOrders(next);
+  return {
+    order_number: found.order_number,
+    cancelled: true,
+    was_paid: isOrderPaid(found),
   };
 }
 

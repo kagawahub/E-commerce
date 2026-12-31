@@ -6,11 +6,13 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.95.3';
 import { z } from 'https://esm.sh/zod@3.24.2';
 import { getCorsHeaders, handleCorsPreflight } from '../_shared/cors.ts';
+import { sendOwnerPaymentAlert } from '../_shared/ownerAlert.ts';
 import { enforceRateLimit } from '../_shared/rateLimit.ts';
 
 const confirmSchema = z.object({
   orderNumber: z.string().trim().min(4).max(40),
   phone: z.string().trim().optional().default(''),
+  action: z.enum(['confirm', 'cancel']).optional().default('confirm'),
 });
 
 const UNPAID_MESSAGE =
@@ -73,12 +75,18 @@ Deno.serve(async (req) => {
       id: string;
       order_number: string;
       customer_id: string | null;
+      guest_name: string;
       guest_phone: string;
       shipping_zone_id: string;
       payment_status: string;
+      order_status: string;
+      total_pesewas: number;
       pickup_confirmed: boolean;
       pickup_confirmed_at: string | null;
     };
+
+    const ORDER_SELECT =
+      'id, order_number, customer_id, guest_name, guest_phone, shipping_zone_id, payment_status, order_status, total_pesewas, pickup_confirmed, pickup_confirmed_at';
 
     let order: PickupOrderRow | null = null;
     let authorized = false;
@@ -86,7 +94,7 @@ Deno.serve(async (req) => {
     if (isFourDigitCode) {
       const { data: candidates, error } = await adminClient
         .from('orders')
-        .select('id, order_number, customer_id, guest_phone, shipping_zone_id, payment_status, pickup_confirmed, pickup_confirmed_at')
+        .select(ORDER_SELECT)
         .eq('pickup_code', inputRef)
         .order('created_at', { ascending: false })
         .limit(10);
@@ -110,7 +118,7 @@ Deno.serve(async (req) => {
     } else {
       const { data, error } = await adminClient
         .from('orders')
-        .select('id, order_number, customer_id, guest_phone, shipping_zone_id, payment_status, pickup_confirmed, pickup_confirmed_at')
+        .select(ORDER_SELECT)
         .eq('order_number', inputRef.toUpperCase())
         .maybeSingle();
 
@@ -130,6 +138,71 @@ Deno.serve(async (req) => {
       return jsonResponse(
         { error: 'Phone number does not match this order. Please enter the phone used at checkout.' },
         403,
+      );
+    }
+
+    if (parsed.data.action === 'cancel') {
+      if (order.shipping_zone_id !== 'accra-pickup') {
+        return jsonResponse(
+          { error: 'Only Showroom Pickup orders can be cancelled on this page.' },
+          400,
+        );
+      }
+
+      if (order.order_status === 'cancelled') {
+        return jsonResponse({
+          order_number: order.order_number,
+          cancelled: true,
+          was_paid: order.payment_status === 'paid',
+        });
+      }
+
+      if (
+        order.order_status === 'delivered' ||
+        order.order_status === 'out_for_delivery' ||
+        order.pickup_confirmed
+      ) {
+        return jsonResponse(
+          {
+            error:
+              'This order has already been confirmed for pickup or handed over and cannot be cancelled.',
+          },
+          409,
+        );
+      }
+
+      const { error: cancelErr } = await adminClient
+        .from('orders')
+        .update({ order_status: 'cancelled' })
+        .eq('id', order.id);
+
+      if (cancelErr) {
+        throw new Error(cancelErr.message);
+      }
+
+      const wasPaid = order.payment_status === 'paid';
+      if (wasPaid) {
+        await sendOwnerPaymentAlert('buyer_cancelled', {
+          orderNumber: order.order_number,
+          customerName: order.guest_name || 'Customer',
+          customerPhone: order.guest_phone || '',
+          totalPesewas: Number(order.total_pesewas ?? 0),
+        }).catch(() => {
+          // Don't fail cancellation if alert email cannot be dispatched
+        });
+      }
+
+      return jsonResponse({
+        order_number: order.order_number,
+        cancelled: true,
+        was_paid: wasPaid,
+      });
+    }
+
+    if (order.order_status === 'cancelled') {
+      return jsonResponse(
+        { error: 'This order has been cancelled and cannot be picked up.' },
+        409,
       );
     }
 

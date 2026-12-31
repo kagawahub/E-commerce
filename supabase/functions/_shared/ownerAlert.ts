@@ -8,6 +8,8 @@ const REASONS = {
     'The buyer paid for an order that had already been cancelled. Refund the buyer in Paystack, or reopen the order.',
   duplicate:
     'The buyer paid online for an order that was already paid, for example in cash. Refund the online payment in Paystack.',
+  buyer_cancelled:
+    'The buyer cancelled their paid pickup order on the Confirm Pickup page. Reserved stock has been returned automatically — please refund the buyer in Paystack.',
 };
 
 export async function sendOwnerPaymentAlert(

@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { CheckCircle2, ShieldCheck, Store } from 'lucide-react';
+import { CheckCircle2, ShieldCheck, Store, XCircle } from 'lucide-react';
 import { Badge, Button, Input } from '@/components/ui/Primitives';
 import { SHOP_CONFIG } from '@/config/shop';
 import { useDocumentMeta } from '@/hooks/useDocumentMeta';
-import { confirmOrderPickup } from '@/lib/dataService';
+import { cancelOrderPickup, confirmOrderPickup } from '@/lib/dataService';
 
 export function PickupConfirmPage() {
   const { orderNumber: paramOrder } = useParams<{ orderNumber?: string }>();
@@ -13,15 +13,22 @@ export function PickupConfirmPage() {
   const [orderNumber, setOrderNumber] = useState(paramOrder ?? '');
   const [phone, setPhone] = useState('');
   const [loading, setLoading] = useState(false);
+  const [cancelling, setCancelling] = useState(false);
+  const [confirmingCancel, setConfirmingCancel] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [confirmed, setConfirmed] = useState<{
     order_number: string;
     pickup_confirmed_at: string;
   } | null>(null);
+  const [cancelled, setCancelled] = useState<{
+    order_number: string;
+    was_paid: boolean;
+  } | null>(null);
 
   async function handleConfirm(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+    setConfirmingCancel(false);
     if (!orderNumber.trim()) {
       setError('Enter your 4-digit pickup code (e.g. 1547) or order number (e.g. DS-2026-XXXXXX)');
       return;
@@ -37,6 +44,34 @@ export function PickupConfirmPage() {
       setError(err instanceof Error ? err.message : 'Unable to confirm pickup');
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function handleCancelPickup() {
+    setError(null);
+    if (!orderNumber.trim()) {
+      setError('Enter your 4-digit pickup code or order number to cancel.');
+      setConfirmingCancel(false);
+      return;
+    }
+    if (!phone.trim()) {
+      setError('Enter the phone number used at checkout to cancel.');
+      setConfirmingCancel(false);
+      return;
+    }
+    setCancelling(true);
+    try {
+      const res = await cancelOrderPickup(orderNumber, phone);
+      setCancelled({
+        order_number: res.order_number,
+        was_paid: res.was_paid,
+      });
+      setConfirmingCancel(false);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to cancel pickup order');
+      setConfirmingCancel(false);
+    } finally {
+      setCancelling(false);
     }
   }
 
@@ -63,12 +98,33 @@ export function PickupConfirmPage() {
           <div className="mt-6 space-y-4 rounded-[var(--radius-lg)] border border-[#BBDAC9] bg-[var(--color-success-bg)] p-5">
             <div className="flex items-center gap-2 text-[var(--color-success)]">
               <CheckCircle2 className="h-5 w-5" />
-              <span className="font-semibold text-sm">Pickup Confirmed!</span>
+              <span className="text-sm font-semibold">Pickup Confirmed!</span>
             </div>
             <p className="text-xs leading-relaxed text-[var(--color-ink)]">
               Order <strong>{confirmed.order_number}</strong> is now marked{' '}
               <Badge tone="success">Buyer Confirmed Pickup</Badge> in De Sista&apos;s Admin Portal.
               Our staff can now hand your items over to you or your rider.
+            </p>
+            <Link to="/shop" className="inline-block">
+              <Button size="sm">Back to Shop</Button>
+            </Link>
+          </div>
+        ) : cancelled ? (
+          <div className="mt-6 space-y-4 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-bg)] p-5">
+            <div className="flex items-center gap-2 text-[var(--color-danger)]">
+              <XCircle className="h-5 w-5" />
+              <span className="text-sm font-semibold">Pickup Order Cancelled</span>
+            </div>
+            <p className="text-xs leading-relaxed text-[var(--color-ink)]">
+              Order <strong>{cancelled.order_number}</strong> has been cancelled and reserved items
+              have been returned to stock.
+              {cancelled.was_paid && (
+                <>
+                  {' '}
+                  Since this order was already paid online, our team at Agblezaa, Spintex has been
+                  notified to process your refund.
+                </>
+              )}
             </p>
             <Link to="/shop" className="inline-block">
               <Button size="sm">Back to Shop</Button>
@@ -111,10 +167,60 @@ export function PickupConfirmPage() {
               </p>
             )}
 
-            <Button type="submit" size="lg" disabled={loading} className="w-full">
+            <Button type="submit" size="lg" disabled={loading || cancelling} className="w-full">
               <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
               {loading ? 'Confirming…' : 'Confirm Pickup (Release Parcel)'}
             </Button>
+
+            {!confirmingCancel ? (
+              <Button
+                type="button"
+                size="md"
+                variant="outline"
+                disabled={loading || cancelling}
+                className="w-full border-[var(--color-danger)]/40 text-[var(--color-danger)] hover:bg-[var(--color-danger-bg)]"
+                onClick={() => {
+                  setError(null);
+                  if (!orderNumber.trim() || !phone.trim()) {
+                    setError(
+                      'Enter your 4-digit pickup code (or order number) and checkout phone number first.',
+                    );
+                    return;
+                  }
+                  setConfirmingCancel(true);
+                }}
+              >
+                <XCircle className="h-4 w-4" aria-hidden="true" />
+                Cancel Pickup Order
+              </Button>
+            ) : (
+              <div className="space-y-2.5 rounded-[var(--radius-md)] border border-[var(--color-danger)]/35 bg-[var(--color-danger-bg)]/60 p-3.5 text-center">
+                <p className="text-xs font-medium text-[var(--color-ink)]">
+                  Are you sure you want to cancel pickup order{' '}
+                  <strong>{orderNumber.trim().toUpperCase()}</strong>?
+                </p>
+                <div className="flex items-center justify-center gap-2">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={cancelling}
+                    onClick={() => setConfirmingCancel(false)}
+                  >
+                    Keep Order
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    disabled={cancelling}
+                    className="bg-[var(--color-danger)] text-white hover:bg-[var(--color-danger)]/90"
+                    onClick={() => void handleCancelPickup()}
+                  >
+                    {cancelling ? 'Cancelling…' : 'Yes, Cancel Order'}
+                  </Button>
+                </div>
+              </div>
+            )}
 
             <p className="flex items-center justify-center gap-1.5 text-[11px] text-[var(--color-muted)]">
               <ShieldCheck className="h-3.5 w-3.5 text-[var(--color-primary)]" />
