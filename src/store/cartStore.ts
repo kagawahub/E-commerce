@@ -62,7 +62,6 @@ export const useCartStore = create<CartState>()(
               items: state.items.map((i) =>
                 i.productId === product.id ? { ...i, quantity: nextQty } : i,
               ),
-              isOpen: true,
               lastAddedName: product.name,
             };
           }
@@ -80,7 +79,6 @@ export const useCartStore = create<CartState>()(
           };
           return {
             items: [...state.items, snapshot],
-            isOpen: true,
             lastAddedName: product.name,
           };
         });
