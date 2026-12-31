@@ -362,7 +362,7 @@ export function HomePage() {
                 ? Array.from({ length: 8 }).map((_, idx) => (
                     <div
                       key={idx}
-                      className="w-[78vw] max-w-[290px] shrink-0 snap-start sm:w-auto sm:max-w-none"
+                      className="w-[46vw] max-w-[210px] shrink-0 snap-start sm:w-auto sm:max-w-none"
                     >
                       <ProductCardSkeleton />
                     </div>
@@ -370,7 +370,7 @@ export function HomePage() {
                 : displayedProducts.map((product) => (
                     <div
                       key={product.id}
-                      className="w-[78vw] max-w-[290px] shrink-0 snap-start sm:w-auto sm:max-w-none"
+                      className="w-[46vw] max-w-[210px] shrink-0 snap-start sm:w-auto sm:max-w-none"
                     >
                       <ProductCard product={product} />
                     </div>

@@ -119,7 +119,7 @@ export function FlashSalesPage() {
       {/* Flash Sale Products Grid */}
       <div className="mt-8">
         {isLoading ? (
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
             {Array.from({ length: 4 }).map((_, i) => (
               <ProductCardSkeleton key={i} />
             ))}
@@ -143,7 +143,7 @@ export function FlashSalesPage() {
             </div>
           </div>
         ) : (
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
             {saleProducts.map((product) => (
               <ProductCard key={product.id} product={product} />
             ))}
