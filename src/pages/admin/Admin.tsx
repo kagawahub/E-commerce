@@ -31,7 +31,7 @@ import { AdminProductModal } from '@/components/shop/AdminProductModal';
 import { AdminSubscribersPanel } from '@/components/shop/AdminSubscribersPanel';
 import { AdminSettingsPanel } from '@/components/shop/AdminSettingsPanel';
 import { Badge, Button, Input } from '@/components/ui/Primitives';
-import { useAdminAuditLogs, useOrders, useProducts } from '@/hooks/useCatalog';
+import { useAdminAuditLogs, useNewsletterSubscribers, useOrders, useProducts } from '@/hooks/useCatalog';
 import { useDocumentMeta } from '@/hooks/useDocumentMeta';
 import {
   deleteProductAdmin,
@@ -80,6 +80,39 @@ export function AdminPage() {
   const { data: products = [] } = useProducts({ includeInactive: true });
   const { data: orders = [] } = useOrders({ allForAdmin: true, enabled: Boolean(user?.isAdmin) });
   const { data: auditLogs = [] } = useAdminAuditLogs(Boolean(user?.isAdmin));
+  const { data: subscribers = [] } = useNewsletterSubscribers(Boolean(user?.isAdmin));
+
+  const seenStorageKey = user ? `de_sistas_subscribers_seen_at_${user.id}` : null;
+  const [subscribersSeenAt, setSubscribersSeenAt] = useState<string>(() => {
+    if (!seenStorageKey) return new Date().toISOString();
+    try {
+      return localStorage.getItem(seenStorageKey) || '1970-01-01T00:00:00.000Z';
+    } catch {
+      return '1970-01-01T00:00:00.000Z';
+    }
+  });
+
+  // Mark subscribers as seen whenever the admin opens (or stays on) the Subscribers tab
+  useEffect(() => {
+    if (activeTab !== 'subscribers' || !seenStorageKey) return;
+    const latestMs = subscribers.reduce(
+      (max, sub) => Math.max(max, new Date(sub.created_at).getTime() || 0),
+      Date.now(),
+    );
+    const nextSeen = new Date(latestMs).toISOString();
+    setSubscribersSeenAt(nextSeen);
+    try {
+      localStorage.setItem(seenStorageKey, nextSeen);
+    } catch {
+      // Ignore storage errors
+    }
+  }, [activeTab, subscribers, seenStorageKey]);
+
+  const newSubscribersCount = useMemo(() => {
+    if (activeTab === 'subscribers') return 0;
+    const seenMs = new Date(subscribersSeenAt).getTime() || 0;
+    return subscribers.filter((s) => (new Date(s.created_at).getTime() || 0) > seenMs).length;
+  }, [activeTab, subscribers, subscribersSeenAt]);
 
   // Instant real-time sync across every Admin section (Orders, Products, Flash Sales,
   // Inventory, Subscribers, Activity Log, Admins, and Site Settings) via Supabase Realtime.
@@ -399,9 +432,19 @@ export function AdminPage() {
             variant={activeTab === 'subscribers' ? 'primary' : 'outline'}
             size="sm"
             onClick={() => setTab('subscribers')}
+            className="relative"
           >
             <Mail className="h-4 w-4" />
             Subscribers
+            {newSubscribersCount > 0 && (
+              <span
+                title={`${newSubscribersCount} new ${newSubscribersCount === 1 ? 'subscriber' : 'subscribers'}`}
+                aria-label={`${newSubscribersCount} new subscribers`}
+                className="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#DC2626] px-1 text-[10px] font-bold text-white shadow-sm ring-2 ring-white"
+              >
+                {newSubscribersCount > 99 ? '99+' : newSubscribersCount}
+              </span>
+            )}
           </Button>
           <Button
             variant={activeTab === 'activity' ? 'primary' : 'outline'}
