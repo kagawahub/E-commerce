@@ -356,13 +356,13 @@ export function HomePage() {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -8 }}
               transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
-              className="-mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-smooth px-4 pb-3 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-5 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-4 [&::-webkit-scrollbar]:hidden"
+              className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-smooth px-4 pb-3 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-5 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-4 [&::-webkit-scrollbar]:hidden"
             >
               {productsLoading
                 ? Array.from({ length: 8 }).map((_, idx) => (
                     <div
                       key={idx}
-                      className="w-[46vw] max-w-[210px] shrink-0 snap-start sm:w-auto sm:max-w-none"
+                      className="w-[42vw] max-w-[175px] shrink-0 snap-start sm:w-auto sm:max-w-none"
                     >
                       <ProductCardSkeleton />
                     </div>
@@ -370,7 +370,7 @@ export function HomePage() {
                 : displayedProducts.map((product) => (
                     <div
                       key={product.id}
-                      className="w-[46vw] max-w-[210px] shrink-0 snap-start sm:w-auto sm:max-w-none"
+                      className="w-[42vw] max-w-[175px] shrink-0 snap-start sm:w-auto sm:max-w-none"
                     >
                       <ProductCard product={product} />
                     </div>
