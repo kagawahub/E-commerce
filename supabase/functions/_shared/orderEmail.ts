@@ -62,7 +62,9 @@ export async function dispatchOrderEmails(
   }
 
   const fromAddress = Deno.env.get('EMAIL_FROM') || "De Sista's <onboarding@resend.dev>";
-  const ownerEmail = Deno.env.get('OWNER_ALERT_EMAIL') || '';
+  const ownerOrderEmailsEnabled =
+    (Deno.env.get('OWNER_ORDER_EMAILS') ?? 'true').trim().toLowerCase() !== 'false';
+  const ownerEmail = ownerOrderEmailsEnabled ? Deno.env.get('OWNER_ALERT_EMAIL') || '' : '';
   const itemsHtml = buildItemsTableHtml(input.items);
 
   const customerHtml = `
